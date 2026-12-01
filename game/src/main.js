@@ -39,6 +39,7 @@ import './game/hud.js';
 import './engine/audio/context.js';
 import './engine/audio/synth.js';
 import './engine/audio/audio.js';
+import { startWage } from './engine/audio/wage-backend.js';
 import { p } from './game/player.js';
 import './game/draw.js';
 import './game/walk-hint.js';
@@ -103,4 +104,5 @@ initUI();
 roseBoot();
 forestBoot();
 raceBoot();
+startWage({ baseUrl: 'audio/' }); // the wage audio engine (dist/audio/ = assets/audio/); without a manifest the synth plays alone
 requestAnimationFrame(frame);

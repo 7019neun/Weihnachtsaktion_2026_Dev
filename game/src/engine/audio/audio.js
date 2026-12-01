@@ -1,7 +1,7 @@
 /* The game's audio interface. Game code talks only to gameAudio; what actually plays the sound is a backend.
-   Today the backend is a silent stand-in (NULL_BACKEND): every call is accepted and does nothing, the built-in
-   synth keeps making all sounds. The wage audio engine (src/wage_engine) becomes the backend later, without any
-   change to the game code: gameAudio.setBackend(createWageBackend(...)) — see docs/AUDIO-INTEGRATION.md.
+   Until the wage audio engine (src/engine/wage) has loaded its manifest, the backend is a silent stand-in
+   (NULL_BACKEND): every call is accepted and does nothing, the built-in synth makes all sounds. startWage()
+   (wage-backend.js, called in main.js) then swaps in the engine — see docs/AUDIO-INTEGRATION.md.
 
    Rules: nothing in here may break the game (every backend call is guarded), and the game may call everything
    every frame (enterScene, setPaused and setEnabled only reach the backend when something changes). */
@@ -19,7 +19,7 @@
  * @property {(note: number|string, velocity?: number) => any} noteOn   the current scene's sampler
  * @property {(note: number|string) => any} noteOff
  * @property {() => any} allNotesOff
- * @property {(paused: boolean) => any} setPaused                       menu open, phone held upright, …
+ * @property {(paused: boolean, kind?: 'menu'|'away') => any} setPaused  menu open ('menu'), phone held upright ('away')
  * @property {(enabled: boolean) => any} setEnabled                     the sound switch in the menu
  * @property {(bus: string, value: number) => any} setVolume             'master' | 'music' | 'fx' | 'stinger' | 'sampler'
  */
@@ -32,7 +32,7 @@ const NULL_BACKEND = {
 };
 
 let backend = NULL_BACKEND;
-const state = { scene: null, paused: false, enabled: true };
+const state = { scene: null, paused: false, pauseKind: null, enabled: true };
 const warned = new Set();
 function guard(what, fn, fallback) {
   try { return fn(); } catch (e) { if (!warned.has(what)) { warned.add(what); try { console.warn('[audio]', what, e); } catch (x) {} } return fallback; }
@@ -42,21 +42,26 @@ const gameAudio = {
   get backend() { return backend; },
   get scene() { return state.scene; },
   get paused() { return state.paused; },
+  get pauseKind() { return state.pauseKind; },
   get enabled() { return state.enabled; },
 
   /** swap the backend; the new one is brought up to date (sound switch, pause, current scene) */
   setBackend(b) {
     backend = b || NULL_BACKEND;
     guard('setEnabled', () => backend.setEnabled(state.enabled));
-    guard('setPaused', () => backend.setPaused(state.paused));
+    guard('setPaused', () => backend.setPaused(state.paused, state.pauseKind));
     if (state.scene) guard('enterScene', () => backend.enterScene(state.scene, { crossfade: 0 }));
   },
 
   enterScene(scene, opts) { if (scene === state.scene) return; state.scene = scene; guard('enterScene', () => backend.enterScene(scene, opts)); },
-  setPaused(paused) { paused = !!paused; if (paused === state.paused) return; state.paused = paused; guard('setPaused', () => backend.setPaused(paused)); },
+  setPaused(paused, kind) {
+    paused = !!paused; kind = paused ? (kind || 'menu') : null;
+    if (paused === state.paused && kind === state.pauseKind) return;
+    state.paused = paused; state.pauseKind = kind; guard('setPaused', () => backend.setPaused(paused, kind));
+  },
   setEnabled(enabled) { enabled = !!enabled; if (enabled === state.enabled) return; state.enabled = enabled; guard('setEnabled', () => backend.setEnabled(enabled)); },
-  /** once per frame: the scene the game is in, whether it is paused, whether sound is on */
-  sync({ scene, paused, enabled }) { this.setEnabled(enabled); this.setPaused(paused); if (scene !== undefined) this.enterScene(scene); },
+  /** once per frame: the scene the game is in, whether (and why) it is paused, whether sound is on */
+  sync({ scene, paused, pauseKind, enabled }) { this.setEnabled(enabled); this.setPaused(paused, pauseKind); if (scene !== undefined) this.enterScene(scene); },
 
   fx(name, opts) { return guard('fx', () => backend.fx(name, opts), null); },
   stinger(name, opts) { return guard('stinger', () => backend.stinger(name, opts), null); },

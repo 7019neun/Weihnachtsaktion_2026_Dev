@@ -17,8 +17,8 @@ const port = Number((process.argv.find(a => a.startsWith('--port=')) || '').slic
 const common = {
   bundle: true, write: false, charset: 'utf8', logLevel: 'warning',
   loader: { '.html': 'text', '.woff2': 'dataurl' },
-  // the audio engine lives in src/wage_engine; game code imports it as '@wage' (adjust if its entry file differs)
-  alias: { '@wage': path.join(ROOT, 'src/wage_engine/src/index.js') },
+  // the wage audio engine lives in src/engine/wage; game code imports it as '@wage'
+  alias: { '@wage': path.join(ROOT, 'src/engine/wage/src/index.js') },
 };
 const jsOpts = entry => ({ ...common, entryPoints: [path.join(ROOT, entry)], format: 'iife', banner: { js: "'use strict';" } });
 const cssOpts = { ...common, entryPoints: [path.join(ROOT, 'css/main.css')] };

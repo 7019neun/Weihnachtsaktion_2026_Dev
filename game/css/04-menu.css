@@ -23,3 +23,18 @@
 .rr { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .rr .mb { text-align: center; }
 
+
+/* developer menu: audio (src/debug/audio-dev.js) */
+.daud { display: grid; gap: 6px; }
+.daud [hidden] { display: none; }
+.daud .dast { margin: 0; font-size: 18px; line-height: 1.25; opacity: .85; overflow-wrap: anywhere; }
+.daud .dsub { font-size: 16px; letter-spacing: .1em; text-transform: uppercase; opacity: .6; margin-top: 4px; }
+.darow { display: grid; grid-template-columns: minmax(6.5em, 9em) 1fr 3em; align-items: center; gap: 8px; font-size: 20px; }
+.darow select { grid-column: 2 / -1; font: inherit; font-size: 20px; background: #f1e6d4; color: #3a2a3c; border: 0; border-radius: 0; box-shadow: var(--ol); padding: 3px 6px; }
+.darow input[type=range] { width: 100%; margin: 0; accent-color: #c4565f; }
+.darow output { text-align: right; font-variant-numeric: tabular-nums; }
+.dafad { display: grid; gap: 2px; }
+.dalay { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 6px; }
+#dp .dalay .mb { text-align: center; font-size: 19px; padding: 4px 8px 3px; }
+.dalay .mb.on { background: #c4565f; color: #fff6e6; }
+.dalay .dnone { font-size: 18px; opacity: .6; }

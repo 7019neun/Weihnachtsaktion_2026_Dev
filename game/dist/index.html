@@ -504,6 +504,76 @@ body.tc:not(.inmg) .toast {
 .rr .mb {
   text-align: center;
 }
+.daud {
+  display: grid;
+  gap: 6px;
+}
+.daud [hidden] {
+  display: none;
+}
+.daud .dast {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.25;
+  opacity: .85;
+  overflow-wrap: anywhere;
+}
+.daud .dsub {
+  font-size: 16px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  opacity: .6;
+  margin-top: 4px;
+}
+.darow {
+  display: grid;
+  grid-template-columns: minmax(6.5em, 9em) 1fr 3em;
+  align-items: center;
+  gap: 8px;
+  font-size: 20px;
+}
+.darow select {
+  grid-column: 2 / -1;
+  font: inherit;
+  font-size: 20px;
+  background: #f1e6d4;
+  color: #3a2a3c;
+  border: 0;
+  border-radius: 0;
+  box-shadow: var(--ol);
+  padding: 3px 6px;
+}
+.darow input[type=range] {
+  width: 100%;
+  margin: 0;
+  accent-color: #c4565f;
+}
+.darow output {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.dafad {
+  display: grid;
+  gap: 2px;
+}
+.dalay {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 6px;
+}
+#dp .dalay .mb {
+  text-align: center;
+  font-size: 19px;
+  padding: 4px 8px 3px;
+}
+.dalay .mb.on {
+  background: #c4565f;
+  color: #fff6e6;
+}
+.dalay .dnone {
+  font-size: 18px;
+  opacity: .6;
+}
 
 /* css/05-quest.css */
 .quest {
@@ -2922,10 +2992,10 @@ body.inrace .toast {
     });
     return on;
   };
-  function kfLogoCanvas(el, w, h, col) {
-    el.width = w;
-    el.height = h;
-    const g = el.getContext("2d");
+  function kfLogoCanvas(el2, w, h, col) {
+    el2.width = w;
+    el2.height = h;
+    const g = el2.getContext("2d");
     g.fillStyle = col;
     for (const [x, y] of w === 32 && h === 16 ? kfLogo32() : kfLogoMask(w, h)) g.fillRect(x, y, 1, 1);
   }
@@ -3817,7 +3887,7 @@ body.inrace .toast {
     } catch (e) {
     }
   });
-  document.querySelectorAll("#touch .pad, #stick").forEach((el) => el.addEventListener("touchstart", (e) => {
+  document.querySelectorAll("#touch .pad, #stick").forEach((el2) => el2.addEventListener("touchstart", (e) => {
     if (e.cancelable) e.preventDefault();
   }, { passive: false }));
   document.addEventListener("contextmenu", (e) => {
@@ -4164,19 +4234,19 @@ body.inrace .toast {
     });
   }
   var ARCH = archSpr();
-  function garageSpr(L) {
-    const W = 6 + L, H = 46;
+  function garageSpr(L2) {
+    const W = 6 + L2, H = 46;
     return sprite(W, H, (g) => {
       r(g, 0, 0, W, H, "#7d5545");
       r(g, 0, 0, W, 3, "#4b4857");
       r(g, 0, 0, W, 1, "#625e72");
       r(g, 0, 3, W, 1, "#3b2a30");
-      r(g, 3, 5, L, H - 5, "#a8795f");
+      r(g, 3, 5, L2, H - 5, "#a8795f");
       for (let y = 9; y < H - 3; y += 8) {
-        r(g, 3, y, L, 1, "#7d5545");
-        r(g, 3, y + 1, L, 1, "#c19478");
+        r(g, 3, y, L2, 1, "#7d5545");
+        r(g, 3, y + 1, L2, 1, "#c19478");
       }
-      r(g, 3, 5, L, 1, "#c19478");
+      r(g, 3, 5, L2, 1, "#c19478");
       r(g, 0, H - 2, W, 2, "#b9ab9b");
       const hx = Math.round(W / 2) - 4;
       r(g, hx, 33, 8, 3, "#4b4857");
@@ -5133,8 +5203,8 @@ body.inrace .toast {
     });
     interact.push({ id: "stall1", x: 3 * T + 24, y: 8 * T + 6, r: 24 }, { id: "stall2", x: 7 * T + 24, y: 8 * T + 6, r: 24 }, { id: "stall3", x: 16 * T + 24, y: 8 * T + 6, r: 24 }, { id: "stall4", x: 20 * T + 24, y: 8 * T + 6, r: 24 });
     interact.push({ id: "leave", x: 12 * T, y: 17 * T, r: 24 });
-    const L = { x0: 2 * T, y0: 9 * T + 4, x1: 22 * T, y1: 16 * T };
-    VISITORS.forEach((set, i) => addWalker(set, (4 + i * 3.4) * T, (10 + i % 3 * 2) * T, L));
+    const L2 = { x0: 2 * T, y0: 9 * T + 4, x1: 22 * T, y1: 16 * T };
+    VISITORS.forEach((set, i) => addWalker(set, (4 + i * 3.4) * T, (10 + i % 3 * 2) * T, L2));
     return endMap("market", { x: 12 * T, y: 15 * T + 8, dir: "u" });
   }
 
@@ -5186,8 +5256,8 @@ body.inrace .toast {
     interact.push({ id: "flap", x: 12 * T, y: 4 * T + 14, r: 28 });
     interact.push({ id: "drill", x: 21 * T + 16, y: 8 * T + 6, r: 14 });
     interact.push({ id: "leave", x: 2 * T, y: 4 * T + 10, r: 26 });
-    const L = { x0: 2 * T, y0: 5 * T + 4, x1: 16 * T, y1: 10 * T + 8 };
-    [VISITORS[0], VISITORS[4], VISITORS[2]].forEach((set, i) => addWalker(set, (5 + i * 4) * T, (6 + i * 1.3) * T, L));
+    const L2 = { x0: 2 * T, y0: 5 * T + 4, x1: 16 * T, y1: 10 * T + 8 };
+    [VISITORS[0], VISITORS[4], VISITORS[2]].forEach((set, i) => addWalker(set, (5 + i * 4) * T, (6 + i * 1.3) * T, L2));
     return endMap("station", { x: 4 * T, y: 8 * T, dir: "r" });
   }
 
@@ -5608,6 +5678,16 @@ body.inrace .toast {
     }
     return synthBus;
   }
+  function setSynthTarget(node) {
+    synthTarget = node || null;
+    if (synthBus) {
+      try {
+        synthBus.disconnect();
+      } catch (e) {
+      }
+      synthBus.connect(synthTarget || synthBus.context.destination);
+    }
+  }
 
   // src/engine/audio/synth.js
   var snd = true;
@@ -5674,7 +5754,7 @@ body.inrace .toast {
     }
   };
   var backend = NULL_BACKEND;
-  var state = { scene: null, paused: false, enabled: true };
+  var state = { scene: null, paused: false, pauseKind: null, enabled: true };
   var warned = /* @__PURE__ */ new Set();
   function guard(what, fn, fallback) {
     try {
@@ -5700,6 +5780,9 @@ body.inrace .toast {
     get paused() {
       return state.paused;
     },
+    get pauseKind() {
+      return state.pauseKind;
+    },
     get enabled() {
       return state.enabled;
     },
@@ -5707,7 +5790,7 @@ body.inrace .toast {
     setBackend(b) {
       backend = b || NULL_BACKEND;
       guard("setEnabled", () => backend.setEnabled(state.enabled));
-      guard("setPaused", () => backend.setPaused(state.paused));
+      guard("setPaused", () => backend.setPaused(state.paused, state.pauseKind));
       if (state.scene) guard("enterScene", () => backend.enterScene(state.scene, { crossfade: 0 }));
     },
     enterScene(scene, opts) {
@@ -5715,11 +5798,13 @@ body.inrace .toast {
       state.scene = scene;
       guard("enterScene", () => backend.enterScene(scene, opts));
     },
-    setPaused(paused) {
+    setPaused(paused, kind) {
       paused = !!paused;
-      if (paused === state.paused) return;
+      kind = paused ? kind || "menu" : null;
+      if (paused === state.paused && kind === state.pauseKind) return;
       state.paused = paused;
-      guard("setPaused", () => backend.setPaused(paused));
+      state.pauseKind = kind;
+      guard("setPaused", () => backend.setPaused(paused, kind));
     },
     setEnabled(enabled2) {
       enabled2 = !!enabled2;
@@ -5727,10 +5812,10 @@ body.inrace .toast {
       state.enabled = enabled2;
       guard("setEnabled", () => backend.setEnabled(enabled2));
     },
-    /** once per frame: the scene the game is in, whether it is paused, whether sound is on */
-    sync({ scene, paused, enabled: enabled2 }) {
+    /** once per frame: the scene the game is in, whether (and why) it is paused, whether sound is on */
+    sync({ scene, paused, pauseKind, enabled: enabled2 }) {
       this.setEnabled(enabled2);
-      this.setPaused(paused);
+      this.setPaused(paused, pauseKind);
       if (scene !== void 0) this.enterScene(scene);
     },
     fx(name, opts) {
@@ -5739,8 +5824,8 @@ body.inrace .toast {
     stinger(name, opts) {
       return guard("stinger", () => backend.stinger(name, opts), null);
     },
-    setLayers(layers, opts) {
-      return guard("setLayers", () => backend.setLayers(layers, opts));
+    setLayers(layers2, opts) {
+      return guard("setLayers", () => backend.setLayers(layers2, opts));
     },
     setLayer(layer, on, opts) {
       return guard("setLayer", () => backend.setLayer(layer, on, opts));
@@ -5758,6 +5843,1797 @@ body.inrace .toast {
       return guard("setVolume", () => backend.setVolume(bus, value));
     }
   };
+
+  // src/engine/wage/src/wav.js
+  var WAVE_FORMAT_PCM = 1;
+  var WAVE_FORMAT_IEEE_FLOAT = 3;
+  var WAVE_FORMAT_EXTENSIBLE = 65534;
+  function fourcc(dv, o) {
+    return String.fromCharCode(dv.getUint8(o), dv.getUint8(o + 1), dv.getUint8(o + 2), dv.getUint8(o + 3));
+  }
+  function parseWavHeader(input, totalBytes) {
+    const dv = ArrayBuffer.isView(input) ? new DataView(input.buffer, input.byteOffset, input.byteLength) : new DataView(input);
+    const total = totalBytes ?? dv.byteLength;
+    if (dv.byteLength < 12 || fourcc(dv, 0) !== "RIFF" || fourcc(dv, 8) !== "WAVE") {
+      throw new Error("not a RIFF/WAVE file");
+    }
+    let off = 12;
+    let fmt = null;
+    while (off + 8 <= dv.byteLength) {
+      const id = fourcc(dv, off);
+      const size2 = dv.getUint32(off + 4, true);
+      const body = off + 8;
+      if (id === "fmt ") {
+        if (body + 16 > dv.byteLength) break;
+        let format = dv.getUint16(body, true);
+        if (format === WAVE_FORMAT_EXTENSIBLE && size2 >= 40 && body + 26 <= dv.byteLength) {
+          format = dv.getUint16(body + 24, true);
+        }
+        fmt = {
+          format,
+          channels: dv.getUint16(body + 2, true),
+          sampleRate: dv.getUint32(body + 4, true),
+          blockAlign: dv.getUint16(body + 12, true),
+          bitsPerSample: dv.getUint16(body + 14, true)
+        };
+      } else if (id === "data") {
+        if (!fmt) throw new Error("data chunk before fmt chunk");
+        const dataBytes = Math.min(size2, Math.max(0, total - body));
+        const frames = fmt.blockAlign ? Math.floor(dataBytes / fmt.blockAlign) : 0;
+        return { ...fmt, dataOffset: body, dataBytes, frames, duration: fmt.sampleRate ? frames / fmt.sampleRate : 0 };
+      }
+      off = body + size2 + (size2 & 1);
+    }
+    throw new Error(fmt ? "no data chunk found" : "no fmt chunk found");
+  }
+  function isPcm16(info) {
+    return info.format === WAVE_FORMAT_PCM && info.bitsPerSample === 16;
+  }
+  function describeFormat(info) {
+    const kind = info.format === WAVE_FORMAT_PCM ? "PCM" : info.format === WAVE_FORMAT_IEEE_FLOAT ? "float" : `format 0x${info.format.toString(16)}`;
+    return `${info.bitsPerSample}-bit ${kind}, ${info.channels} ch, ${info.sampleRate} Hz`;
+  }
+  function encodeWav16(channels, sampleRate) {
+    const nCh = channels.length;
+    const frames = channels[0].length;
+    const blockAlign = nCh * 2;
+    const dataBytes = frames * blockAlign;
+    const ab = new ArrayBuffer(44 + dataBytes);
+    const dv = new DataView(ab);
+    const tag = (o2, s) => {
+      for (let i = 0; i < 4; i++) dv.setUint8(o2 + i, s.charCodeAt(i));
+    };
+    tag(0, "RIFF");
+    dv.setUint32(4, 36 + dataBytes, true);
+    tag(8, "WAVE");
+    tag(12, "fmt ");
+    dv.setUint32(16, 16, true);
+    dv.setUint16(20, WAVE_FORMAT_PCM, true);
+    dv.setUint16(22, nCh, true);
+    dv.setUint32(24, sampleRate, true);
+    dv.setUint32(28, sampleRate * blockAlign, true);
+    dv.setUint16(32, blockAlign, true);
+    dv.setUint16(34, 16, true);
+    tag(36, "data");
+    dv.setUint32(40, dataBytes, true);
+    let o = 44;
+    for (let i = 0; i < frames; i++) {
+      for (let c = 0; c < nCh; c++) {
+        const s = Math.max(-1, Math.min(1, channels[c][i]));
+        dv.setInt16(o, Math.round(s < 0 ? s * 32768 : s * 32767), true);
+        o += 2;
+      }
+    }
+    return ab;
+  }
+
+  // src/engine/wage/src/util.js
+  var START_LATENCY = 0.03;
+  function rampParam(param, target, seconds, ctx2, at) {
+    const t = Math.max(at ?? 0, ctx2.currentTime);
+    param.cancelScheduledValues(t);
+    param.setValueAtTime(param.value, t);
+    if (seconds > 0) param.linearRampToValueAtTime(target, t + seconds);
+    else param.setValueAtTime(target, t);
+  }
+  function decodeAudio(ctx2, arrayBuffer) {
+    return new Promise((resolve, reject) => {
+      const p2 = ctx2.decodeAudioData(arrayBuffer, resolve, (e) => reject(e || new Error("decode failed")));
+      if (p2 && typeof p2.then === "function") p2.then(resolve, reject);
+    });
+  }
+  function createLimiter(max) {
+    let active = 0;
+    const queue = [];
+    const next = () => {
+      if (active >= max || !queue.length) return;
+      active++;
+      const { fn, resolve, reject } = queue.shift();
+      Promise.resolve().then(fn).then(resolve, reject).then(() => {
+        active--;
+        next();
+      });
+    };
+    return (fn) => new Promise((resolve, reject) => {
+      queue.push({ fn, resolve, reject });
+      next();
+    });
+  }
+  var Emitter = class {
+    constructor() {
+      this._listeners = /* @__PURE__ */ new Map();
+    }
+    on(type, fn) {
+      if (!this._listeners.has(type)) this._listeners.set(type, /* @__PURE__ */ new Set());
+      this._listeners.get(type).add(fn);
+      return () => this.off(type, fn);
+    }
+    off(type, fn) {
+      this._listeners.get(type)?.delete(fn);
+    }
+    hasListeners(type) {
+      return (this._listeners.get(type)?.size ?? 0) > 0;
+    }
+    emit(type, data) {
+      const set = this._listeners.get(type);
+      if (!set) return;
+      for (const fn of [...set]) {
+        try {
+          fn(data);
+        } catch (e) {
+          console.error(e);
+        }
+      }
+    }
+  };
+  var clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  function isIOS() {
+    if (typeof navigator === "undefined") return false;
+    return /iP(hone|ad|od)/.test(navigator.userAgent) || navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
+  }
+  function joinUrl(base, file) {
+    if (!base) return file;
+    return base.endsWith("/") ? base + file : `${base}/${file}`;
+  }
+  function createPanner(ctx2, pan = 0) {
+    if (ctx2.createStereoPanner) {
+      const node2 = ctx2.createStereoPanner();
+      node2.pan.value = clamp(pan, -1, 1);
+      return { node: node2, set: (v, fade = 0) => rampParam(node2.pan, clamp(v, -1, 1), fade, ctx2) };
+    }
+    const node = ctx2.createPanner();
+    node.panningModel = "equalpower";
+    const place = (v) => {
+      const a = clamp(v, -1, 1) * (Math.PI / 2);
+      const x = Math.sin(a), z = -Math.cos(a);
+      if (node.positionX) {
+        node.positionX.value = x;
+        node.positionY.value = 0;
+        node.positionZ.value = z;
+      } else node.setPosition(x, 0, z);
+    };
+    place(pan);
+    return { node, set: (v) => place(v) };
+  }
+  function insertPanner(ctx2, from, to, pan = 0) {
+    const p2 = createPanner(ctx2, pan);
+    from.disconnect();
+    from.connect(p2.node);
+    p2.node.connect(to);
+    return p2;
+  }
+
+  // src/engine/wage/src/errors.js
+  var KeAudioError = class extends Error {
+    constructor(message) {
+      super(message);
+      this.name = this.constructor.name;
+    }
+  };
+  var AudioLoadError = class extends KeAudioError {
+    constructor(url, reason) {
+      super(`could not load ${url}: ${reason}`);
+      this.url = url;
+    }
+  };
+  var AudioFormatError = class extends KeAudioError {
+    constructor(url, reason) {
+      super(`${url}: ${reason}`);
+      this.url = url;
+    }
+  };
+  var SoundtrackValidationError = class extends KeAudioError {
+    constructor(scene, issues) {
+      super(`soundtrack of scene "${scene}" rejected:
+  - ${issues.join("\n  - ")}`);
+      this.scene = scene;
+      this.issues = issues;
+    }
+  };
+  var SceneDefinitionError = class extends KeAudioError {
+  };
+  var SceneLoadError = class extends KeAudioError {
+    constructor(scene, errors) {
+      super(`scene "${scene}" loaded with ${errors.length} error(s):
+${errors.map((e) => `  - ${e.message}`).join("\n")}`);
+      this.scene = scene;
+      this.errors = errors;
+    }
+  };
+
+  // src/engine/wage/src/BufferCache.js
+  var BufferCache = class {
+    constructor(engine) {
+      this.engine = engine;
+      this.entries = /* @__PURE__ */ new Map();
+      this._limit = createLimiter(engine.options.loadConcurrency);
+    }
+    /** @returns {Promise<{buffer: AudioBuffer, info: object|null}>} */
+    acquire(url) {
+      let entry = this.entries.get(url);
+      if (!entry) {
+        entry = { refs: 0, promise: this._limit(() => this._load(url)) };
+        this.entries.set(url, entry);
+        entry.promise.catch(() => {
+          if (this.entries.get(url) === entry && entry.refs <= 0) this.entries.delete(url);
+        });
+      }
+      entry.refs++;
+      return entry.promise;
+    }
+    release(url) {
+      const entry = this.entries.get(url);
+      if (!entry) return;
+      if (--entry.refs <= 0) this.entries.delete(url);
+    }
+    get size() {
+      return this.entries.size;
+    }
+    async _load(url) {
+      const { strictFormat } = this.engine.options;
+      let res;
+      try {
+        res = await this.engine._fetch(url);
+      } catch (e) {
+        throw new AudioLoadError(url, e.message || String(e));
+      }
+      if (!res.ok) throw new AudioLoadError(url, `HTTP ${res.status}`);
+      const data = await res.arrayBuffer();
+      let info = null;
+      try {
+        info = parseWavHeader(data);
+      } catch (e) {
+        if (strictFormat) throw new AudioFormatError(url, e.message);
+      }
+      if (info && strictFormat && !isPcm16(info)) {
+        throw new AudioFormatError(url, `expected 16-bit PCM WAV, got ${describeFormat(info)}`);
+      }
+      try {
+        const buffer = await decodeAudio(this.engine.ctx, data);
+        return { buffer, info };
+      } catch (e) {
+        throw new AudioLoadError(url, `decode failed (${e?.message || e})`);
+      }
+    }
+  };
+
+  // src/engine/wage/src/SceneComponent.js
+  var SceneComponent = class {
+    constructor(scene) {
+      this.scene = scene;
+      this.engine = scene.engine;
+    }
+    get ctx() {
+      return this.engine.ctx;
+    }
+    get cache() {
+      return this.engine.cache;
+    }
+    /** Fetch + decode assets. */
+    async load() {
+    }
+    /** Stop all sound of this component. */
+    stop() {
+    }
+    /** Release buffers. Does not stop playing sounds (they keep their buffers until they end). */
+    unload() {
+    }
+  };
+
+  // src/engine/wage/src/naming.js
+  var ID_RE = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;
+  var DEFAULT_FOLDERS = Object.freeze({
+    soundtrack: "soundtrack/",
+    fx: "fx/",
+    stinger: "stinger/",
+    sampler: "sampler/"
+  });
+  var fileName = {
+    soundtrack: (scene, layer) => `ke_st_${scene}_layer_${layer}.wav`,
+    fx: (scene, name) => `ke_fx_${scene}_${name}.wav`,
+    stinger: (scene, name) => `ke_stinger_${scene}_${name}.wav`,
+    sampler: (instrument, note) => `ke_${instrument}_sampler_${note}.wav`,
+    soundtrackDescription: (scene) => `ke_st_${scene}.json`,
+    samplerDescription: (instrument) => `ke_${instrument}_sampler.json`
+  };
+  var NOTE = "[a-g](?:#|b)?-?\\d|\\d{1,3}";
+  var filePattern = {
+    soundtrack: /^ke_st_(.+)_layer_(\d+)\.wav$/i,
+    fx: /^ke_fx_(.+)\.wav$/i,
+    stinger: /^ke_stinger_(.+)\.wav$/i,
+    sampler: new RegExp(`^ke_([A-Za-z0-9-]+)_sampler_(${NOTE})\\.wav$`, "i"),
+    soundtrackDescription: /^ke_st_(.+)\.json$/i,
+    samplerDescription: /^ke_([A-Za-z0-9-]+)_sampler\.json$/i
+  };
+  var STEPS = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
+  function noteToMidi(note, middleC = "C4") {
+    if (typeof note === "number") return Number.isInteger(note) && note >= 0 && note <= 127 ? note : null;
+    if (typeof note !== "string") return null;
+    const s = note.trim();
+    if (/^\d{1,3}$/.test(s)) return noteToMidi(Number(s));
+    const m = /^([a-g])(#|b)?(-?\d)$/i.exec(s);
+    if (!m) return null;
+    const offset = middleC === "C3" ? 1 : 0;
+    const midi = (Number(m[3]) + 1 + offset) * 12 + STEPS[m[1].toLowerCase()] + (m[2] === "#" ? 1 : m[2] === "b" ? -1 : 0);
+    return midi >= 0 && midi <= 127 ? midi : null;
+  }
+
+  // src/engine/wage/src/Soundtrack.js
+  var Soundtrack = class extends SceneComponent {
+    constructor(scene, def = {}) {
+      super(scene);
+      let idx = def.layers ?? 1;
+      if (typeof idx === "number") idx = Array.from({ length: idx }, (_, i) => i);
+      idx = [...new Set(idx)].sort((a, b) => a - b);
+      const info = new Map((def.layerInfo || []).map((l) => [l.layer, l]));
+      this.layers = idx.map((index) => ({
+        index,
+        name: info.get(index)?.name ?? null,
+        url: this.engine.resolveUrl(fileName.soundtrack(scene.name, index), "soundtrack"),
+        buffer: null,
+        info: null,
+        on: index === 0,
+        volume: info.get(index)?.volume ?? 1
+      }));
+      this.bars = def.bars ?? null;
+      this.bpm = def.bpm ?? null;
+      this.beatsPerBar = def.beatsPerBar ?? 4;
+      this.volume = def.volume ?? 1;
+      this.duration = 0;
+      this.ready = false;
+      this.rejected = false;
+      this.issues = [];
+      this._acquired = false;
+      this._session = null;
+    }
+    // ---------------------------------------------------------------- loading
+    async load() {
+      if (!this.layers.length) return;
+      const { maxLayers, maxLoopSeconds } = this.engine.options;
+      const issues = [];
+      if (this.layers.length > maxLayers) issues.push(`${this.layers.length} layers defined, max is ${maxLayers}`);
+      if (this.layers[0].index !== 0) issues.push("layer_0 (base layer) is required");
+      const bad = this.layers.filter((l) => !Number.isInteger(l.index) || l.index < 0 || l.index >= maxLayers);
+      if (bad.length) issues.push(`invalid layer index ${bad.map((l) => l.index).join(", ")} (allowed 0-${maxLayers - 1})`);
+      if (issues.length) return this._reject(issues);
+      const results = await Promise.allSettled(this.layers.map((l) => this.cache.acquire(l.url)));
+      this._acquired = true;
+      if (this.scene.state === "unloaded") return this._release();
+      results.forEach((r2, k) => {
+        const layer = this.layers[k];
+        if (r2.status === "fulfilled") {
+          layer.buffer = r2.value.buffer;
+          layer.info = r2.value.info;
+        } else {
+          issues.push(`layer_${layer.index}: ${r2.reason?.message || r2.reason}`);
+        }
+      });
+      if (!issues.length) issues.push(...checkLayers(this.layers, maxLoopSeconds));
+      if (issues.length) return this._reject(issues);
+      this.duration = this.layers[0].buffer.duration;
+      this.ready = true;
+    }
+    _reject(issues) {
+      this.rejected = true;
+      this.issues = issues;
+      this._release();
+      throw new SoundtrackValidationError(this.scene.name, issues);
+    }
+    _release() {
+      if (!this._acquired) return;
+      this._acquired = false;
+      for (const l of this.layers) {
+        this.cache.release(l.url);
+        l.buffer = null;
+      }
+      this.ready = false;
+    }
+    unload() {
+      this._release();
+    }
+    // ---------------------------------------------------------------- playback
+    get playing() {
+      return !!this._session;
+    }
+    /** Loop length in seconds of one bar / one beat (needs `bars` or `bpm`). */
+    get barSeconds() {
+      if (this.bars) return this.duration / this.bars;
+      if (this.bpm) return 60 / this.bpm * this.beatsPerBar;
+      return null;
+    }
+    get beatSeconds() {
+      const b = this.barSeconds;
+      return b ? b / this.beatsPerBar : null;
+    }
+    /** Current position inside the loop, in seconds. */
+    get position() {
+      const s = this._session;
+      if (!s || !this.duration) return 0;
+      const t = this.ctx.currentTime - s.t0;
+      return t <= 0 ? 0 : t % this.duration;
+    }
+    /**
+     * Start the soundtrack. If it is already playing, only the layer mix is updated.
+     * @param {{layers?: number[], fadeIn?: number, at?: number}} [opts]
+     *   layers: which layers are audible, as indices or names (default: current state, initially [0])
+     *   at:     AudioContext time to start at (default: now)
+     * @returns {boolean} false if the soundtrack is not ready (missing / rejected)
+     */
+    play({ layers: layers2, fadeIn = 0, at } = {}) {
+      if (!this.ready) return false;
+      if (layers2) for (const l of this.layers) l.on = this._listed(layers2, l);
+      if (this._session) {
+        for (const l of this.layers) this._rampLayer(l, fadeIn, this.ctx.currentTime);
+        return true;
+      }
+      const ctx2 = this.ctx;
+      const t0 = Math.max(at ?? 0, ctx2.currentTime + START_LATENCY);
+      const out = ctx2.createGain();
+      if (fadeIn > 0) {
+        out.gain.setValueAtTime(0, t0);
+        out.gain.linearRampToValueAtTime(this.volume, t0 + fadeIn);
+      } else {
+        out.gain.value = this.volume;
+      }
+      out.connect(this.engine.buses.music);
+      const voices = this.layers.map((l) => {
+        const gain = ctx2.createGain();
+        gain.gain.value = l.on ? l.volume : 0;
+        gain.connect(out);
+        const src = ctx2.createBufferSource();
+        src.buffer = l.buffer;
+        src.loop = true;
+        src.connect(gain);
+        src.start(t0);
+        return { src, gain };
+      });
+      this._session = { out, voices, t0 };
+      return true;
+    }
+    /**
+     * Stop with a fade. A new play() can be called immediately (fades don't collide).
+     * @param {{fade?: number}} [opts]
+     */
+    stop({ fade = 0.5 } = {}) {
+      const s = this._session;
+      if (!s) return;
+      this._session = null;
+      const ctx2 = this.ctx;
+      rampParam(s.out.gain, 0, fade, ctx2);
+      const end = ctx2.currentTime + fade + 0.02;
+      s.voices[0].src.onended = () => {
+        s.out.disconnect();
+        for (const v of s.voices) {
+          v.src.disconnect();
+          v.gain.disconnect();
+        }
+      };
+      for (const v of s.voices) {
+        try {
+          v.src.stop(end);
+        } catch {
+        }
+      }
+    }
+    /**
+     * Switch one layer on or off.
+     * @param {number|string} index  layer index (0-3) or layer name from the soundtrack description
+     * @param {boolean} on
+     * @param {{fade?: number, quantize?: number|'beat'|'bar'|'loop', at?: number}} [opts]
+     *   quantize: apply the change on the next beat/bar/loop boundary or N-second grid
+     *   at:       AudioContext time; the change happens at (or, with quantize, after) this time
+     * @returns {number} AudioContext time at which the change starts
+     */
+    setLayer(index, on, { fade = 1, quantize, at } = {}) {
+      const l = this._layer(index);
+      if (!l) return this.ctx.currentTime;
+      l.on = !!on;
+      const when = this.nextBoundary(quantize, at);
+      this._rampLayer(l, fade, when);
+      return when;
+    }
+    toggleLayer(index, opts) {
+      const l = this._layer(index);
+      return l ? this.setLayer(index, !l.on, opts) : this.ctx.currentTime;
+    }
+    /** Set the full layer mix at once, e.g. setLayers([0, 2]) or setLayers(['base', 'drums']). */
+    setLayers(indices, { fade = 1, quantize, at } = {}) {
+      const when = this.nextBoundary(quantize, at);
+      for (const l of this.layers) {
+        l.on = this._listed(indices, l);
+        this._rampLayer(l, fade, when);
+      }
+      return when;
+    }
+    setLayerVolume(index, volume, { fade = 0.1 } = {}) {
+      const l = this._layer(index);
+      if (!l) return;
+      l.volume = volume;
+      this._rampLayer(l, fade, this.ctx.currentTime);
+    }
+    setVolume(volume, { fade = 0.1 } = {}) {
+      this.volume = volume;
+      if (this._session) rampParam(this._session.out.gain, volume, fade, this.ctx);
+    }
+    isLayerOn(index) {
+      return !!this._layer(index)?.on;
+    }
+    /** Next musical boundary at or after `from` (default: now), in AudioContext time. */
+    nextBoundary(quantize, from) {
+      const now = Math.max(this.ctx.currentTime, from ?? 0);
+      const s = this._session;
+      if (!s || !quantize) return now;
+      const step = quantize === "loop" ? this.duration : quantize === "bar" ? this.barSeconds : quantize === "beat" ? this.beatSeconds : Number(quantize);
+      if (!(step > 0)) return now;
+      const elapsed = now + 5e-3 - s.t0;
+      if (elapsed <= 0) return s.t0;
+      return s.t0 + Math.ceil(elapsed / step) * step;
+    }
+    _layer(key) {
+      return this.layers.find((l) => typeof key === "string" ? l.name === key : l.index === key) ?? null;
+    }
+    _listed(list, l) {
+      return list.includes(l.index) || l.name != null && list.includes(l.name);
+    }
+    _rampLayer(l, fade, at) {
+      const s = this._session;
+      if (!s) return;
+      const v = s.voices[this.layers.indexOf(l)];
+      rampParam(v.gain.gain, l.on ? l.volume : 0, fade, this.ctx, at);
+    }
+  };
+  function checkLayers(layers2, maxLoopSeconds) {
+    const issues = [];
+    const ref = layers2[0];
+    for (const l of layers2.slice(1)) {
+      if (ref.info && l.info) {
+        if (l.info.sampleRate !== ref.info.sampleRate) {
+          issues.push(`layer_${l.index} is ${l.info.sampleRate} Hz, layer_0 is ${ref.info.sampleRate} Hz`);
+        } else if (l.info.frames !== ref.info.frames) {
+          issues.push(`layer_${l.index} has ${l.info.frames} samples (${l.info.duration.toFixed(3)} s), layer_0 has ${ref.info.frames} (${ref.info.duration.toFixed(3)} s); all layers must be the same length`);
+        }
+      } else if (l.buffer.length !== ref.buffer.length) {
+        issues.push(`layer_${l.index} length differs from layer_0`);
+      }
+    }
+    const dur = ref.info ? ref.info.duration : ref.buffer.duration;
+    if (dur <= 0) issues.push("layer_0 is empty");
+    if (dur > maxLoopSeconds + 1e-6) issues.push(`loop is ${dur.toFixed(2)} s, max is ${maxLoopSeconds} s`);
+    return issues;
+  }
+
+  // src/engine/wage/src/SoundBank.js
+  var STEAL_FADE = 0.015;
+  var Voice = class {
+    constructor(bank, sound, o) {
+      const ctx2 = bank.ctx;
+      this.bank = bank;
+      this.name = sound.name;
+      this.stopped = false;
+      this.done = false;
+      this.onended = null;
+      const src = ctx2.createBufferSource();
+      src.buffer = sound.buffer;
+      src.loop = !!o.loop;
+      let rate = o.rate ?? 1;
+      const cents = (o.detune ?? 0) + (o.randomPitch ? (Math.random() * 2 - 1) * o.randomPitch : 0);
+      if (cents) rate *= 2 ** (cents / 1200);
+      if (rate !== 1) src.playbackRate.value = rate;
+      let vol = o.volume ?? 1;
+      if (o.randomVolume) vol *= 1 - Math.random() * o.randomVolume;
+      const gain = ctx2.createGain();
+      gain.gain.value = vol;
+      src.connect(gain);
+      gain.connect(bank.bus);
+      this._panner = null;
+      if (o.pan != null) this._panner = insertPanner(ctx2, gain, bank.bus, o.pan);
+      this.src = src;
+      this.gain = gain;
+      src.onended = () => this._cleanup();
+      this.startTime = o.delay ? ctx2.currentTime + o.delay : ctx2.currentTime;
+      src.start(o.delay ? this.startTime : 0, o.offset || 0);
+      bank._register(this, sound);
+    }
+    /** Stop with a short fade (default 20 ms, avoids clicks). */
+    stop(fade = 0.02) {
+      if (this.stopped || this.done) return;
+      this.stopped = true;
+      this.bank._unregister(this);
+      const ctx2 = this.bank.ctx;
+      rampParam(this.gain.gain, 0, fade, ctx2);
+      try {
+        this.src.stop(ctx2.currentTime + fade + 5e-3);
+      } catch {
+      }
+    }
+    setVolume(volume, fade = 0.05) {
+      if (!this.done) rampParam(this.gain.gain, volume, fade, this.bank.ctx);
+    }
+    /**
+     * Pan while playing, e.g. to follow a moving object. -1 = left, 0 = centre, 1 = right.
+     * The panner is inserted on first use, so voices that never pan don't pay for one.
+     */
+    setPan(pan, fade = 0.05) {
+      if (this.done) return;
+      if (!this._panner) this._panner = insertPanner(this.bank.ctx, this.gain, this.bank.bus, 0);
+      this._panner.set(pan, fade);
+    }
+    /** Promise that resolves when the sound has finished (created lazily). */
+    get ended() {
+      if (!this._ended) {
+        this._ended = this.done ? Promise.resolve(this) : new Promise((r2) => {
+          this._resolveEnded = r2;
+        });
+      }
+      return this._ended;
+    }
+    _cleanup() {
+      if (this.done) return;
+      this.done = true;
+      this.bank._unregister(this);
+      this.src.disconnect();
+      this.gain.disconnect();
+      this._panner?.node.disconnect();
+      this._resolveEnded?.(this);
+      this.onended?.(this);
+    }
+  };
+  var SoundBank = class extends SceneComponent {
+    constructor(scene, names, kind, bus, { maxVoicesPerSound = 4, maxVoices = 32 } = {}) {
+      super(scene);
+      this.kind = kind;
+      this.bus = bus;
+      this.maxVoicesPerSound = maxVoicesPerSound;
+      this.maxVoices = maxVoices;
+      this.sounds = /* @__PURE__ */ new Map();
+      for (const name of names) {
+        const url = this.engine.resolveUrl(fileName[kind](scene.name, name), kind);
+        this.sounds.set(name, { name, url, buffer: null, voices: [] });
+      }
+      this.voices = [];
+      this.errors = [];
+      this._acquired = false;
+      this._warned = /* @__PURE__ */ new Set();
+    }
+    async load() {
+      const list = [...this.sounds.values()];
+      const results = await Promise.allSettled(list.map((s) => this.cache.acquire(s.url)));
+      this._acquired = true;
+      if (this.scene.state === "unloaded") return this.unload();
+      results.forEach((r2, i) => {
+        if (r2.status === "fulfilled") list[i].buffer = r2.value.buffer;
+        else this.errors.push(r2.reason instanceof Error ? r2.reason : new AudioLoadError(list[i].url, String(r2.reason)));
+      });
+    }
+    unload() {
+      if (!this._acquired) return;
+      this._acquired = false;
+      for (const s of this.sounds.values()) {
+        this.cache.release(s.url);
+        s.buffer = null;
+      }
+    }
+    has(name) {
+      return !!this.sounds.get(name)?.buffer;
+    }
+    get names() {
+      return [...this.sounds.keys()];
+    }
+    /**
+     * Play a sound.
+     * @param {string} name
+     * @param {object} [o]
+     * @param {number} [o.volume=1]
+     * @param {number} [o.pan]          -1 (left) .. 0 (centre) .. 1 (right); change live with voice.setPan()
+     * @param {number} [o.rate=1]       playback rate (also changes pitch)
+     * @param {number} [o.detune]       pitch offset in cents
+     * @param {number} [o.randomPitch]  random ± cents per play (avoids "machine gun" repetition)
+     * @param {number} [o.randomVolume] random volume reduction 0..1 per play
+     * @param {number} [o.delay]        seconds from now
+     * @param {number} [o.offset]       start offset in the file, seconds
+     * @param {boolean} [o.loop]        loop until voice.stop()
+     * @returns {Voice|null}
+     */
+    play(name, o = {}) {
+      const sound = this.sounds.get(name);
+      if (!sound?.buffer) {
+        if (!this._warned.has(name)) {
+          this._warned.add(name);
+          console.warn(`[ke-audio] ${this.kind} "${name}" is not loaded in scene "${this.scene.name}"`);
+        }
+        return null;
+      }
+      if (this.ctx.state !== "running" && this.engine.options.dropWhenSuspended) return null;
+      if (sound.voices.length >= this.maxVoicesPerSound) sound.voices[0].stop(STEAL_FADE);
+      if (this.voices.length >= this.maxVoices) this.voices[0].stop(STEAL_FADE);
+      return new Voice(this, sound, o);
+    }
+    /** Stop all voices of this bank, or only those of one sound. */
+    stop({ fade = 0.05, name } = {}) {
+      const list = name ? this.sounds.get(name)?.voices ?? [] : this.voices;
+      for (const v of [...list]) v.stop(fade);
+    }
+    _register(voice, sound) {
+      voice._sound = sound;
+      sound.voices.push(voice);
+      this.voices.push(voice);
+    }
+    _unregister(voice) {
+      remove(this.voices, voice);
+      if (voice._sound) remove(voice._sound.voices, voice);
+    }
+  };
+  function remove(arr, item) {
+    const i = arr.indexOf(item);
+    if (i >= 0) arr.splice(i, 1);
+  }
+  var FxBank = class extends SoundBank {
+    constructor(scene, names) {
+      const o = scene.engine.options;
+      super(scene, names, "fx", scene.engine.buses.fx, {
+        maxVoicesPerSound: o.fxVoicesPerSound,
+        maxVoices: o.fxMaxVoices
+      });
+    }
+  };
+  var StingerBank = class extends SoundBank {
+    constructor(scene, names) {
+      super(scene, names, "stinger", scene.engine.buses.stinger, { maxVoicesPerSound: 1, maxVoices: 2 });
+    }
+    /**
+     * @param {string} name
+     * @param {object} [o]  all FxBank.play options, plus:
+     * @param {number}  [o.duck]         music level while the stinger plays (0..1, 1 = no ducking). Default engine.options.stingerDuck
+     * @param {number}  [o.duckFade=0.05]
+     * @param {number}  [o.restoreFade=0.8]
+     * @param {boolean} [o.stopMusic=false]  stop the soundtrack instead of ducking (e.g. "game over")
+     * @param {number}  [o.musicFade=0.3]
+     * @param {boolean} [o.exclusive=true]   stop other stingers first
+     * @returns {Voice|null}  use `await voice.ended` to continue after the jingle
+     */
+    play(name, o = {}) {
+      const {
+        duck = this.engine.options.stingerDuck,
+        duckFade = 0.05,
+        restoreFade = 0.8,
+        stopMusic = false,
+        musicFade = 0.3,
+        exclusive = true,
+        ...rest
+      } = o;
+      if (exclusive) this.stop({ fade: 0.05 });
+      const voice = super.play(name, rest);
+      if (!voice) return null;
+      if (stopMusic) this.scene.soundtrack.stop({ fade: musicFade });
+      else if (duck != null && duck < 1) this.engine._duckMusic(voice, duck, duckFade, restoreFade);
+      return voice;
+    }
+  };
+
+  // src/engine/wage/src/sampler/cubic.js
+  function toFloat32(data) {
+    if (data instanceof Float32Array) return data;
+    if (data instanceof Int16Array) {
+      const out = new Float32Array(data.length);
+      for (let i = 0; i < data.length; i++) out[i] = data[i] / 32768;
+      return out;
+    }
+    if (Array.isArray(data) || ArrayBuffer.isView(data)) return Float32Array.from(data);
+    throw new TypeError("sample data must be a Float32Array, Int16Array or number[]");
+  }
+  function resampleCubic(input, step) {
+    if (!(step > 0)) throw new RangeError("step must be > 0");
+    const n = input.length;
+    if (n === 0) return new Float32Array(0);
+    if (step === 1) return input.slice();
+    const last = n - 1;
+    const outLen = Math.floor(last / step) + 1;
+    const out = new Float32Array(outLen);
+    for (let i = 0; i < outLen; i++) {
+      const pos = i * step;
+      const k = Math.floor(pos);
+      const f = pos - k;
+      const xm1 = input[k > 0 ? k - 1 : 0];
+      const x0 = input[k];
+      const x1 = input[k + 1 <= last ? k + 1 : last];
+      const x2 = input[k + 2 <= last ? k + 2 : last];
+      const c1 = 0.5 * (x1 - xm1);
+      const c2 = xm1 - 2.5 * x0 + 2 * x1 - 0.5 * x2;
+      const c3 = 0.5 * (x2 - xm1) + 1.5 * (x0 - x1);
+      out[i] = ((c3 * f + c2) * f + c1) * f + x0;
+    }
+    return out;
+  }
+
+  // src/engine/wage/src/sampler/Sampler.js
+  var SAMPLER_DEFAULTS = {
+    /** Root note (MIDI) of each bare PCM buffer, in init() order. Default 48, 60, 72 (C3, C4, C5). SampleZones carry their own. */
+    rootNotes: null,
+    /** Semitones playable below the lowest / above the highest root when a zone has no keyLow/keyHigh. */
+    range: 6,
+    /** Max simultaneous notes; the oldest (preferably a releasing one) is stolen. */
+    maxVoices: 16,
+    /** Fade-in in seconds (avoids clicks on samples that don't start at zero). */
+    attack: 3e-3,
+    /** Fade-out after noteOff, in seconds. */
+    release: 0.15,
+    /** gain = (velocity / 127) ^ velocityCurve. 1 = linear, 2 = natural-feeling, 0 = ignore velocity. */
+    velocityCurve: 2,
+    /** A new noteOn on a sounding note releases the old one quickly. */
+    retrigger: true,
+    volume: 1,
+    pan: null
+  };
+  var toMidi = (v) => typeof v === "string" ? noteToMidi(v) ?? v : v;
+  var toNote = (v) => typeof v === "string" ? noteToMidi(v) : Number.isFinite(v) ? Math.round(v) : null;
+  function sampleZone(def) {
+    if (!def || typeof def !== "object") throw new TypeError("sampleZone: definition object required");
+    const z = {
+      name: def.name ?? null,
+      data: def.data,
+      rootNote: toMidi(def.rootNote ?? def.root),
+      keyLow: def.keyLow == null ? null : toMidi(def.keyLow),
+      keyHigh: def.keyHigh == null ? null : toMidi(def.keyHigh),
+      tune: def.tune ?? 0,
+      gain: def.gain ?? 1,
+      loopStart: def.loopStart ?? 0,
+      loopEnd: def.loopEnd ?? 0
+    };
+    const midi = (v) => Number.isInteger(v) && v >= 0 && v <= 127;
+    if (z.data == null) throw new TypeError(`sampleZone ${z.name ?? ""}: data missing`);
+    if (!midi(z.rootNote)) throw new RangeError(`sampleZone ${z.name ?? ""}: rootNote must be a MIDI note 0-127, got ${z.rootNote}`);
+    if (z.keyLow != null && !midi(z.keyLow)) throw new RangeError(`sampleZone ${z.name ?? ""}: invalid keyLow ${z.keyLow}`);
+    if (z.keyHigh != null && !midi(z.keyHigh)) throw new RangeError(`sampleZone ${z.name ?? ""}: invalid keyHigh ${z.keyHigh}`);
+    if (z.keyLow != null && z.keyHigh != null && z.keyLow > z.keyHigh) throw new RangeError(`sampleZone ${z.name ?? ""}: keyLow > keyHigh`);
+    if (!(z.gain >= 0)) throw new RangeError(`sampleZone ${z.name ?? ""}: gain must be >= 0`);
+    if (z.loopEnd && !(z.loopEnd > z.loopStart && z.loopStart >= 0)) throw new RangeError(`sampleZone ${z.name ?? ""}: need 0 <= loopStart < loopEnd`);
+    return Object.freeze(z);
+  }
+  var SamplerVoice = class {
+    constructor(sampler, note, velocity, entry, when) {
+      const ctx2 = sampler.ctx;
+      const o = sampler.options;
+      this.sampler = sampler;
+      this.note = note;
+      this.velocity = velocity;
+      this.released = false;
+      const src = ctx2.createBufferSource();
+      src.buffer = entry.buffer;
+      if (entry.loop) {
+        src.loop = true;
+        src.loopStart = entry.loop.start;
+        src.loopEnd = entry.loop.end;
+      }
+      const gain = ctx2.createGain();
+      const level = (o.velocityCurve ? (velocity / 127) ** o.velocityCurve : 1) * entry.zone.gain;
+      gain.gain.setValueAtTime(0, when);
+      gain.gain.linearRampToValueAtTime(level, when + o.attack);
+      src.connect(gain);
+      gain.connect(sampler.output);
+      src.onended = () => {
+        src.disconnect();
+        gain.disconnect();
+        const i = sampler.voices.indexOf(this);
+        if (i >= 0) sampler.voices.splice(i, 1);
+      };
+      src.start(when);
+      this.src = src;
+      this.gain = gain;
+      this.startTime = when;
+    }
+    release(fade) {
+      if (this.released) return;
+      this.released = true;
+      const ctx2 = this.sampler.ctx;
+      const t = Math.max(ctx2.currentTime, this.startTime);
+      rampParam(this.gain.gain, 0, fade, ctx2, t);
+      try {
+        this.src.stop(t + fade + 0.01);
+      } catch {
+      }
+    }
+  };
+  var Sampler = class {
+    /**
+     * @param {object} options  SAMPLER_DEFAULTS plus:
+     * @param {BaseAudioContext} options.context
+     * @param {AudioNode} [options.destination]  default: context.destination
+     */
+    constructor({ context, destination, ...options } = {}) {
+      if (!context) throw new TypeError("Sampler needs an AudioContext (options.context)");
+      this.ctx = context;
+      this.options = { ...SAMPLER_DEFAULTS, ...options };
+      this.output = context.createGain();
+      this.output.gain.value = this.options.volume;
+      this.destination = destination || context.destination;
+      this.output.connect(this.destination);
+      this._panner = this.options.pan != null ? insertPanner(context, this.output, this.destination, this.options.pan) : null;
+      this.zones = [];
+      this.voices = [];
+      this.sampleRate = 0;
+      this.ready = false;
+      this._rendered = /* @__PURE__ */ new Map();
+    }
+    /**
+     * Load the samples. Replaces anything loaded before.
+     * @param {Array} smpBuf  one entry per sample. Each entry is either
+     *   - a SampleZone (see sampleZone()): { data, rootNote, keyLow?, keyHigh?, tune?, gain?, loopStart?, loopEnd?, name? }
+     *   - or bare PCM (Float32Array | Int16Array | number[] | array of channels | AudioBuffer);
+     *     its root note then comes from opts.rootNotes / options.rootNotes (default 48, 60, 72)
+     * @param {number} sr  sample rate of the PCM data in Hz
+     * @param {{rootNotes?: number[]}} [opts]
+     * @returns {this}
+     */
+    init(smpBuf, sr, opts = {}) {
+      if (!Array.isArray(smpBuf) || smpBuf.length === 0) throw new TypeError("init: smpBuf must be a non-empty array");
+      if (!(sr > 0)) throw new TypeError("init: sample rate must be a positive number");
+      this.deinit();
+      const roots = opts.rootNotes ?? this.options.rootNotes ?? smpBuf.map((_, i) => 48 + 12 * i);
+      const zones = smpBuf.map((entry, i) => normalizeZone(entry, roots[i])).sort((a, b) => a.rootNote - b.rootNote);
+      for (let i = 1; i < zones.length; i++) {
+        if (zones[i].rootNote === zones[i - 1].rootNote) throw new RangeError(`init: two samples share root note ${zones[i].rootNote}`);
+      }
+      const { range } = this.options;
+      zones.forEach((z, i) => {
+        const prev2 = zones[i - 1], next = zones[i + 1];
+        if (z.keyLow == null) z.keyLow = prev2 ? Math.ceil((prev2.rootNote + z.rootNote) / 2) : Math.max(0, z.rootNote - range);
+        if (z.keyHigh == null) z.keyHigh = next ? Math.ceil((z.rootNote + next.rootNote) / 2) - 1 : Math.min(127, z.rootNote + range);
+      });
+      this.zones = zones;
+      this.sampleRate = sr;
+      this.ready = true;
+      return this;
+    }
+    /** Lowest and highest playable MIDI note. */
+    get noteRange() {
+      if (!this.zones.length) return null;
+      return [Math.min(...this.zones.map((z) => z.keyLow)), Math.max(...this.zones.map((z) => z.keyHigh))];
+    }
+    /** Zone that plays a note: the one whose key range contains it; if ranges overlap, the nearest root. */
+    zoneFor(note) {
+      let best = null;
+      let bestDist = Infinity;
+      for (const z of this.zones) {
+        if (note < z.keyLow || note > z.keyHigh) continue;
+        const d = Math.abs(note - z.rootNote);
+        if (d <= bestDist) {
+          best = z;
+          bestDist = d;
+        }
+      }
+      return best;
+    }
+    /** The keyboard map: one row per sample zone (for debugging / docs). */
+    describe() {
+      return this.zones.map(({ name, rootNote, keyLow, keyHigh, tune, gain, loopEnd }) => ({ name, rootNote, keyLow, keyHigh, tune, gain, looped: loopEnd > 0 }));
+    }
+    /**
+     * Resample notes ahead of time so the first noteOn of each note has no extra cost.
+     * @param {number[]} [notes]  default: the whole playable range
+     * @returns {number} number of notes rendered
+     */
+    prerender(notes) {
+      if (!this.ready) return 0;
+      const [lo, hi] = this.noteRange;
+      const list = notes ?? Array.from({ length: hi - lo + 1 }, (_, i) => lo + i);
+      return list.filter((n) => this._render(n)).length;
+    }
+    /**
+     * @param {number|string} note  MIDI note 0-127 or a name like 'Eb4'
+     * @param {number} velocity  1-127 (0 = noteOff, as in MIDI). Default 100
+     * @param {number} [when]    AudioContext time, default now
+     * @returns {SamplerVoice|null}  null if not initialised or the note is out of range
+     */
+    noteOn(note, velocity = 100, when) {
+      if (!this.ready) return null;
+      note = toNote(note);
+      if (note == null) return null;
+      velocity = clamp(velocity, 0, 127);
+      if (velocity === 0) {
+        this.noteOff(note);
+        return null;
+      }
+      const entry = this._render(note);
+      if (!entry) return null;
+      const o = this.options;
+      if (o.retrigger) {
+        for (const v of this.voices) if (v.note === note) v.release(0.02);
+      }
+      const live = this.voices.filter((v) => !v.stolen);
+      if (live.length >= o.maxVoices) {
+        const victim = live.find((v) => v.released) || live[0];
+        victim.stolen = true;
+        victim.release(0.01);
+      }
+      const t = Math.max(when ?? 0, this.ctx.currentTime);
+      const voice = new SamplerVoice(this, note, velocity, entry, t);
+      this.voices.push(voice);
+      return voice;
+    }
+    /**
+     * Release a note (fade-out over options.release).
+     * @param {number} note
+     * @param {number} [velocity]  release velocity, accepted for MIDI compatibility (currently unused)
+     * @returns {number} number of voices released
+     */
+    noteOff(note, velocity) {
+      note = toNote(note);
+      let n = 0;
+      for (const v of this.voices) {
+        if (v.note === note && !v.released) {
+          v.release(this.options.release);
+          n++;
+        }
+      }
+      return n;
+    }
+    /** Release every sounding note. Pass a fade (seconds) to override options.release. */
+    allNotesOff(fade = this.options.release) {
+      for (const v of this.voices) v.release(fade);
+    }
+    setVolume(volume, fade = 0.05) {
+      rampParam(this.output.gain, volume, fade, this.ctx);
+    }
+    setPan(pan, fade = 0.05) {
+      if (!this._panner) this._panner = insertPanner(this.ctx, this.output, this.destination, 0);
+      this._panner.set(pan, fade);
+    }
+    /** Stop all notes and drop all sample data and rendered notes. init() can be called again afterwards. */
+    deinit() {
+      this.allNotesOff(5e-3);
+      this.zones = [];
+      this._rendered.clear();
+      this.sampleRate = 0;
+      this.ready = false;
+    }
+    /** deinit() and disconnect from the audio graph. The instance can't be used afterwards. */
+    dispose() {
+      this.deinit();
+      this.output.disconnect();
+      this._panner?.node.disconnect();
+    }
+    _render(note) {
+      let entry = this._rendered.get(note);
+      if (entry) return entry;
+      const z = this.zoneFor(note);
+      if (!z) return null;
+      const rate = this.ctx.sampleRate;
+      const step = 2 ** ((note - z.rootNote) / 12 + z.tune / 1200) * (this.sampleRate / rate);
+      const chans = z.channels.map((c) => resampleCubic(c, step));
+      const buffer = this.ctx.createBuffer(chans.length, chans[0].length, rate);
+      chans.forEach((c, i) => {
+        if (buffer.copyToChannel) buffer.copyToChannel(c, i);
+        else buffer.getChannelData(i).set(c);
+      });
+      const loop = z.loopEnd > z.loopStart ? { start: z.loopStart / step / rate, end: z.loopEnd / step / rate } : null;
+      entry = { buffer, loop, zone: z };
+      this._rendered.set(note, entry);
+      return entry;
+    }
+  };
+  function normalizeZone(entry, defaultRoot) {
+    const isAudioBuffer = (x) => x && typeof x.getChannelData === "function";
+    const isStruct = entry && typeof entry === "object" && !ArrayBuffer.isView(entry) && !Array.isArray(entry) && !isAudioBuffer(entry);
+    const z = sampleZone(isStruct ? { ...entry, rootNote: entry.rootNote ?? entry.root ?? defaultRoot } : { data: entry, rootNote: defaultRoot });
+    const src = z.data;
+    let channels;
+    if (isAudioBuffer(src)) {
+      channels = Array.from({ length: src.numberOfChannels }, (_, c) => src.getChannelData(c));
+    } else if (Array.isArray(src) && src.length && (ArrayBuffer.isView(src[0]) || Array.isArray(src[0]))) {
+      channels = src.map(toFloat32);
+    } else {
+      channels = [toFloat32(src)];
+    }
+    if (!channels[0]?.length) throw new RangeError(`init: empty sample buffer${z.name ? ` (${z.name})` : ""}`);
+    if (channels.some((c) => c.length !== channels[0].length)) throw new RangeError("init: channels of a sample differ in length");
+    return { ...z, data: void 0, channels };
+  }
+
+  // src/engine/wage/src/SceneSampler.js
+  var SceneSampler = class extends SceneComponent {
+    constructor(scene, def) {
+      super(scene);
+      this.def = typeof def === "string" ? { instrument: def } : def || null;
+      this.sampler = null;
+      this.errors = [];
+      this._urls = [];
+    }
+    get ready() {
+      return !!this.sampler?.ready;
+    }
+    async load() {
+      const d = this.def;
+      if (!d) return;
+      const { instrument, notes: defNotes, prerender, zones: zoneDefs = {}, ...defOpts } = d;
+      if (!ID_RE.test(instrument || "")) throw new SceneDefinitionError(`scene "${this.scene.name}": invalid sampler instrument "${instrument}"`);
+      const entry = this.engine.manifest?.samplers?.[instrument];
+      let zoneList;
+      let descOpts = {};
+      if (defNotes) zoneList = defNotes.map((n) => ({ file: fileName.sampler(instrument, n), rootNote: n }));
+      else if (Array.isArray(entry)) zoneList = entry.map((n) => ({ file: fileName.sampler(instrument, n), rootNote: n }));
+      else if (entry?.zones) {
+        zoneList = entry.zones;
+        descOpts = entry.options || {};
+      }
+      if (!zoneList?.length) throw new SceneDefinitionError(`scene "${this.scene.name}": no samples for sampler "${instrument}" (sampler description, manifest.samplers or def.notes)`);
+      const opts = { ...descOpts, ...defOpts };
+      const roots = zoneList.map((z) => noteToMidi(z.rootNote));
+      this._urls = zoneList.map((z) => this.engine.resolveUrl(z.file, "sampler"));
+      const results = await Promise.allSettled(this._urls.map((u) => this.cache.acquire(u)));
+      this._acquired = true;
+      if (this.scene.state === "unloaded") return this.unload();
+      const zones = [];
+      results.forEach((r2, i) => {
+        if (r2.status === "fulfilled") {
+          const { file, ...fields } = zoneList[i];
+          zones.push({ ...fields, name: fields.name ?? `${instrument}_${roots[i]}`, ...zoneDefs[roots[i]], data: r2.value.buffer, rootNote: roots[i] });
+        } else this.errors.push(r2.reason);
+      });
+      if (!zones.length) return;
+      this.sampler = new Sampler({ ...opts, context: this.ctx, destination: this.engine.buses.sampler });
+      this.sampler.init(zones, this.ctx.sampleRate);
+      if (prerender) this.sampler.prerender();
+    }
+    noteOn(note, velocity, when) {
+      return this.sampler ? this.sampler.noteOn(note, velocity, when) : null;
+    }
+    noteOff(note, velocity) {
+      return this.sampler ? this.sampler.noteOff(note, velocity) : 0;
+    }
+    allNotesOff(fade) {
+      this.sampler?.allNotesOff(fade);
+    }
+    stop({ fade } = {}) {
+      this.sampler?.allNotesOff(fade);
+    }
+    unload() {
+      const s = this.sampler;
+      this.sampler = null;
+      if (s) {
+        s.deinit();
+        if (s.voices.length && typeof setTimeout === "function") setTimeout(() => s.dispose(), (s.options.release + 0.1) * 1e3);
+        else s.dispose();
+      }
+      if (this._acquired) {
+        this._acquired = false;
+        for (const u of this._urls) this.cache.release(u);
+      }
+    }
+  };
+
+  // src/engine/wage/src/Scene.js
+  var Scene = class {
+    constructor(engine, def) {
+      if (!def || typeof def.name !== "string" || !ID_RE.test(def.name)) {
+        throw new SceneDefinitionError(`invalid scene name "${def?.name}"`);
+      }
+      this.engine = engine;
+      this.name = def.name;
+      this.def = def;
+      this.errors = [];
+      this.state = "idle";
+      this._loading = null;
+      const max = engine.options.maxFxPerScene;
+      let fx = this._validNames(def.fx, "fx");
+      if (fx.length > max) {
+        this._error(new SceneDefinitionError(
+          `scene "${this.name}": ${fx.length} FX defined, max is ${max}; ignoring ${fx.slice(max).join(", ")}`
+        ));
+        fx = fx.slice(0, max);
+      }
+      this.soundtrack = new Soundtrack(this, def);
+      this.fx = new FxBank(this, fx);
+      this.stingers = new StingerBank(this, this._validNames(def.stingers, "stinger"));
+      this.sampler = new SceneSampler(this, def.sampler);
+    }
+    get components() {
+      return [this.soundtrack, this.fx, this.stingers, this.sampler];
+    }
+    /** Idempotent. Resolves with the scene once everything that could be loaded is loaded. */
+    load() {
+      if (!this._loading) this._loading = this._load();
+      return this._loading;
+    }
+    async _load() {
+      this.state = "loading";
+      const results = await Promise.allSettled(this.components.map((c) => c.load()));
+      if (this.state === "unloaded") return this;
+      results.forEach((r2) => {
+        if (r2.status === "rejected") this._error(r2.reason);
+      });
+      for (const e of [...this.fx.errors, ...this.stingers.errors, ...this.sampler.errors]) this._error(e);
+      this.state = "ready";
+      if (this.engine.options.strict && this.errors.length) throw new SceneLoadError(this.name, this.errors);
+      return this;
+    }
+    /** Stop everything in this scene. */
+    stop({ fade = 0.3 } = {}) {
+      this.soundtrack.stop({ fade });
+      this.fx.stop({ fade: Math.min(fade, 0.1) });
+      this.stingers.stop({ fade });
+      this.sampler.stop({ fade: Math.min(fade, 0.3) });
+    }
+    /**
+     * Release all buffers. Use engine.unload(scene) rather than calling this directly.
+     * @param {{stop?: boolean, fade?: number}} [o]  stop=false lets fading sounds finish
+     */
+    unload({ stop = true, fade = 0.05 } = {}) {
+      if (stop) this.stop({ fade });
+      this.state = "unloaded";
+      for (const c of this.components) c.unload();
+    }
+    _validNames(list = [], kind) {
+      return [...new Set(list)].filter((n) => {
+        if (typeof n === "string" && ID_RE.test(n)) return true;
+        this._error(new SceneDefinitionError(`scene "${this.name}": invalid ${kind} name "${n}"`));
+        return false;
+      });
+    }
+    _error(err) {
+      this.errors.push(err);
+      this.engine._reportError(this, err);
+    }
+  };
+
+  // src/engine/wage/src/registry.js
+  var current = null;
+  var setDefaultEngine = (engine) => {
+    current = engine;
+  };
+  var clearDefaultEngine = (engine) => {
+    if (current === engine) current = null;
+  };
+
+  // src/engine/wage/src/AudioEngine.js
+  var DEFAULT_OPTIONS = {
+    /** URL prefix for all audio files. */
+    baseUrl: "",
+    /** Sub-folder per asset kind below baseUrl. Set to null for a flat folder. */
+    folders: DEFAULT_FOLDERS,
+    /** (fileName, kind) => url. Overrides baseUrl/folders, e.g. for CDN paths or hashed file names. */
+    resolveUrl: null,
+    /** Custom fetch (tests, service workers, asset bundles). */
+    fetch: null,
+    /** Use an existing AudioContext (e.g. shared with a game framework). */
+    context: null,
+    latencyHint: "interactive",
+    maxLayers: 4,
+    /** Max soundtrack loop length in seconds; longer soundtracks are rejected. */
+    maxLoopSeconds: 72,
+    maxFxPerScene: 16,
+    /** Reject files that aren't 16-bit PCM WAV. */
+    strictFormat: true,
+    /** Throw from preload()/enter() when anything in a scene failed (good for development). */
+    strict: false,
+    /** Parallel fetch+decode jobs (limits peak memory on mobile). */
+    loadConcurrency: 4,
+    /** Brickwall-ish limiter on the master bus against clipping when many sounds overlap. */
+    limiter: true,
+    /** Resume the AudioContext on the first user gesture (required by all browsers). */
+    autoUnlock: true,
+    /** Suspend audio while the tab is hidden (saves battery, avoids iOS weirdness). */
+    suspendWhenHidden: true,
+    /** iOS: play audio even when the ring/silent switch is set to silent. */
+    ignoreMuteSwitch: false,
+    /** Drop FX/stinger plays while the context isn't running (prevents a burst of queued sounds on unlock). */
+    dropWhenSuspended: true,
+    fxVoicesPerSound: 4,
+    fxMaxVoices: 16,
+    /** Music level while a stinger plays (1 = no ducking). */
+    stingerDuck: 0,
+    volumes: { master: 1, music: 1, fx: 1, stinger: 1, sampler: 1 }
+  };
+  var AudioEngine = class extends Emitter {
+    constructor(options = {}) {
+      super();
+      this.options = { ...DEFAULT_OPTIONS, ...options, volumes: { ...DEFAULT_OPTIONS.volumes, ...options.volumes } };
+      const o = this.options;
+      this._ownsContext = !o.context;
+      this.ctx = o.context || createContext(o.latencyHint);
+      this.cache = new BufferCache(this);
+      this.manifest = null;
+      this.scenes = /* @__PURE__ */ new Map();
+      this.activeScene = null;
+      this._paused = false;
+      this._hiddenSuspend = false;
+      this._primed = false;
+      this._enterToken = 0;
+      this._pendingScene = null;
+      this._duckers = /* @__PURE__ */ new Set();
+      this._cleanups = [];
+      this._buildGraph();
+      setDefaultEngine(this);
+      const onState = () => this.emit("statechange", this.ctx.state);
+      this.ctx.addEventListener?.("statechange", onState);
+      this._cleanups.push(() => this.ctx.removeEventListener?.("statechange", onState));
+      if (typeof document !== "undefined") {
+        if (o.autoUnlock) this.autoUnlock(document);
+        if (o.suspendWhenHidden) this._watchVisibility();
+      }
+    }
+    // ------------------------------------------------------------------ graph & volume
+    _buildGraph() {
+      const ctx2 = this.ctx;
+      const v = this.options.volumes;
+      const gain = (value, dest) => {
+        const g = ctx2.createGain();
+        g.gain.value = value;
+        g.connect(dest);
+        return g;
+      };
+      if (this.options.limiter) {
+        const c = ctx2.createDynamicsCompressor();
+        c.threshold.value = -3;
+        c.knee.value = 0;
+        c.ratio.value = 20;
+        c.attack.value = 2e-3;
+        c.release.value = 0.15;
+        c.connect(ctx2.destination);
+        this._limiter = c;
+      }
+      this.master = gain(v.master, this._limiter || ctx2.destination);
+      this._musicDuck = gain(1, this.master);
+      this.buses = {
+        master: this.master,
+        music: gain(v.music, this._musicDuck),
+        fx: gain(v.fx, this.master),
+        stinger: gain(v.stinger, this.master),
+        sampler: gain(v.sampler, this.master)
+      };
+    }
+    /** @param {'master'|'music'|'fx'|'stinger'|'sampler'} bus */
+    setVolume(bus, value, { fade = 0.05 } = {}) {
+      const node = this.buses[bus];
+      if (!node) throw new Error(`unknown bus "${bus}"`);
+      rampParam(node.gain, value, fade, this.ctx);
+    }
+    getVolume(bus) {
+      return this.buses[bus]?.gain.value;
+    }
+    _duckMusic(voice, level, fade, restoreFade) {
+      this._duckers.add(voice);
+      rampParam(this._musicDuck.gain, level, fade, this.ctx);
+      voice.ended.then(() => {
+        this._duckers.delete(voice);
+        if (!this._duckers.size) rampParam(this._musicDuck.gain, 1, restoreFade, this.ctx);
+      });
+    }
+    // ------------------------------------------------------------------ files
+    resolveUrl(file, kind) {
+      const o = this.options;
+      if (o.resolveUrl) return o.resolveUrl(file, kind);
+      const folder = o.folders && o.folders[kind] || "";
+      return joinUrl(o.baseUrl, folder + file);
+    }
+    _fetch(url) {
+      const f = this.options.fetch || globalThis.fetch.bind(globalThis);
+      return f(url);
+    }
+    // ------------------------------------------------------------------ scenes
+    /**
+     * Manifest as produced by tools/ke-audio-check.mjs (descriptions already merged in):
+     * { version: 2, scenes: { [name]: { layers, loopSeconds, bpm?, bars?, layerInfo?, sampler?, fx, stingers } },
+     *   samplers: { [instrument]: { options, zones: [{ file, rootNote, keyLow?, keyHigh?, tune?, gain?, ... }] } } }
+     */
+    setManifest(manifest) {
+      if (!manifest || typeof manifest.scenes !== "object") {
+        throw new SceneDefinitionError('manifest needs a "scenes" object');
+      }
+      this.manifest = manifest;
+      return this;
+    }
+    async loadManifest(url) {
+      const res = await this._fetch(url);
+      if (!res.ok) throw new SceneDefinitionError(`could not load manifest ${url}: HTTP ${res.status}`);
+      return this.setManifest(await res.json());
+    }
+    /**
+     * Fetch + decode a scene without playing it (e.g. while the player is in a menu
+     * or during the current level). Shared files are reused.
+     * @param {string|object|Scene} scene  manifest name, definition object, or Scene
+     * @returns {Promise<Scene>}
+     */
+    preload(scene) {
+      if (scene instanceof Scene) return scene.load();
+      const def = this._def(scene);
+      let s = this.scenes.get(def.name);
+      if (!s || s.state === "unloaded") {
+        s = new Scene(this, def);
+        this.scenes.set(def.name, s);
+      }
+      return s.load();
+    }
+    /**
+     * Make a scene the active one: loads it (if needed), crossfades from the previous
+     * scene and unloads the previous scene's buffers once they're no longer needed.
+     * @param {string|object|Scene} scene
+     * @param {{crossfade?: number, fadeIn?: number, layers?: number[], autoplay?: boolean}} [o]
+     * @returns {Promise<Scene>}
+     */
+    async enter(scene, { crossfade = 1, fadeIn = 0, layers: layers2, autoplay = true } = {}) {
+      const token = ++this._enterToken;
+      const name = scene instanceof Scene ? scene.name : this._def(scene).name;
+      this._pendingScene = name;
+      const next = await this.preload(scene);
+      if (token !== this._enterToken) {
+        if (next !== this.activeScene && next.name !== this._pendingScene) this.unload(next);
+        return next;
+      }
+      this._pendingScene = null;
+      const prev2 = this.activeScene;
+      if (prev2 === next) {
+        if (autoplay && !next.soundtrack.playing) next.soundtrack.play({ layers: layers2, fadeIn });
+        return next;
+      }
+      this.activeScene = next;
+      if (prev2) {
+        prev2.stop({ fade: crossfade });
+        this.unload(prev2, { stop: false });
+      }
+      if (autoplay) next.soundtrack.play({ layers: layers2, fadeIn: prev2 ? crossfade : fadeIn });
+      this.emit("scenechange", { from: prev2, to: next });
+      return next;
+    }
+    /** Stop (optionally) and release a scene's buffers. */
+    unload(scene, opts) {
+      const s = scene instanceof Scene ? scene : this.scenes.get(scene);
+      if (!s) return;
+      if (this.activeScene === s) this.activeScene = null;
+      if (this.scenes.get(s.name) === s) this.scenes.delete(s.name);
+      s.unload(opts);
+    }
+    _def(x) {
+      if (typeof x === "string") {
+        const d = this.manifest?.scenes?.[x];
+        if (!d) throw new SceneDefinitionError(`scene "${x}" not found in manifest`);
+        return { ...d, name: x };
+      }
+      if (x && typeof x === "object") return x;
+      throw new SceneDefinitionError("scene must be a name, a definition object or a Scene");
+    }
+    _reportError(scene, error) {
+      if (this.hasListeners("error")) this.emit("error", { scene, error });
+      else console.warn(`[ke-audio] ${error.message}`);
+    }
+    // ------------------------------------------------------------------ lifecycle
+    get state() {
+      return this.ctx.state;
+    }
+    get unlocked() {
+      return this.ctx.state === "running";
+    }
+    get paused() {
+      return this._paused;
+    }
+    /**
+     * Resume audio. Must run inside a user gesture handler (click/touch/key).
+     * Called automatically when options.autoUnlock is on.
+     */
+    unlock() {
+      this._prime();
+      this._applyAudioSession();
+      if (this._paused || this.ctx.state === "running" || this.ctx.state === "closed") return Promise.resolve();
+      return Promise.resolve(this.ctx.resume()).catch(() => {
+      });
+    }
+    /**
+     * Listen for user gestures on `target` and resume audio on them. The listeners stay
+     * attached (they're passive and nearly free) so audio also recovers after iOS
+     * interruptions such as phone calls or Siri.
+     */
+    autoUnlock(target = document) {
+      if (this._autoUnlocking) return;
+      this._autoUnlocking = true;
+      const handler = () => {
+        if (this.ctx.state !== "running" || !this._primed) this.unlock();
+      };
+      const events = ["pointerdown", "pointerup", "touchend", "mousedown", "keydown", "click"];
+      const opts = { capture: true, passive: true };
+      for (const e of events) target.addEventListener(e, handler, opts);
+      this._cleanups.push(() => {
+        for (const e of events) target.removeEventListener(e, handler, opts);
+      });
+    }
+    /** Pause all audio (game pause menu). Everything stays in sync. */
+    pause() {
+      this._paused = true;
+      return Promise.resolve(this.ctx.suspend?.()).catch(() => {
+      });
+    }
+    resume() {
+      this._paused = false;
+      return Promise.resolve(this.ctx.resume?.()).catch(() => {
+      });
+    }
+    /** Stop everything, release all buffers and close the AudioContext (if the engine created it). */
+    dispose() {
+      for (const s of [...this.scenes.values()]) this.unload(s);
+      for (const fn of this._cleanups) fn();
+      this._cleanups = [];
+      clearDefaultEngine(this);
+      if (this._silentEl) {
+        this._silentEl.pause();
+        URL.revokeObjectURL(this._silentEl.src);
+      }
+      if (this._ownsContext && this.ctx.close) this.ctx.close().catch(() => {
+      });
+    }
+    // iOS < 14.5 (and some Android WebViews) only unlock after a sound was started inside a gesture.
+    _prime() {
+      if (this._primed) return;
+      this._primed = true;
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.ctx.createBuffer(1, 1, this.ctx.sampleRate);
+      src.connect(this.master);
+      src.onended = () => src.disconnect();
+      src.start(0);
+    }
+    _applyAudioSession() {
+      if (!this.options.ignoreMuteSwitch || this._sessionApplied) return;
+      this._sessionApplied = true;
+      try {
+        if (typeof navigator !== "undefined" && navigator.audioSession) {
+          navigator.audioSession.type = "playback";
+          return;
+        }
+      } catch {
+      }
+      if (!isIOS()) return;
+      const wav = encodeWav16([new Float32Array(4410)], 44100);
+      const el2 = document.createElement("audio");
+      el2.setAttribute("x-webkit-airplay", "deny");
+      el2.loop = true;
+      el2.src = URL.createObjectURL(new Blob([wav], { type: "audio/wav" }));
+      el2.play()?.catch?.(() => {
+      });
+      this._silentEl = el2;
+    }
+    _watchVisibility() {
+      const onVis = () => {
+        if (document.hidden) {
+          if (this.ctx.state === "running") {
+            this._hiddenSuspend = true;
+            this.ctx.suspend();
+          }
+        } else if (this._hiddenSuspend) {
+          this._hiddenSuspend = false;
+          if (!this._paused) Promise.resolve(this.ctx.resume()).catch(() => {
+          });
+        }
+      };
+      document.addEventListener("visibilitychange", onVis);
+      this._cleanups.push(() => document.removeEventListener("visibilitychange", onVis));
+    }
+  };
+  function createContext(latencyHint) {
+    const Ctx = globalThis.AudioContext || globalThis.webkitAudioContext;
+    if (!Ctx) throw new Error("Web Audio API is not supported in this browser");
+    try {
+      return new Ctx({ latencyHint });
+    } catch {
+      return new Ctx();
+    }
+  }
+
+  // src/engine/audio/wage-backend.js
+  var BUSES = ["master", "music", "fx", "stinger", "sampler", "synth"];
+  var clamp01 = (v) => Math.min(1, Math.max(0, Number(v) || 0));
+  var wageStatus = { state: "off", note: "" };
+  function createWageBackend(audio, { synthBus: synthBus2 = null } = {}) {
+    const mix = Object.fromEntries(BUSES.map((b) => [b, 1]));
+    let enabled2 = true, menuPaused = false, awayPaused = false;
+    let requested = null, override = null, playing = null, loading = null;
+    const listeners = /* @__PURE__ */ new Set();
+    const notify = () => {
+      for (const fn of listeners) {
+        try {
+          fn();
+        } catch (e) {
+        }
+      }
+    };
+    const delivered = (id) => !!(id && audio.manifest && audio.manifest.scenes && audio.manifest.scenes[id]);
+    const scene = () => playing && audio.scenes.get(playing) || audio.activeScene || null;
+    function applyBus(bus, fade = 0.05) {
+      const v = bus === "master" ? enabled2 ? mix.master : 0 : bus === "music" ? menuPaused ? 0 : mix.music : mix[bus];
+      if (bus === "synth") {
+        if (synthBus2) synthBus2.gain.setTargetAtTime(v, audio.ctx.currentTime, Math.max(fade, 1e-3) / 3);
+      } else audio.setVolume(bus, v, { fade });
+    }
+    function sync(opts = {}) {
+      const id = override || requested;
+      if (id === playing) return;
+      playing = id;
+      const fade = opts.crossfade != null ? opts.crossfade : 1;
+      if (delivered(id)) {
+        loading = id;
+        audio.enter(id, { crossfade: fade, layers: opts.layers }).catch((e) => {
+          try {
+            console.warn("[audio] scene", id, e);
+          } catch (x) {
+          }
+        }).then(() => {
+          if (loading === id) loading = null;
+          notify();
+        });
+      } else {
+        const s = audio.activeScene;
+        if (s) {
+          s.stop({ fade });
+          audio.unload(s, { stop: false });
+        }
+        loading = null;
+      }
+      notify();
+    }
+    const backend2 = {
+      name: "wage",
+      enterScene(id, opts) {
+        requested = id || null;
+        sync(opts);
+      },
+      fx(name, opts) {
+        const s = scene();
+        return s ? s.fx.play(name, opts) : null;
+      },
+      stinger(name, opts) {
+        const s = scene();
+        return s ? s.stingers.play(name, opts) : null;
+      },
+      setLayers(layers2, opts) {
+        const s = scene();
+        if (s) s.soundtrack.setLayers(layers2, opts);
+        notify();
+      },
+      setLayer(layer, on, opts) {
+        const s = scene();
+        if (s) s.soundtrack.setLayer(layer, on, opts);
+        notify();
+      },
+      noteOn(note, velocity) {
+        const s = scene();
+        return s ? s.sampler.noteOn(note, velocity) : null;
+      },
+      noteOff(note) {
+        const s = scene();
+        if (s) s.sampler.noteOff(note);
+      },
+      allNotesOff() {
+        const s = scene();
+        if (s) s.sampler.allNotesOff();
+      },
+      setPaused(paused, kind) {
+        const away = !!paused && kind === "away", menu = !!paused && kind !== "away";
+        if (away !== awayPaused) {
+          awayPaused = away;
+          if (away) audio.pause();
+          else audio.resume();
+        }
+        if (menu !== menuPaused) {
+          menuPaused = menu;
+          applyBus("music", 0.25);
+        }
+        notify();
+      },
+      setEnabled(on) {
+        enabled2 = !!on;
+        applyBus("master", 0.05);
+        notify();
+      },
+      setVolume(bus, value) {
+        if (!(bus in mix)) return;
+        mix[bus] = clamp01(value);
+        applyBus(bus);
+        notify();
+      },
+      /* for the developer menu (src/debug/audio-dev.js) */
+      dev: {
+        audio,
+        buses: BUSES,
+        get mix() {
+          return { ...mix };
+        },
+        get requested() {
+          return requested;
+        },
+        get override() {
+          return override;
+        },
+        get playing() {
+          return playing;
+        },
+        get loading() {
+          return loading;
+        },
+        get menuPaused() {
+          return menuPaused;
+        },
+        get delivered() {
+          return Object.keys(audio.manifest && audio.manifest.scenes || {}).sort();
+        },
+        isDelivered: delivered,
+        scene,
+        /** play this delivered scene whatever the game asks for (null: follow the game again) */
+        setOverride(id) {
+          override = id && delivered(id) ? id : null;
+          sync({ crossfade: 0.6 });
+          notify();
+        },
+        resetMix() {
+          for (const b of BUSES) {
+            mix[b] = 1;
+            applyBus(b);
+          }
+          notify();
+        },
+        subscribe(fn) {
+          listeners.add(fn);
+          return () => listeners.delete(fn);
+        }
+      }
+    };
+    for (const b of BUSES) applyBus(b, 0);
+    return backend2;
+  }
+  function startWage({ baseUrl = "audio/" } = {}) {
+    if (typeof location !== "undefined" && location.protocol === "file:") {
+      wageStatus.state = "off";
+      wageStatus.note = "file:// (the engine needs http: npm run dev)";
+      return null;
+    }
+    wageStatus.state = "loading";
+    wageStatus.note = baseUrl + "manifest.json";
+    return fetch(baseUrl + "manifest.json").then((r2) => {
+      if (!r2.ok) throw new Error("HTTP " + r2.status);
+      return r2.json();
+    }).then((manifest) => {
+      const ctx2 = acx();
+      if (!ctx2) throw new Error("no Web Audio");
+      const audio = new AudioEngine({ context: ctx2, baseUrl, ignoreMuteSwitch: true });
+      audio.setManifest(manifest);
+      audio.on("error", ({ scene, error }) => {
+        try {
+          console.warn("[audio]", scene ? scene.name : "", error && error.message);
+        } catch (x) {
+        }
+      });
+      const synthBus2 = ctx2.createGain();
+      synthBus2.connect(audio.buses.master);
+      setSynthTarget(synthBus2);
+      gameAudio.setBackend(createWageBackend(audio, { synthBus: synthBus2 }));
+      wageStatus.state = "on";
+      wageStatus.note = `${Object.keys(manifest.scenes).length} scenes`;
+      return audio;
+    }).catch((e) => {
+      wageStatus.state = "failed";
+      wageStatus.note = `no ${baseUrl}manifest.json (${e && e.message}); run npm run audio:check`;
+      try {
+        console.warn("[audio] playing without the audio engine:", e && e.message);
+      } catch (x) {
+      }
+      return null;
+    });
+  }
 
   // src/game/player.js
   var HB_W = 10;
@@ -6017,12 +7893,12 @@ body.inrace .toast {
   // src/game/walk-hint.js
   story.wh = { t: 0, on: false, done: false, d: 0, lx: 0, ly: 0 };
   function walkHintTick(dt) {
-    const W = story.wh, el = $("walkhint");
-    if (!el || W.done) return;
+    const W = story.wh, el2 = $("walkhint");
+    if (!el2 || W.done) return;
     if (!W.on) {
       W.on = true;
-      el.hidden = false;
-      el.classList.remove("off");
+      el2.hidden = false;
+      el2.classList.remove("off");
       W.lx = p.x;
       W.ly = p.y;
     }
@@ -6032,9 +7908,9 @@ body.inrace .toast {
     W.ly = p.y;
     if (W.d > 90 || W.t > 18 || story.stage > 2) {
       W.done = true;
-      el.classList.add("off");
+      el2.classList.add("off");
       setTimeout(() => {
-        el.hidden = true;
+        el2.hidden = true;
       }, 700);
     }
   }
@@ -6444,10 +8320,10 @@ body.inrace .toast {
 
   // src/game/actors.js
   function pickTarget(n) {
-    const L = n.leash;
+    const L2 = n.leash;
     n.stuck = 0;
     for (let i = 0; i < 12; i++) {
-      const tx = L.x0 + Math.random() * (L.x1 - L.x0), ty = L.y0 + Math.random() * (L.y1 - L.y0);
+      const tx = L2.x0 + Math.random() * (L2.x1 - L2.x0), ty = L2.y0 + Math.random() * (L2.y1 - L2.y0);
       if (!blocked(tx, ty, 0) && Math.hypot(tx - n.x, ty - n.y) > 10) {
         n.tx = tx;
         n.ty = ty;
@@ -6510,10 +8386,10 @@ body.inrace .toast {
     }
   }
   function fleeFrom(n) {
-    const dx = n.x - p.x, dy = n.y - (p.y - 4), base = Math.atan2(dy, dx), L = n.leash;
+    const dx = n.x - p.x, dy = n.y - (p.y - 4), base = Math.atan2(dy, dx), L2 = n.leash;
     for (const da of [0, 0.9, -0.9, 1.8, -1.8]) for (const len of [26, 16]) {
       const a = base + da, tx = n.x + Math.cos(a) * len, ty = n.y + Math.sin(a) * len;
-      if (tx > L.x0 - 8 && tx < L.x1 + 8 && ty > L.y0 - 8 && ty < L.y1 + 8 && !blocked(tx, ty, 0)) {
+      if (tx > L2.x0 - 8 && tx < L2.x1 + 8 && ty > L2.y0 - 8 && ty < L2.y1 + 8 && !blocked(tx, ty, 0)) {
         n.tx = tx;
         n.ty = ty;
         n.flee = 1;
@@ -6853,16 +8729,16 @@ body.inrace .toast {
   }
   var qKN = "";
   function setQuest() {
-    const q = questInfo(), el = $("quest");
+    const q = questInfo(), el2 = $("quest");
     const sig = q ? q.k + "|" + (q.n == null ? "" : q.n) + "|" + q.h.en + "|" + q.s.en + "|" + lang : "";
     if (sig === qSig) return;
     setQSig(sig);
     if (!q) {
-      el.hidden = true;
+      el2.hidden = true;
       qKN = "";
       return;
     }
-    el.hidden = false;
+    el2.hidden = false;
     $("qt").textContent = tr(QT);
     $("qh").textContent = tr(q.h);
     $("qs").textContent = tr(q.s);
@@ -6875,9 +8751,9 @@ body.inrace .toast {
     }
     const kn = q.k + "|" + (q.n == null ? "" : q.n);
     if (kn !== qKN && !RM) {
-      el.classList.remove("flash");
-      void el.offsetWidth;
-      el.classList.add("flash");
+      el2.classList.remove("flash");
+      void el2.offsetWidth;
+      el2.classList.add("flash");
     }
     qKN = kn;
     qWake();
@@ -6885,29 +8761,29 @@ body.inrace .toast {
   var qTimer = 0;
   var qHold = false;
   function qWake() {
-    const el = $("quest");
-    el.classList.remove("dim");
+    const el2 = $("quest");
+    el2.classList.remove("dim");
     clearTimeout(qTimer);
     qTimer = setTimeout(() => {
-      if (!qHold) el.classList.add("dim");
+      if (!qHold) el2.classList.add("dim");
     }, 5e3);
   }
   {
-    const el = $("quest"), hold = () => {
+    const el2 = $("quest"), hold = () => {
       qHold = true;
-      el.classList.remove("dim");
+      el2.classList.remove("dim");
       clearTimeout(qTimer);
     }, free = () => {
       qHold = false;
       qWake();
     };
-    el.addEventListener("pointerenter", hold);
-    el.addEventListener("pointerdown", hold);
-    el.addEventListener("pointerleave", free);
-    el.addEventListener("pointerup", (e) => {
+    el2.addEventListener("pointerenter", hold);
+    el2.addEventListener("pointerdown", hold);
+    el2.addEventListener("pointerleave", free);
+    el2.addEventListener("pointerup", (e) => {
       if (e.pointerType !== "mouse") free();
     });
-    el.addEventListener("pointercancel", free);
+    el2.addEventListener("pointercancel", free);
   }
 
   // src/engine/audio/sounds.js
@@ -7656,10 +9532,10 @@ body.inrace .toast {
     }
     return false;
   }
-  function focusSoon(el) {
+  function focusSoon(el2) {
     setTimeout(() => {
       try {
-        el.focus();
+        el2.focus();
       } catch (e) {
       }
     }, 0);
@@ -7768,7 +9644,7 @@ body.inrace .toast {
         icon: () => document.createElement("span"),
         onOpen: NOOP,
         onClose: NOOP,
-        focus: (el) => el.focus(),
+        focus: (el2) => el2.focus(),
         ...o
       };
       this.el = o.el;
@@ -7837,15 +9713,15 @@ body.inrace .toast {
     }
     /* texts and marks (language, places done, where the player is) */
     refresh() {
-      const L = this.o.label;
+      const L2 = this.o.label;
       this.el.counter.textContent = this.o.counterText();
       this.pins().forEach((b) => {
         const pl = this.o.places().find((x) => x.k === b.dataset.k), done = this.o.isDone(pl.k);
-        b.querySelector(".pl").textContent = L(pl.n);
-        b.querySelector(".ps").textContent = L(pl.s);
+        b.querySelector(".pl").textContent = L2(pl.n);
+        b.querySelector(".ps").textContent = L2(pl.s);
         b.classList.toggle("done", done);
         b.classList.toggle("here", this.o.isHere(pl.k));
-        b.setAttribute("aria-label", L(pl.n) + ", " + L(pl.s) + (done ? ", ✓" : ""));
+        b.setAttribute("aria-label", L2(pl.n) + ", " + L2(pl.s) + (done ? ", ✓" : ""));
       });
       this.el.hint.textContent = this.o.hintText();
     }
@@ -8279,8 +10155,8 @@ body.inrace .toast {
     } else chirp(BIRD_N[si][0], BIRD_N[si][1], 0.09, 0, 0.06);
   }
   function buildDaw() {
-    const el = $("dawgrid");
-    el.innerHTML = "";
+    const el2 = $("dawgrid");
+    el2.innerHTML = "";
     TRACKS.forEach((t, ti) => {
       const row = document.createElement("div");
       row.className = "daw-row";
@@ -8309,7 +10185,7 @@ body.inrace .toast {
         });
         row.appendChild(b);
       }
-      el.appendChild(row);
+      el2.appendChild(row);
     });
     daw.built = true;
   }
@@ -8445,9 +10321,9 @@ body.inrace .toast {
   }
   function showEnd() {
     if (runTime === null && runT0) setRunTime((performance.now() - runT0) / 1e3);
-    const el = $("etime");
-    el.hidden = runTime === null;
-    if (runTime !== null) el.textContent = runTimeText(runTime);
+    const el2 = $("etime");
+    el2.hidden = runTime === null;
+    if (runTime !== null) el2.textContent = runTimeText(runTime);
     $("endc").hidden = false;
     setOv("end");
     focusSoon($("ekeep"));
@@ -8907,26 +10783,26 @@ body.inrace .toast {
 
   // src/scenes/market/jumprun-level.js
   function mgBuild() {
-    const L = { top: [], sol: [], plats: [], lifts: [], springs: [], blocks: [], en: [], coins: [], cps: [], decor: [], lamps: [], trees: [], items: [], parts: [], cells: 0, w: 0, bellsTotal: 0 };
+    const L2 = { top: [], sol: [], plats: [], lifts: [], springs: [], blocks: [], en: [], coins: [], cps: [], decor: [], lamps: [], trees: [], items: [], parts: [], cells: 0, w: 0, bellsTotal: 0 };
     const hw = 5.5;
     const gap = (c2, n) => {
-      for (let i = 0; i < n; i++) L.top[c2 + i] = null;
+      for (let i = 0; i < n; i++) L2.top[c2 + i] = null;
     };
     const rise = (c2, n, h) => {
-      for (let i = 0; i < n; i++) L.top[c2 + i] = h * T;
+      for (let i = 0; i < n; i++) L2.top[c2 + i] = h * T;
     };
     const blk = (c2, r2, t, n) => {
       const b = { t, c: c2, r: r2, n: n || 1, bump: 0 };
-      L.blocks.push(b);
-      L.sol.push({ x0: c2 * T, x1: c2 * T + T, y0: r2 * T, y1: r2 * T + T, b });
+      L2.blocks.push(b);
+      L2.sol.push({ x0: c2 * T, x1: c2 * T + T, y0: r2 * T, y1: r2 * T + T, b });
     };
-    const crate = (c2, h) => L.sol.push({ x0: c2 * T, x1: c2 * T + T, y0: -300, y1: h * T, k: "crate", h });
+    const crate = (c2, h) => L2.sol.push({ x0: c2 * T, x1: c2 * T + T, y0: -300, y1: h * T, k: "crate", h });
     const stairs = (c2, h, dir) => {
       for (let i = 0; i < h; i++) crate(c2 + i, dir > 0 ? i + 1 : h - i);
     };
-    const barrel = (c2, h) => L.sol.push({ x0: c2 * T, x1: c2 * T + 2 * T, y0: -300, y1: h * T, k: "barrel", h });
-    const awn = (c2, n, r2) => L.plats.push({ x0: c2 * T, x1: (c2 + n) * T, y: r2 * T, n });
-    const enemy = (k, c2, c0, c1, y) => L.en.push({
+    const barrel = (c2, h) => L2.sol.push({ x0: c2 * T, x1: c2 * T + 2 * T, y0: -300, y1: h * T, k: "barrel", h });
+    const awn = (c2, n, r2) => L2.plats.push({ x0: c2 * T, x1: (c2 + n) * T, y: r2 * T, n });
+    const enemy = (k, c2, c0, c1, y) => L2.en.push({
       k,
       x: c2 * T + 8,
       y: y || 0,
@@ -8946,13 +10822,13 @@ body.inrace .toast {
     const snow = (c2, c0, c1, y) => enemy("snow", c2, c0, c1, y);
     const fly = () => {
     };
-    const flyOld = (c2, y) => L.en.push({ k: "fly", x: c2 * T + 8, x0: c2 * T + 8, y, y0: y, vx: 0, vy: 0, dir: 1, hw: 5, h: 9, sq: 0, dead: false, t: Math.random() * 3, ph: Math.random() * 6 });
+    const flyOld = (c2, y) => L2.en.push({ k: "fly", x: c2 * T + 8, x0: c2 * T + 8, y, y0: y, vx: 0, vy: 0, dir: 1, hw: 5, h: 9, sq: 0, dead: false, t: Math.random() * 3, ph: Math.random() * 6 });
     const spring = (c2) => {
       const s = { x0: c2 * T, x1: c2 * T + T, y0: -300, y1: 14, k: "spring", p: 0 };
-      L.sol.push(s);
-      L.springs.push(s);
+      L2.sol.push(s);
+      L2.springs.push(s);
     };
-    const bell2 = (x, y) => L.coins.push({ x, y, got: false });
+    const bell2 = (x, y) => L2.coins.push({ x, y, got: false });
     const sarc = (c2) => {
       for (let d = 8; d <= 64; d += 11) {
         const t = d / 64;
@@ -8965,9 +10841,9 @@ body.inrace .toast {
     const arc2 = (c2, y, h, n, dx) => {
       for (let i = 0; i < n; i++) bell2(c2 * T + 8 + i * (dx || T), y + Math.sin(i / (n - 1) * Math.PI) * h);
     };
-    const cp = (c2) => L.cps.push({ x: c2 * T + 8, on: false });
-    const lift = (ax, ay, bx, by, per, ph) => L.lifts.push({ x: ax, y: ay, py: ay, dx: 0, ax, ay, bx, by, per, ph: ph || 0 });
-    const tunnel = (c2, n, h) => L.sol.push({ x0: c2 * T, x1: (c2 + n) * T, y0: 16, y1: h * T, k: "tunnel", n, h });
+    const cp = (c2) => L2.cps.push({ x: c2 * T + 8, on: false });
+    const lift = (ax, ay, bx, by, per, ph) => L2.lifts.push({ x: ax, y: ay, py: ay, dx: 0, ax, ay, bx, by, per, ph: ph || 0 });
+    const tunnel = (c2, n, h) => L2.sol.push({ x0: c2 * T, x1: (c2 + n) * T, y0: 16, y1: h * T, k: "tunnel", n, h });
     const intro = (o) => {
       gap(o + 6, 2);
       snow(o + 12, o + 9, o + 15);
@@ -9116,7 +10992,7 @@ body.inrace .toast {
     const easyRun = (o) => {
       const hop = (c2) => {
         crate(c2, 1);
-        L.sol[L.sol.length - 1].gift = true;
+        L2.sol[L2.sol.length - 1].gift = true;
       };
       bells(o + 3, 8, 3);
       hop(o + 9);
@@ -9160,51 +11036,51 @@ body.inrace .toast {
     };
     const finish = (o) => {
       stairs(o + 3, 6, 1);
-      L.pole = (o + 14) * T + 8;
-      L.fin = (o + 22) * T;
+      L2.pole = (o + 14) * T + 8;
+      L2.fin = (o + 22) * T;
       return o + 48;
     };
     let c = 6;
     for (const sec of [easyRun, finish]) c = sec(c);
-    L.cells = c;
-    for (let i = 0; i < c; i++) if (L.top[i] === void 0) L.top[i] = 0;
+    L2.cells = c;
+    for (let i = 0; i < c; i++) if (L2.top[i] === void 0) L2.top[i] = 0;
     for (let i = 0; i < c; ) {
-      const h = L.top[i];
+      const h = L2.top[i];
       if (h === null) {
         i++;
         continue;
       }
       let j = i;
-      while (j < c && L.top[j] === h) j++;
-      L.sol.push({ x0: i * T, x1: j * T, y0: -300, y1: h, k: "ground" });
+      while (j < c && L2.top[j] === h) j++;
+      L2.sol.push({ x0: i * T, x1: j * T, y0: -300, y1: h, k: "ground" });
       i = j;
     }
-    L.w = c * T;
-    L.seg = [];
+    L2.w = c * T;
+    L2.seg = [];
     for (let c0 = 0, k = 0; c0 < c; k++) {
       const w = 3 + Math.floor(mgHash(k * 3.1) * 3), sg = { st: Math.floor(mgHash(k * 5.7 + 1) * MG_ROOFS.length), w, tp: Math.floor(mgHash(k * 7.3 + 2) * 7), ph: 12 + Math.floor(mgHash(k * 2.9 + 3) * 20), c0, ok: true };
       for (let i = 0; i < w; i++) {
-        if (L.top[c0 + i] !== 0) sg.ok = false;
-        L.seg[c0 + i] = sg;
+        if (L2.top[c0 + i] !== 0) sg.ok = false;
+        L2.seg[c0 + i] = sg;
       }
       c0 += w;
     }
-    for (let x = 120; x < L.w; x += 250) L.lamps.push(x);
-    for (let x = 2400; x < L.w - 400; x += 1900) L.trees.push(x);
-    for (let x = 380, i = 0; x < L.w; x += 150 + i * 53 % 90, i++) L.decor.push({ x, k: ["ginger", "wine", "wood", "nuts"][i % 4] });
+    for (let x = 120; x < L2.w; x += 250) L2.lamps.push(x);
+    for (let x = 2400; x < L2.w - 400; x += 1900) L2.trees.push(x);
+    for (let x = 380, i = 0; x < L2.w; x += 150 + i * 53 % 90, i++) L2.decor.push({ x, k: ["ginger", "wine", "wood", "nuts"][i % 4] });
     {
-      const gifts = L.blocks.filter((b) => b.t === "gift").reduce((q, b) => q + b.n, 0), want = Math.max(0, 70 - gifts), n = L.coins.length;
+      const gifts = L2.blocks.filter((b) => b.t === "gift").reduce((q, b) => q + b.n, 0), want = Math.max(0, 70 - gifts), n = L2.coins.length;
       if (n > want) {
         const keep = [];
-        for (let i = 0; i < want; i++) keep.push(L.coins[Math.floor(i * n / want)]);
-        L.coins = keep;
+        for (let i = 0; i < want; i++) keep.push(L2.coins[Math.floor(i * n / want)]);
+        L2.coins = keep;
       }
     }
-    L.bellsTotal = L.coins.length + L.blocks.filter((b) => b.t === "gift").reduce((a, b) => a + b.n, 0);
-    setMGL(L.w);
-    setMG_POLE(L.pole);
-    setMG_FIN(L.fin);
-    return L;
+    L2.bellsTotal = L2.coins.length + L2.blocks.filter((b) => b.t === "gift").reduce((a, b) => a + b.n, 0);
+    setMGL(L2.w);
+    setMG_POLE(L2.pole);
+    setMG_FIN(L2.fin);
+    return L2;
   }
 
   // src/scenes/race/common.js
@@ -9328,29 +11204,29 @@ body.inrace .toast {
     road(0, 20, 0, 0, 0);
     T2.n = T2.c.length;
     for (let i = 0; i < T2.n; i++) {
-      const k = T2.k[i], L = [];
-      T2.sc[i] = L;
+      const k = T2.k[i], L2 = [];
+      T2.sc[i] = L2;
       if (k === 2) {
-        if (i % 9 === 0) L.push({ t: "pil", x: 1.175 });
+        if (i % 9 === 0) L2.push({ t: "pil", x: 1.175 });
         continue;
       }
-      if (i % 8 === 0) L.push({ t: "lampL", x: -1.18 });
-      if (i % 8 === 4) L.push({ t: "lampR", x: 3.55 });
-      if (k === 0 && i % 10 === 3) L.push({ t: "lampM", x: 1.175 });
+      if (i % 8 === 0) L2.push({ t: "lampL", x: -1.18 });
+      if (i % 8 === 4) L2.push({ t: "lampR", x: 3.55 });
+      if (k === 0 && i % 10 === 3) L2.push({ t: "lampM", x: 1.175 });
       if (i % 5 === 0) {
         let v = Math.floor(rcH(i * 3 + 1) * 4);
         if (i % 160 === 40) v = 4;
         const w = 3300 + Math.floor(rcH(i + 9) * 1100);
-        L.push({ t: "bld", v, vr: Math.floor(rcH(i * 7) * 3), x: -2.5 - w / RC.U / 2 - rcH(i + 3) * 0.25, w });
+        L2.push({ t: "bld", v, vr: Math.floor(rcH(i * 7) * 3), x: -2.5 - w / RC.U / 2 - rcH(i + 3) * 0.25, w });
       }
       if (i % 5 === 2) {
         let v = Math.floor(rcH(i * 5 + 2) * 4);
         if (i % 160 === 100) v = 4;
         const w = 3300 + Math.floor(rcH(i + 19) * 1100);
-        L.push({ t: "bld", v, vr: Math.floor(rcH(i * 11) * 3), x: 5 + w / RC.U / 2 + rcH(i + 5) * 0.25, w });
+        L2.push({ t: "bld", v, vr: Math.floor(rcH(i * 11) * 3), x: 5 + w / RC.U / 2 + rcH(i + 5) * 0.25, w });
       }
-      if (k === 0 && i % 23 === 11) L.push({ t: "tree", x: -1.85 });
-      if (k === 0 && i % 31 === 20) L.push({ t: "tree", x: 4.2 });
+      if (k === 0 && i % 23 === 11) L2.push({ t: "tree", x: -1.85 });
+      if (k === 0 && i % 31 === 20) L2.push({ t: "tree", x: 4.2 });
     }
     for (let i = 0; i < T2.n; i++) if (T2.nm[i]) {
       const j = (i - 28 - 7 + T2.n) % T2.n;
@@ -9934,7 +11810,7 @@ body.inrace .toast {
       if (m.goT > 0) m.goT -= dt;
       if (m.scrapeT > 0) m.scrapeT -= dt;
       const sp = m.speed / RC.TOP;
-      const L = down("left"), Rt = down("right");
+      const L2 = down("left"), Rt = down("right");
       const boost = down("up") || down("jump") || down("sprint"), brake = down("down") || down("duck");
       let target = RC.CRUISE;
       if (m.phase === "finish") target = m.speed;
@@ -9946,7 +11822,7 @@ body.inrace .toast {
       if (m.speed < target) m.speed = Math.min(target, m.speed + (m.speed < 4500 ? 7e3 : 4400) * dt);
       else m.speed = Math.max(target, m.speed - (m.phase === "finish" ? 5200 : 9e3) * dt);
       m.boostK += ((boost && m.phase === "race" && m.speed > RC.CRUISE * 0.95 ? 1 : 0) - m.boostK) * Math.min(1, dt * 5);
-      const st = m.phase === "finish" ? 0 : (L ? 1 : 0) - (Rt ? 1 : 0);
+      const st = m.phase === "finish" ? 0 : (L2 ? 1 : 0) - (Rt ? 1 : 0);
       m.steer += (st - m.steer) * Math.min(1, dt * 12);
       const pz = m.dist + zP, pi = Math.floor(pz / SEG) % N, cur2 = T2.c[pi];
       m.px += m.steer * dt * 2.1 * Math.max(0.3, sp);
@@ -10350,7 +12226,7 @@ body.inrace .toast {
 
   // src/scenes/market/jumprun.js
   function mgBox(o, dt, hw, ph, nudge) {
-    const L = mgLevel, S = L.sol, res = { side: 0, land: false, head: null, lift: null, spring: null };
+    const L2 = mgLevel, S = L2.sol, res = { side: 0, land: false, head: null, lift: null, spring: null };
     let nx = o.x + o.vx * dt;
     if (o.vx !== 0) for (const s of S) {
       if (s.y1 <= o.y + 0.05 || s.y0 >= o.y + ph - 0.05) continue;
@@ -10377,8 +12253,8 @@ body.inrace .toast {
         }
       };
       for (const s of S) test(s.x0, s.x1, s.y1, s.y1, null, s.k === "spring" ? s : null);
-      for (const p2 of L.plats) test(p2.x0, p2.x1, p2.y, p2.y);
-      for (const f of L.lifts) test(f.x, f.x + 32, f.y, f.py, f);
+      for (const p2 of L2.plats) test(p2.x0, p2.x1, p2.y, p2.y);
+      for (const f of L2.lifts) test(f.x, f.x + 32, f.y, f.py, f);
       if (best !== null) {
         ny = best;
         o.vy = 0;
@@ -10488,11 +12364,11 @@ body.inrace .toast {
     for (let i = 0; i < n; i++) mgLevel.parts.push({ k: "bit", x, y, vx: (Math.random() - 0.5) * 70, vy: 60 + Math.random() * 80, life: 0.8, col });
   }
   function mgBump(b) {
-    const m = story.mg, L = mgLevel;
+    const m = story.mg, L2 = mgLevel;
     if (b.bump > 0) return;
     const bx = b.c * T + 8, by = (b.r + 1) * T;
     const kill = () => {
-      for (const e of L.en) if (!e.dead && Math.abs(e.x - bx) < 12 && Math.abs(e.y - by) < 3) {
+      for (const e of L2.en) if (!e.dead && Math.abs(e.x - bx) < 12 && Math.abs(e.y - by) < 3) {
         e.dead = true;
         e.sq = 0.5;
         e.flip = true;
@@ -10500,9 +12376,9 @@ body.inrace .toast {
     };
     if (b.t === "brick") {
       if (m.hp > 1) {
-        L.blocks = L.blocks.filter((q) => q !== b);
-        L.sol = L.sol.filter((s) => s.b !== b);
-        for (let i = 0; i < 4; i++) L.parts.push({ k: "bit", x: bx + (i % 2 ? 4 : -4), y: by - 4 + (i < 2 ? 4 : 0), vx: (i % 2 ? 1 : -1) * (30 + Math.random() * 30), vy: 170 + Math.random() * 60, life: 1.2, col: "#b0703c" });
+        L2.blocks = L2.blocks.filter((q) => q !== b);
+        L2.sol = L2.sol.filter((s) => s.b !== b);
+        for (let i = 0; i < 4; i++) L2.parts.push({ k: "bit", x: bx + (i % 2 ? 4 : -4), y: by - 4 + (i < 2 ? 4 : 0), vx: (i % 2 ? 1 : -1) * (30 + Math.random() * 30), vy: 170 + Math.random() * 60, life: 1.2, col: "#b0703c" });
         tone(110, 0.1, "sawtooth", 0.05);
         tone(80, 0.12, "square", 0.03, 0.05);
         kill();
@@ -10515,7 +12391,7 @@ body.inrace .toast {
       b.bump = 0.16;
       b.n--;
       mgBell(1);
-      L.parts.push({ k: "coin", x: bx, y: by + 2, vy: 230, life: 0.5 });
+      L2.parts.push({ k: "coin", x: bx, y: by + 2, vy: 230, life: 0.5 });
       tone(988, 0.05, "triangle", 0.035);
       tone(1319, 0.08, "triangle", 0.035, 0.05);
       if (b.n <= 0) b.t = "used";
@@ -10523,7 +12399,7 @@ body.inrace .toast {
     } else if (b.t === "pow") {
       b.bump = 0.16;
       b.t = "used";
-      L.items.push({ x: bx, y: by, vx: 0, vy: 130, dir: 1, k: "heart", born: 0.35 });
+      L2.items.push({ x: bx, y: by, vx: 0, vy: 130, dir: 1, k: "heart", born: 0.35 });
       tone(523, 0.07, "triangle", 0.04);
       tone(784, 0.1, "triangle", 0.04, 0.06);
       kill();
@@ -10554,7 +12430,7 @@ body.inrace .toast {
     tone(760, 0.07, "square", 0.02, 0.04);
   }
   function mgUpdate(dt) {
-    const m = story.mg, L = mgLevel;
+    const m = story.mg, L2 = mgLevel;
     if (!m) return;
     dt = Math.min(dt, 0.025);
     story.t += dt;
@@ -10612,7 +12488,7 @@ body.inrace .toast {
       story.callT2 -= dt;
       if (story.callT2 <= 0) startCall();
     }
-    for (const q of L.parts) {
+    for (const q of L2.parts) {
       q.life -= dt;
       if (q.k === "bit") {
         q.vy -= MG_GRAV * 0.9 * dt;
@@ -10623,10 +12499,10 @@ body.inrace .toast {
         q.vy -= 700 * dt;
       }
     }
-    L.parts = L.parts.filter((q) => q.life > 0);
-    for (const sp of L.springs) if (sp.p > 0) sp.p = Math.max(0, sp.p - dt);
-    for (const b of L.blocks) if (b.bump > 0) b.bump = Math.max(0, b.bump - dt);
-    for (const f of L.lifts) {
+    L2.parts = L2.parts.filter((q) => q.life > 0);
+    for (const sp of L2.springs) if (sp.p > 0) sp.p = Math.max(0, sp.p - dt);
+    for (const b of L2.blocks) if (b.bump > 0) b.bump = Math.max(0, b.bump - dt);
+    for (const f of L2.lifts) {
       f.py = f.y;
       const u = ((m.t / f.per + f.ph / 6.2832) % 1 + 1) % 1, s = u < 0.5 ? 2 * u : 2 - 2 * u;
       const nx = f.ax + (f.bx - f.ax) * s;
@@ -10636,7 +12512,7 @@ body.inrace .toast {
       f.vx = f.dx / dt;
       f.vy = (f.y - f.py) / dt;
     }
-    for (const e of L.en) {
+    for (const e of L2.en) {
       if (e.dead) {
         e.sq -= dt;
         continue;
@@ -10667,7 +12543,7 @@ body.inrace .toast {
         e.sq = 0;
       }
     }
-    for (const it of L.items) {
+    for (const it of L2.items) {
       it.born = Math.max(0, (it.born || 0) - dt);
       it.vx = it.born > 0 ? 0 : it.dir * 26;
       it.vy = Math.max(-400, it.vy - MG_GRAV * dt);
@@ -10683,7 +12559,7 @@ body.inrace .toast {
         tone(1175, 0.14, "triangle", 0.045, 0.14);
       }
     }
-    L.items = L.items.filter((i) => !i.gone);
+    L2.items = L2.items.filter((i) => !i.gone);
     if (m.phase === "rec") {
       m.vx *= 0.9;
       mgCam(m);
@@ -10757,7 +12633,7 @@ body.inrace .toast {
     if (jEdge) m.buf = 0.12;
     m.buf = Math.max(0, m.buf - dt);
     const ax = live && m.stun <= 0 ? (down("right") ? 1 : 0) - (down("left") ? 1 : 0) : 0;
-    const low = () => L.sol.some((q) => q.y0 > m.y + 11 && q.y0 < m.y + 20.5 && m.x + 5 > q.x0 && m.x - 5 < q.x1);
+    const low = () => L2.sol.some((q) => q.y0 > m.y + 11 && q.y0 < m.y + 20.5 && m.x + 5 > q.x0 && m.x - 5 < q.x1);
     if (live && m.stun <= 0 && (down("duck") || down("down")) && !m.air) m.duck = true;
     else if (m.duck && !low()) m.duck = false;
     const PH = m.duck ? 12 : 20;
@@ -10831,7 +12707,7 @@ body.inrace .toast {
       mgRespawn(null, true);
       return;
     }
-    for (const e of L.en) {
+    for (const e of L2.en) {
       if (e.dead || Math.abs(m.x - e.x) > e.hw + 5 || m.y >= e.y + e.h - 1 || m.y + PH <= e.y + 1) continue;
       if (m.vy < 0 && m.y > e.y + e.h * 0.25) {
         e.dead = true;
@@ -10846,13 +12722,13 @@ body.inrace .toast {
         mgPuff(e.x, e.y + 6, 5, "#f3f6fb");
       } else mgHurt(e.x);
     }
-    for (const c of L.coins) if (!c.got && Math.abs(m.x - c.x) < 9 && Math.abs(m.y + 10 - c.y) < 13) {
+    for (const c of L2.coins) if (!c.got && Math.abs(m.x - c.x) < 9 && Math.abs(m.y + 10 - c.y) < 13) {
       c.got = true;
       mgBell(1);
       tone(988, 0.05, "triangle", 0.035);
       tone(1319, 0.08, "triangle", 0.035, 0.05);
     }
-    for (const c of L.cps) if (!c.on && m.x >= c.x) {
+    for (const c of L2.cps) if (!c.on && m.x >= c.x) {
       c.on = true;
       m.cp = c.x;
       tone(659, 0.12, "triangle", 0.045);
@@ -10860,7 +12736,7 @@ body.inrace .toast {
     }
     m.anim += dt * (Math.abs(m.vx) > 4 && !m.air ? Math.abs(m.vx) > 80 ? 13 : 9 : 0);
     if (!m.air && !m.on && m.stun <= 0) {
-      const sp = (x) => L.sol.some((q) => !q.b && x >= q.x0 && x <= q.x1 && Math.abs(q.y1 - m.y) < 1) || L.plats.some((q) => x >= q.x0 && x <= q.x1 && Math.abs(q.y - m.y) < 1);
+      const sp = (x) => L2.sol.some((q) => !q.b && x >= q.x0 && x <= q.x1 && Math.abs(q.y1 - m.y) < 1) || L2.plats.some((q) => x >= q.x0 && x <= q.x1 && Math.abs(q.y - m.y) < 1);
       if (sp(m.x - 10) && sp(m.x + 10)) m.safe = { x: m.x, y: m.y };
     }
     mgCam(m);
@@ -10986,8 +12862,8 @@ body.inrace .toast {
     });
   }
   function mgRender() {
-    const m = story.mg, L = mgLevel, S = MGS;
-    if (!m || !L || !S) return;
+    const m = story.mg, L2 = mgLevel, S = MGS;
+    if (!m || !L2 || !S) return;
     const gy = mgFlatY(VH) + Math.round(m.cy || 0), cx = Math.round(m.cam);
     const sx = (x) => Math.round(x - cx), sy = (y) => Math.round(gy - y);
     const bh = Math.ceil(gy / MG_SKY.length);
@@ -11034,25 +12910,25 @@ body.inrace .toast {
     }
     ctx.fillStyle = "rgba(62, 52, 122, 0.55)";
     ctx.fillRect(0, gy - 90, VW, 140);
-    for (let i = 0; i < L.lamps.length; i++) {
-      const x = L.lamps[i] - cx;
+    for (let i = 0; i < L2.lamps.length; i++) {
+      const x = L2.lamps[i] - cx;
       if (x < -40 || x > VW + 40) continue;
-      const nx = (L.lamps[i + 1] || L.lamps[i] + 250) - cx;
+      const nx = (L2.lamps[i + 1] || L2.lamps[i] + 250) - cx;
       for (let k = 0; k <= 22; k++) {
         const t = k / 22, qx = Math.round(x + 3 + (nx - x) * t), qy = Math.round(gy - 24 + Math.sin(t * Math.PI) * 7);
         ctx.fillStyle = k % 4 === 0 ? k % 8 === 0 ? "#ffd45e" : "#e8707c" : "#3a2a3c";
         ctx.fillRect(qx, qy, k % 4 === 0 ? 2 : 1, k % 4 === 0 ? 2 : 1);
       }
     }
-    for (const tx of L.trees) {
+    for (const tx of L2.trees) {
       const x = tx - cx;
       if (x > -60 && x < VW + 60) ctx.drawImage(mgDim(BIGTREE, 0.4), Math.round(x - BIGTREE.width / 2), gy - BIGTREE.height + 4);
     }
-    for (const x0 of L.lamps) {
+    for (const x0 of L2.lamps) {
       const x = x0 - cx;
       if (x > -10 && x < VW + 10) ctx.drawImage(mgDim(LAMP, 0.25), x - 1, gy - 27);
     }
-    for (const c of L.cps) {
+    for (const c of L2.cps) {
       const x = c.x - cx;
       if (x < -10 || x > VW + 10) continue;
       ctx.fillStyle = "#4a3f55";
@@ -11068,7 +12944,7 @@ body.inrace .toast {
         ctx.globalAlpha = 1;
       }
     }
-    const c0 = Math.max(0, Math.floor(cx / T)), c1 = Math.min(L.cells - 1, c0 + Math.ceil(VW / T) + 1);
+    const c0 = Math.max(0, Math.floor(cx / T)), c1 = Math.min(L2.cells - 1, c0 + Math.ceil(VW / T) + 1);
     const sb = gy + 46;
     ctx.globalAlpha = 0.4;
     ctx.fillStyle = "#120d22";
@@ -11076,11 +12952,11 @@ body.inrace .toast {
     ctx.globalAlpha = 0.3;
     ctx.fillRect(0, gy + 14, VW, 12);
     ctx.globalAlpha = 1;
-    for (const d of L.decor) {
+    for (const d of L2.decor) {
       const x = d.x - cx;
       if (x < -52 || x > VW + 4) continue;
       let free = true;
-      for (let q = Math.floor(d.x / T); q <= Math.floor((d.x + 48) / T); q++) if (L.top[q] === null) free = false;
+      for (let q = Math.floor(d.x / T); q <= Math.floor((d.x + 48) / T); q++) if (L2.top[q] === null) free = false;
       if (free) ctx.drawImage(mgDim(STALLS[d.k], 0.3), Math.round(x), sb - 44);
     }
     ctx.fillStyle = "#3d3354";
@@ -11096,7 +12972,7 @@ body.inrace .toast {
       }
     }
     for (let c = c0; c <= c1; c++) {
-      const sg = L.seg[c];
+      const sg = L2.seg[c];
       if (!sg || !sg.ok || sg.tp === 0 || c !== Math.max(c0, sg.c0)) continue;
       const x0 = sg.c0 * T - cx, wpx = sg.w * T, mx = x0 + wpx / 2, [ca, cb] = MG_ROOFS[sg.st], base = gy + 2;
       if (sg.tp === 1 || sg.tp === 2 || sg.tp === 6) {
@@ -11172,9 +13048,9 @@ body.inrace .toast {
       }
     }
     for (let c = c0; c <= c1; c++) {
-      const h = L.top[c], x = c * T - cx;
+      const h = L2.top[c], x = c * T - cx;
       if (h === null) continue;
-      ctx.drawImage(S.roofs[L.seg[c].st][c % 2], x, gy - h);
+      ctx.drawImage(S.roofs[L2.seg[c].st][c % 2], x, gy - h);
       if (h > 0) for (let y = gy - h + T; y < VH; y += T) ctx.drawImage(S.gfill, x, y);
       else {
         ctx.globalAlpha = 0.3;
@@ -11183,10 +13059,10 @@ body.inrace .toast {
         ctx.globalAlpha = 1;
       }
       ctx.fillStyle = "#17121f";
-      if (L.top[c - 1] === null || L.top[c - 1] !== void 0 && L.top[c - 1] < h) ctx.fillRect(x, gy - h + 3, 1, h + 40);
-      if (L.top[c + 1] === null || L.top[c + 1] !== void 0 && L.top[c + 1] < h) ctx.fillRect(x + T - 1, gy - h + 3, 1, h + 40);
+      if (L2.top[c - 1] === null || L2.top[c - 1] !== void 0 && L2.top[c - 1] < h) ctx.fillRect(x, gy - h + 3, 1, h + 40);
+      if (L2.top[c + 1] === null || L2.top[c + 1] !== void 0 && L2.top[c + 1] < h) ctx.fillRect(x + T - 1, gy - h + 3, 1, h + 40);
     }
-    for (const s of L.sol) {
+    for (const s of L2.sol) {
       if (s.x1 < cx - 40 || s.x0 > cx + VW + 40 || s.k === "ground") continue;
       if (s.b) {
         const b = s.b, off = b.bump > 0 ? Math.round(Math.sin(b.bump / 0.16 * Math.PI) * 4) : 0, spr = b.t === "gift" || b.t === "pow" ? S.gift[RM ? 0 : Math.floor(story.t * 2.5) % 2] : S[b.t];
@@ -11202,8 +13078,8 @@ body.inrace .toast {
       } else if (s.k === "barrel") ctx.drawImage(S.getBarrel(s.h), sx(s.x0), sy(s.h * T));
       else if (s.k === "spring") ctx.drawImage(S.spring[s.p > 0 ? 1 : 0], sx(s.x0), sy(14));
     }
-    for (const p2 of L.plats) if (p2.x1 > cx - 8 && p2.x0 < cx + VW + 8) ctx.drawImage(S.getAwn(p2.n), sx(p2.x0), sy(p2.y));
-    for (const f of L.lifts) if (f.x > cx - 40 && f.x < cx + VW + 40) ctx.drawImage(S.lift, sx(f.x), sy(f.y));
+    for (const p2 of L2.plats) if (p2.x1 > cx - 8 && p2.x0 < cx + VW + 8) ctx.drawImage(S.getAwn(p2.n), sx(p2.x0), sy(p2.y));
+    for (const f of L2.lifts) if (f.x > cx - 40 && f.x < cx + VW + 40) ctx.drawImage(S.lift, sx(f.x), sy(f.y));
     {
       const x = MG_POLE - cx;
       if (x > -20 && x < VW + 20) {
@@ -11235,14 +13111,14 @@ body.inrace .toast {
         for (let i = 0; i < 9; i++) ctx.fillRect(x - 40 + i * 10, gy - 52 - Math.round(Math.sin(i * 1.3) * 2), 2, 2);
       }
     }
-    for (const c of L.coins) if (!c.got) {
+    for (const c of L2.coins) if (!c.got) {
       const x = c.x - cx;
       if (x < -8 || x > VW + 8) continue;
       const w = RM ? 8 : Math.max(2, Math.round(8 * Math.abs(Math.cos(story.t * 4 + c.x * 0.05))));
       ctx.drawImage(S.bell, Math.round(x - w / 2) - 1, sy(c.y) - 6, w + 2, 12);
     }
-    for (const it of L.items) ctx.drawImage(S.heartItem, sx(it.x) - 5, sy(it.y) - 9 + (it.born > 0 ? 6 : 0));
-    for (const e of L.en) {
+    for (const it of L2.items) ctx.drawImage(S.heartItem, sx(it.x) - 5, sy(it.y) - 9 + (it.born > 0 ? 6 : 0));
+    for (const e of L2.en) {
       if (e.dead && e.sq <= 0) continue;
       const x = e.x - cx;
       if (x < -14 || x > VW + 14) continue;
@@ -11255,7 +13131,7 @@ body.inrace .toast {
       if (e.k === "snow") ctx.drawImage(S.snow[f], Math.round(x) - 7, sy(e.y) - 11);
       else ctx.drawImage(S.flake[Math.floor(e.t * 4) % 2], Math.round(x) - 6, sy(e.y) - 10);
     }
-    for (const q of L.parts) {
+    for (const q of L2.parts) {
       if (q.k === "bit") {
         ctx.fillStyle = q.col;
         ctx.fillRect(sx(q.x), sy(q.y), 3, 3);
@@ -18774,8 +20650,8 @@ window.FreeKick = { start: startGame, state: S, GOALS_TO_WIN, debug: { Z, netEne
     setTimeout(() => toast(tr({ en: "You found the Garagekey!", de: "Du hast den Garagekey gefunden!" }), 3.5), 900);
   }
   function invSync() {
-    const el = $("inv");
-    if (el) el.hidden = !story.garageKey;
+    const el2 = $("inv");
+    if (el2) el2.hidden = !story.garageKey;
     const c = $("invk");
     if (c && !c.dataset.drawn) {
       const g = c.getContext("2d");
@@ -18836,6 +20712,157 @@ window.FreeKick = { start: startGame, state: S, GOALS_TO_WIN, debug: { Z, netEne
     return near2.id === "garage" ? story.garageKey ? "garage" : "garageL" : near2.id;
   }
 
+  // src/debug/audio-dev.js
+  var L = {
+    head: { en: "Audio", de: "Audio" },
+    scene: { en: "Scene", de: "Szene" },
+    follow: { en: "Follow the game", de: "Dem Spiel folgen" },
+    layers: { en: "Layers", de: "Spuren" },
+    mixer: { en: "Mixer", de: "Mischpult" },
+    reset: { en: "Reset mixer", de: "Mischpult zurücksetzen" },
+    off: { en: "Audio engine off", de: "Audio-Engine aus" },
+    game: { en: "game", de: "Spiel" },
+    plays: { en: "plays", de: "spielt" },
+    none: { en: "nothing", de: "nichts" },
+    notDelivered: { en: "no files", de: "keine Dateien" },
+    loading: { en: "loading…", de: "lädt…" },
+    forced: { en: "forced", de: "erzwungen" },
+    noLayers: { en: "no soundtrack", de: "kein Soundtrack" }
+  };
+  var BUS_NAME = {
+    master: { en: "Master", de: "Master" },
+    music: { en: "Music", de: "Musik" },
+    fx: { en: "FX", de: "FX" },
+    stinger: { en: "Stinger", de: "Stinger" },
+    sampler: { en: "Sampler", de: "Sampler" },
+    synth: { en: "Synth (old)", de: "Synth (alt)" }
+  };
+  var el = (tag, cls, text) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  };
+  var dev = () => gameAudio.backend && gameAudio.backend.dev || null;
+  var root = el("div", "daud");
+  root.id = "daud";
+  var head = el("div", "dh");
+  var status = el("p", "dast");
+  var sceneRow = el("label", "darow");
+  var sceneName = el("span");
+  var sel = el("select");
+  sel.id = "dasc";
+  sceneRow.append(sceneName, sel);
+  var layHead = el("div", "dsub");
+  var layers = el("div", "dalay");
+  var layFaders = el("div", "dafad");
+  var mixHead = el("div", "dsub");
+  var faders = el("div", "dafad");
+  var reset = el("button", "mb");
+  reset.type = "button";
+  reset.id = "damixreset";
+  root.append(head, status, sceneRow, layHead, layers, layFaders, mixHead, faders, reset);
+  $("dp").querySelector(".mc").insertBefore(root, $("dback"));
+  function fader(label, value, onInput) {
+    const row = el("label", "darow");
+    const name = el("span", null, label);
+    const range = el("input");
+    range.type = "range";
+    range.min = "0";
+    range.max = "1";
+    range.step = "0.01";
+    range.value = String(value);
+    const out = el("output", null, Math.round(value * 100) + "%");
+    range.addEventListener("input", () => {
+      out.textContent = Math.round(range.value * 100) + "%";
+      onInput(Number(range.value));
+    });
+    row.append(name, range, out);
+    return row;
+  }
+  sel.addEventListener("change", () => {
+    const d = dev();
+    if (d) d.setOverride(sel.value || null);
+  });
+  reset.addEventListener("click", () => {
+    const d = dev();
+    if (d) {
+      d.resetMix();
+      build();
+    }
+  });
+  var builtFor = null;
+  function build() {
+    head.textContent = tr(L.head);
+    sceneName.textContent = tr(L.scene);
+    layHead.textContent = tr(L.layers);
+    mixHead.textContent = tr(L.mixer);
+    reset.textContent = tr(L.reset);
+    const d = dev();
+    for (const n of [sceneRow, layHead, layers, layFaders, mixHead, faders, reset]) n.hidden = !d;
+    if (!d) {
+      builtFor = null;
+      refresh();
+      return;
+    }
+    sel.replaceChildren(new Option(tr(L.follow), ""), ...d.delivered.map((id) => new Option(id, id)));
+    sel.value = d.override || "";
+    const s = d.scene(), st = s && s.soundtrack;
+    const ls = st && st.ready ? st.layers : [];
+    layers.replaceChildren(...ls.map((l) => {
+      const b = el("button", "mb", l.name ? `${l.index} ${l.name}` : `layer ${l.index}`);
+      b.type = "button";
+      b.dataset.layer = l.index;
+      b.addEventListener("click", () => {
+        gameAudio.setLayer(l.index, !st.isLayerOn(l.index), { fade: 0.4 });
+        refresh();
+      });
+      return b;
+    }));
+    if (!ls.length) layers.replaceChildren(el("span", "dnone", tr(L.noLayers)));
+    layFaders.replaceChildren(...ls.map((l) => fader(l.name || `layer ${l.index}`, l.volume, (v) => st.setLayerVolume(l.index, v))));
+    const mix = d.mix;
+    faders.replaceChildren(...d.buses.map((b) => fader(tr(BUS_NAME[b]), mix[b], (v) => gameAudio.setVolume(b, v))));
+    builtFor = (d.playing || "") + "|" + (st && st.ready ? "r" : "");
+    refresh();
+  }
+  function refresh() {
+    const d = dev();
+    if (!d) {
+      status.textContent = `${tr(L.off)}: ${wageStatus.note || wageStatus.state}`;
+      return;
+    }
+    const s = d.scene(), st = s && s.soundtrack;
+    const key = (d.playing || "") + "|" + (st && st.ready ? "r" : "");
+    if (key !== builtFor) return build();
+    const req = d.requested;
+    const reqText = req ? req + (d.isDelivered(req) ? "" : ` (${tr(L.notDelivered)})`) : "–";
+    const play = d.playing ? d.playing + (d.loading ? ` ${tr(L.loading)}` : "") + (d.override ? ` (${tr(L.forced)})` : "") : tr(L.none);
+    const tempo = s && s.def && s.def.bpm ? ` · ${s.def.bpm} bpm` : "";
+    const pos = st && st.playing ? ` · ${st.position.toFixed(1)} / ${st.duration.toFixed(1)} s` : "";
+    status.textContent = `${tr(L.game)}: ${reqText} · ${tr(L.plays)}: ${play}${tempo}${pos} · ${d.audio.ctx.state}`;
+    for (const b of layers.querySelectorAll("[data-layer]")) b.classList.toggle("on", !!(st && st.isLayerOn(Number(b.dataset.layer))));
+  }
+  var timer = null;
+  var unsub = null;
+  function onPanel() {
+    const open = !$("dp").hidden;
+    if (open && !timer) {
+      build();
+      timer = setInterval(refresh, 250);
+      const d = dev();
+      if (d && !unsub) unsub = d.subscribe(refresh);
+    } else if (!open && timer) {
+      clearInterval(timer);
+      timer = null;
+      if (unsub) {
+        unsub();
+        unsub = null;
+      }
+    }
+  }
+  new MutationObserver(onPanel).observe($("dp"), { attributes: true, attributeFilter: ["hidden"] });
+
   // src/debug/dev-menu.js
   var DEV_ITEMS = [
     { g: { en: "Story", de: "Story" } },
@@ -18867,19 +20894,19 @@ window.FreeKick = { start: startGame, state: S, GOALS_TO_WIN, debug: { Z, netEne
     { k: "carkey", n: { en: "Garden: after the ending, with car key", de: "Garten: nach dem Ende, mit Autoschlüssel" } }
   ];
   (() => {
-    const L = $("dlist");
+    const L2 = $("dlist");
     for (const it of DEV_ITEMS) {
       if (it.g) {
         const h = document.createElement("div");
         h.className = "dh";
         h.dataset.g = "1";
-        L.appendChild(h);
+        L2.appendChild(h);
       } else {
         const b = document.createElement("button");
         b.type = "button";
         b.className = "mb";
         b.dataset.dev = it.k;
-        L.appendChild(b);
+        L2.appendChild(b);
       }
     }
   })();
@@ -18891,8 +20918,8 @@ window.FreeKick = { start: startGame, state: S, GOALS_TO_WIN, debug: { Z, netEne
     const kids = $("dlist").children;
     let i = 0;
     for (const it of DEV_ITEMS) {
-      const el = kids[i++];
-      el.textContent = tr(it.g || it.n);
+      const el2 = kids[i++];
+      el2.textContent = tr(it.g || it.n);
     }
   }
   function setDev(open) {
@@ -19309,15 +21336,15 @@ window.FreeKick = { start: startGame, state: S, GOALS_TO_WIN, debug: { Z, netEne
   }
 
   // src/game/ui/layout.js
-  function headBubble(el, extraLift, who) {
+  function headBubble(el2, extraLift, who) {
     const sc = cv.clientWidth / VW, W = cv.clientWidth;
-    const w = el.offsetWidth, h = el.offsetHeight;
-    const A = who || p, head = who ? who.sit ? 26 : 30 : 30 + Math.max(0, p.z || 0);
+    const w = el2.offsetWidth, h = el2.offsetHeight;
+    const A = who || p, head2 = who ? who.sit ? 26 : 30 : 30 + Math.max(0, p.z || 0);
     const ax = (A.x - view.cx) * sc;
     const x = Math.max(6, Math.min(W - w - 6, ax - w / 2));
-    const y = Math.max(9 * sc, (A.y - view.cy - head) * sc - h - sc * 7 - (extraLift || 0));
-    el.style.setProperty("--ax", Math.round(ax - x) + "px");
-    el.style.transform = "translate(" + Math.round(x) + "px," + Math.round(y) + "px)";
+    const y = Math.max(9 * sc, (A.y - view.cy - head2) * sc - h - sc * 7 - (extraLift || 0));
+    el2.style.setProperty("--ax", Math.round(ax - x) + "px");
+    el2.style.transform = "translate(" + Math.round(x) + "px," + Math.round(y) + "px)";
     return h;
   }
   function placeDlg() {
@@ -19333,30 +21360,30 @@ window.FreeKick = { start: startGame, state: S, GOALS_TO_WIN, debug: { Z, netEne
     headBubble($("dlg"), 0, who || null);
   }
   function placeThink() {
-    const el = $("think");
+    const el2 = $("think");
     if (!(story.think > 0) || dlg.open || story.fadeDir !== 0) {
-      el.hidden = true;
+      el2.hidden = true;
       return;
     }
-    el.hidden = false;
+    el2.hidden = false;
     const lift = near ? $("prompt").offsetHeight + 12 : 0;
-    headBubble(el, lift - (RM ? 0 : Math.round(Math.sin(story.thinkT * 3) * 3)));
-    el.classList.toggle("out", story.think < 0.35);
+    headBubble(el2, lift - (RM ? 0 : Math.round(Math.sin(story.thinkT * 3) * 3)));
+    el2.classList.toggle("out", story.think < 0.35);
   }
   function placePrompt() {
     placeThink();
-    const el = $("prompt");
+    const el2 = $("prompt");
     if (!near || dlg.open) {
-      el.hidden = true;
+      el2.hidden = true;
       return;
     }
     const sc = cv.clientWidth / VW, q = ipos(near);
-    el.hidden = false;
+    el2.hidden = false;
     const label = near.id === "garage" ? PROMPT[garagePromptId(near)] : near.id === "door" ? { en: "Enter office", de: "Büro betreten" } : near.id === "gate" ? story.gateOpen ? PROMPT.gateC : PROMPT.gate : near.id === "pengate" ? story.penOpen ? PROMPT.pengateC : PROMPT.pengate : near.id === "hen" && near.ref.st === "loose" && story.stage === 4 ? carriedList().length >= MAX_CARRY ? PROMPT.full : PROMPT.pick : near.id === "restend" ? p.rest.kind === "hammock" ? PROMPT.getUp : PROMPT.standUp : near.id === "leave" ? leaveLabel() : PROMPT[near.id];
-    el.textContent = "ENTER · " + tr(label);
-    const w = el.offsetWidth, h = el.offsetHeight;
+    el2.textContent = "ENTER · " + tr(label);
+    const w = el2.offsetWidth, h = el2.offsetHeight;
     const x = Math.max(2, Math.min(cv.clientWidth - w - 2, (p.x - view.cx) * sc - w / 2)), y = Math.max(2, (p.y - view.cy - 30 - Math.max(0, p.z || 0)) * sc - h - sc * 2);
-    el.style.transform = "translate(" + Math.round(x) + "px," + Math.round(y) + "px)";
+    el2.style.transform = "translate(" + Math.round(x) + "px," + Math.round(y) + "px)";
   }
   function applyLang() {
     document.documentElement.lang = lang;
@@ -19752,7 +21779,7 @@ window.FreeKick = { start: startGame, state: S, GOALS_TO_WIN, debug: { Z, netEne
       m.oc = mk(Wd, Wd);
       m.img = m.oc[1].createImageData(Wd, Wd);
     }
-    const D = m.img.data, bo = [R2, R2 * 0.66, R2 * 0.36, R2 * 0.14], pulse = 0.55 + 0.45 * Math.sin(story.t * 6), sel = m.sel;
+    const D = m.img.data, bo = [R2, R2 * 0.66, R2 * 0.36, R2 * 0.14], pulse = 0.55 + 0.45 * Math.sin(story.t * 6), sel2 = m.sel;
     for (let y = 0; y < Wd; y++) for (let x = 0; x < Wd; x++) {
       const o = (y * Wd + x) * 4, dx = x - RR, dy = y - RR, r2 = Math.sqrt(dx * dx + dy * dy);
       let cr = 0, cg = 0, cb = 0, ca = 255;
@@ -19810,7 +21837,7 @@ window.FreeKick = { start: startGame, state: S, GOALS_TO_WIN, debug: { Z, netEne
             cb = Math.min(255, c[2] * dk + sh);
           }
         }
-        if (m.phase === "play" && (Math.abs(r2 - bo[sel]) < 0.9 || Math.abs(r2 - bo[sel + 1]) < 0.9 && sel < 2 || sel === 2 && Math.abs(r2 - bo[3]) < 0.9)) {
+        if (m.phase === "play" && (Math.abs(r2 - bo[sel2]) < 0.9 || Math.abs(r2 - bo[sel2 + 1]) < 0.9 && sel2 < 2 || sel2 === 2 && Math.abs(r2 - bo[3]) < 0.9)) {
           cr = 255 * pulse + cr * (1 - pulse);
           cg = 246 * pulse + cg * (1 - pulse);
           cb = 200 * pulse + cb * (1 - pulse);
@@ -19859,8 +21886,8 @@ window.FreeKick = { start: startGame, state: S, GOALS_TO_WIN, debug: { Z, netEne
       tgR(cx + sx, by - 4, 1, 1, "#fff6c8");
     }
     if (beamK > 0) {
-      const y0 = cy + R2 - 1, y1 = by - 2, L = (y1 - y0) * beamK;
-      for (let i = 0; i < L; i += 1) {
+      const y0 = cy + R2 - 1, y1 = by - 2, L2 = (y1 - y0) * beamK;
+      for (let i = 0; i < L2; i += 1) {
         const w = 7 + Math.round(i / (y1 - y0) * 9);
         ctx.globalAlpha = 0.32;
         tgR(cx - w, y0 + i, w * 2 + 1, 1, "#fff2b8");
@@ -19869,7 +21896,7 @@ window.FreeKick = { start: startGame, state: S, GOALS_TO_WIN, debug: { Z, netEne
       }
       ctx.globalAlpha = 1;
       for (let i = 0; i < 14; i++) {
-        const t = (story.t * 0.35 + i * 0.137) % 1, yy = y0 + t * L, xx = cx + Math.sin(i * 7.3 + story.t * 1.5) * (4 + 7 * t);
+        const t = (story.t * 0.35 + i * 0.137) % 1, yy = y0 + t * L2, xx = cx + Math.sin(i * 7.3 + story.t * 1.5) * (4 + 7 * t);
         ctx.globalAlpha = 0.8 * (1 - Math.abs(t - 0.5) * 2);
         tgR(Math.round(xx), Math.round(yy), 1, 1, "#ffffff");
       }
@@ -19958,7 +21985,7 @@ window.FreeKick = { start: startGame, state: S, GOALS_TO_WIN, debug: { Z, netEne
   };
   var hjMix = (c, d, t) => [c[0] + (d[0] - c[0]) * t, c[1] + (d[1] - c[1]) * t, c[2] + (d[2] - c[2]) * t];
   function hjBuild() {
-    const L = [{ fx: 0.5, y: 0, w: 120, type: "cp", spring: false, amp: 0, spd: 0, ph: 0, off: 0, bt: 0, dead: false, id: 0, idx: 0 }];
+    const L2 = [{ fx: 0.5, y: 0, w: 120, type: "cp", spring: false, amp: 0, spd: 0, ph: 0, off: 0, bt: 0, dead: false, id: 0, idx: 0 }];
     let y = 0, fx = 0.5, seed = 1, nextCp = HJ_CP, id = 1;
     while (y < HJ_GOAL - 70) {
       const a = y / HJ_GOAL;
@@ -19982,18 +22009,18 @@ window.FreeKick = { start: startGame, state: S, GOALS_TO_WIN, debug: { Z, netEne
         spring = false;
         amp = 0;
       }
-      L.push({ fx, y, w: type === "cp" ? 72 : w, type, spring, amp, spd, ph: hjH(seed++) * 6.28, off: 0, bt: 0, dead: false, id: id++ });
+      L2.push({ fx, y, w: type === "cp" ? 72 : w, type, spring, amp, spd, ph: hjH(seed++) * 6.28, off: 0, bt: 0, dead: false, id: id++ });
       if (type !== "cp" && hjH(seed++) < 0.45 && y > 200) {
         let fx2 = fx + (hjH(seed++) < 0.5 ? -1 : 1) * (0.3 + hjH(seed++) * 0.22);
         if (fx2 < 0.1 || fx2 > 0.9) fx2 = fx > 0.5 ? fx - 0.38 : fx + 0.38;
         fx2 = Math.max(0.1, Math.min(0.9, fx2));
         const crumb = false;
         hjH(seed++);
-        L.push({ fx: fx2, y: y + (hjH(seed++) - 0.5) * 18, w: Math.max(26, w - 6), type: crumb ? "crumb" : "solid", spring: !crumb && hjH(seed++) < 0.1, amp: 0, spd: 0, ph: 0, off: 0, bt: 0, dead: false, id: id++ });
+        L2.push({ fx: fx2, y: y + (hjH(seed++) - 0.5) * 18, w: Math.max(26, w - 6), type: crumb ? "crumb" : "solid", spring: !crumb && hjH(seed++) < 0.1, amp: 0, spd: 0, ph: 0, off: 0, bt: 0, dead: false, id: id++ });
       }
     }
-    L.push({ fx: 0.5, y: HJ_GOAL, w: 104, type: "goal", spring: false, amp: 0, spd: 0, ph: 0, off: 0, bt: 0, dead: false, id: id++ });
-    return L;
+    L2.push({ fx: 0.5, y: HJ_GOAL, w: 104, type: "goal", spring: false, amp: 0, spd: 0, ph: 0, off: 0, bt: 0, dead: false, id: id++ });
+    return L2;
   }
   function startForestRun() {
     if (story.fadeDir !== 0) return;
@@ -20054,27 +22081,27 @@ window.FreeKick = { start: startGame, state: S, GOALS_TO_WIN, debug: { Z, netEne
     b.land = { x0: b.x, y0: b.y, x1: lx, y1: HJ_GOAL + 4, cx: (b.x + lx) / 2 + s * 30, cy: Math.max(b.y, HJ_GOAL) + 44, s, t: 0, touched: false };
   }
   function hjBirdLand(m, b, dt) {
-    const L = b.land;
-    if (!L) return;
-    L.t += dt;
-    if (L.t < HJ_LAND.fly) {
-      const k = L.t / HJ_LAND.fly, e = 1 - Math.pow(1 - k, 2.2), u = 1 - e;
-      b.x = u * u * L.x0 + 2 * u * e * L.cx + e * e * L.x1;
-      b.y = u * u * L.y0 + 2 * u * e * L.cy + e * e * L.y1;
-      b.face = L.x1 - b.x >= 0 ? 1 : -1;
+    const L2 = b.land;
+    if (!L2) return;
+    L2.t += dt;
+    if (L2.t < HJ_LAND.fly) {
+      const k = L2.t / HJ_LAND.fly, e = 1 - Math.pow(1 - k, 2.2), u = 1 - e;
+      b.x = u * u * L2.x0 + 2 * u * e * L2.cx + e * e * L2.x1;
+      b.y = u * u * L2.y0 + 2 * u * e * L2.cy + e * e * L2.y1;
+      b.face = L2.x1 - b.x >= 0 ? 1 : -1;
       b.pose = "fly";
       b.flap = k > 0.7 ? 18 : 11;
     } else {
-      const h = L.t - HJ_LAND.fly;
-      if (!L.touched) {
-        L.touched = true;
+      const h = L2.t - HJ_LAND.fly;
+      if (!L2.touched) {
+        L2.touched = true;
         tone(1568, 0.05, "sine", 0.02);
-        hjSpark(m, L.x1, HJ_GOAL + 1, 6, "#e6c15a");
+        hjSpark(m, L2.x1, HJ_GOAL + 1, 6, "#e6c15a");
       }
       const hop = h < HJ_LAND.hop ? Math.sin(Math.PI * Math.min(1, h / HJ_LAND.hop)) * 5 : 0;
-      b.x = L.x1 - L.s * Math.min(1, h / HJ_LAND.hop) * 4;
-      b.y = L.y1 + hop;
-      b.face = -L.s;
+      b.x = L2.x1 - L2.s * Math.min(1, h / HJ_LAND.hop) * 4;
+      b.y = L2.y1 + hop;
+      b.face = -L2.s;
       b.pose = m.phase === "rec" ? "sing" : "stand";
     }
   }
@@ -20152,11 +22179,11 @@ window.FreeKick = { start: startGame, state: S, GOALS_TO_WIN, debug: { Z, netEne
     }
     const bird = m.bird;
     if (m.phase === "play" && !m.dead && story.fadeDir >= 0) {
-      const L = down("left"), Rt = down("right");
-      if (L && !Rt) {
+      const L2 = down("left"), Rt = down("right");
+      if (L2 && !Rt) {
         m.vx -= HJ_AX * dt;
         m.dir = "l";
-      } else if (Rt && !L) {
+      } else if (Rt && !L2) {
         m.vx += HJ_AX * dt;
         m.dir = "r";
       } else {
@@ -20803,8 +22830,8 @@ window.FreeKick = { start: startGame, state: S, GOALS_TO_WIN, debug: { Z, netEne
     }
     const fade = n > RC.DRAW * 0.97 ? 0 : 1;
     ctx.globalAlpha = fade;
-    const sA = wA / U, L = T2.sc[idx];
-    for (const o of L) {
+    const sA = wA / U, L2 = T2.sc[idx];
+    for (const o of L2) {
       const x = sxA + o.x * wA;
       if (o.t === "bld") {
         const img = RCS.bld[o.v][o.vr], ws = o.w / 84;
@@ -21142,25 +23169,25 @@ window.FreeKick = { start: startGame, state: S, GOALS_TO_WIN, debug: { Z, netEne
       return;
     }
     achBusy = true;
-    const el = $("achT");
-    el.textContent = "";
+    const el2 = $("achT");
+    el2.textContent = "";
     const ic = achIcon(a.k), tx = document.createElement("div"), l = document.createElement("small"), n = document.createElement("b");
     l.textContent = tr({ en: "Achievement", de: "Erfolg" });
     n.textContent = tr(a.n);
     tx.append(l, n);
-    el.append(ic, tx);
-    el.hidden = false;
-    el.classList.remove("out");
-    void el.offsetWidth;
-    el.classList.add("in");
+    el2.append(ic, tx);
+    el2.hidden = false;
+    el2.classList.remove("out");
+    void el2.offsetWidth;
+    el2.classList.add("in");
     [0, 0.09, 0.18, 0.3].forEach((d, i) => tone([783.99, 987.77, 1174.66, 1567.98][i], 0.22, "triangle", 0.045, d));
     tone(2093, 0.3, "sine", 0.02, 0.42);
     setTimeout(() => {
-      el.classList.remove("in");
-      el.classList.add("out");
+      el2.classList.remove("in");
+      el2.classList.add("out");
       setTimeout(() => {
-        el.hidden = true;
-        el.classList.remove("out");
+        el2.hidden = true;
+        el2.classList.remove("out");
         achNext();
       }, 450);
     }, 3600);
@@ -21190,7 +23217,7 @@ window.FreeKick = { start: startGame, state: S, GOALS_TO_WIN, debug: { Z, netEne
     if (!A.loud && daw.busy && daw.grid.length === 4 && daw.grid.every((row) => row.length === 8 && row.every(Boolean))) achUnlock("loud");
   }
   function achRender() {
-    const dev = !$("mdev").hidden, shown = ACH.filter((a) => story.ach[a.k] || dev), list = $("machl");
+    const dev2 = !$("mdev").hidden, shown = ACH.filter((a) => story.ach[a.k] || dev2), list = $("machl");
     $("machb").hidden = !shown.length;
     list.textContent = "";
     shown.forEach((a) => {
@@ -21618,8 +23645,11 @@ window.FreeKick = { start: startGame, state: S, GOALS_TO_WIN, debug: { Z, netEne
     }
     return cur && cur.name ? MAP_AUDIO[cur.name] || cur.name : null;
   }
+  var devPanel = null;
   function syncAudio(away) {
-    gameAudio.sync({ scene: audioScene(), paused: menuOpen || !!away, enabled: snd });
+    devPanel = devPanel || document.getElementById("dp");
+    const kind = away ? "away" : menuOpen && !(devPanel && !devPanel.hidden) ? "menu" : null;
+    gameAudio.sync({ scene: audioScene(), paused: !!kind, pauseKind: kind, enabled: snd });
   }
 
   // src/game/loop.js
@@ -21635,10 +23665,10 @@ window.FreeKick = { start: startGame, state: S, GOALS_TO_WIN, debug: { Z, netEne
       console.error("[game]", errLast);
     } catch (e) {
     }
-    const el = $("derr");
-    if (el) {
-      el.hidden = false;
-      el.textContent = tr({ en: "Last error", de: "Letzter Fehler" }) + " (" + errN + "): " + errLast;
+    const el2 = $("derr");
+    if (el2) {
+      el2.hidden = false;
+      el2.textContent = tr({ en: "Last error", de: "Letzter Fehler" }) + " (" + errN + "): " + errLast;
     }
   }
   window.addEventListener("error", (e) => noteErr(e.error || e.message));
@@ -21746,6 +23776,7 @@ window.FreeKick = { start: startGame, state: S, GOALS_TO_WIN, debug: { Z, netEne
   roseBoot();
   forestBoot();
   raceBoot();
+  startWage({ baseUrl: "audio/" });
   requestAnimationFrame(frame);
 })();
 </script>

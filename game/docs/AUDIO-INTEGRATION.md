@@ -1,23 +1,58 @@
-# Audio: preparing for the wage audio engine
+# Audio: the wage audio engine in the game
 
-The wage audio engine (`src/wage_engine`, documented in [`docs/wage-engine/`](wage-engine/Home.md)) is not wired in
-yet. This page describes what is already prepared in the game, the audio scene ids sound design delivers for, the
-steps to plug the engine in, and an inventory of every sound the game makes today.
+The wage audio engine (`src/engine/wage`, documented in [`docs/wage-engine/`](wage-engine/Home.md)) is wired in.
+This page describes how it is connected, the developer menu's Audio section, the audio scene ids sound design
+delivers for, and an inventory of every sound the game makes (most of them are still the built-in synth).
 
-## What is prepared
+## How it is connected
 
 | Piece | File | What it does |
 |---|---|---|
-| One `AudioContext` | `src/engine/audio/context.js` | `acx()` creates it on first use. The audio engine gets the same context (`new AudioEngine({ context: acx() })`). |
-| Synth bus | `src/engine/audio/context.js` | All built-in synth voices play into one gain node (`synthOut`) instead of straight into the speakers. `setSynthTarget(node)` routes that bus into a bus of the engine, so its master volume, pause and limiter apply to the old sounds too. |
-| Audio interface | `src/engine/audio/audio.js` | `gameAudio`: `enterScene`, `fx`, `stinger`, `setLayers`, `setLayer`, `noteOn`, `noteOff`, `allNotesOff`, `setPaused`, `setEnabled`, `setVolume`, `setBackend`. The backend is silent for now (`NULL_BACKEND`). Every backend call is guarded, so audio errors never break the game. |
-| Audio scenes | `src/game/audio.js` | Once per frame (`syncAudio` in `game/loop.js`) the game tells `gameAudio` which audio scene it is in, whether it is paused (menu open, phone held upright) and whether the sound switch is on. Only changes reach the backend. |
+| Engine | `src/engine/wage/` | The engine with its tools and tests. Game code imports it as `@wage` (alias in `tools/build.mjs` → `src/engine/wage/src/index.js`). |
+| Start-up | `src/main.js` → `startWage()` in `src/engine/audio/wage-backend.js` | Fetches `audio/manifest.json` (= `assets/audio/manifest.json`, copied to `dist/audio/` by the build). Only if that works: creates the engine on the game's one `AudioContext`, routes the synth through it and makes it `gameAudio`'s backend. On `file://` or without a manifest nothing is created and the game sounds exactly as before. |
+| Backend | `src/engine/audio/wage-backend.js` | Fulfils the `AudioBackend` contract (see below). Also offers `backend.dev` for the developer menu: mixer values, scene override, state. |
+| One `AudioContext` | `src/engine/audio/context.js` | `acx()` creates it; the engine gets the same context. |
+| Synth bus | `src/engine/audio/context.js` | All built-in synth voices play into one gain node. `startWage()` routes it into a gain of its own ("synth" in the mixer) that feeds the engine's master bus, so master volume, limiter and the "away" pause apply to the old sounds too. |
+| Audio interface | `src/engine/audio/audio.js` | `gameAudio`: `enterScene`, `fx`, `stinger`, `setLayers`, `setLayer`, `noteOn`, `noteOff`, `allNotesOff`, `setPaused(paused, kind)`, `setEnabled`, `setVolume`, `setBackend`. Silent (`NULL_BACKEND`) until the engine is up. Every backend call is guarded, so audio errors never break the game. |
+| Audio scenes | `src/game/audio.js` | Once per frame (`syncAudio` in `game/loop.js`) the game tells `gameAudio` its audio scene, whether it is paused and why (`'menu'` or `'away'` = phone held upright), and whether the sound switch is on. Only changes reach the backend. |
 | Mini-game ids | `registerMinigame({ …, audio })` | Each mini-game names its own audio scene. |
-| Asset folders | `assets/audio/{soundtrack,fx,stinger,sampler}/` | The layout of the delivery spec. The build copies `assets/audio/` to `dist/audio/`. |
-| JSON schemas | `docs/schema/` | For `ke_st_[scene].json` and `ke_[instrument]_sampler.json`. In `assets/audio/<folder>/` the path is `"$schema": "../../../docs/schema/ke-soundtrack.schema.json"`. |
-| Validator | `npm run audio:check` | Runs `src/wage_engine/tools/ke-audio-check.mjs assets/audio --manifest assets/audio/manifest.json` (adjust the path in `package.json` if the engine keeps its tools elsewhere). |
-| Import alias | `tools/build.mjs` | Game code can `import { AudioEngine } from '@wage'`, which points to `src/wage_engine/src/index.js` (adjust if the entry file differs). |
-| http server | `npm run serve`, `npm run dev` | The engine loads files with `fetch`, which browsers block on `file://`. Tests run over http with `GAME_URL=http://localhost:8080/test.html npm test`. |
+| Assets | `assets/audio/{soundtrack,fx,stinger,sampler}/` | 16-bit WAVs and their JSON descriptions, in the layout of the delivery spec. |
+| JSON schemas | `docs/schema/` | For `ke_st_[scene].json` and `ke_[instrument]_sampler.json` (`"$schema": "../../../docs/schema/ke-soundtrack.schema.json"`). |
+| Validator | `npm run audio:check` | `src/engine/wage/tools/ke-audio-check.mjs assets/audio --manifest assets/audio/manifest.json`. **Run it after every delivery**: the game only knows what is in the manifest. |
+| http server | `npm run dev`, `npm run serve` | The engine loads files with `fetch`, which browsers block on `file://`. |
+
+### What the backend does
+
+| `gameAudio` | wage audio engine |
+|---|---|
+| `enterScene(id)` | `audio.enter(id)` (crossfade) when sound design delivered that scene; for any other id the current music fades out |
+| `fx(name, opts)` / `stinger(name, opts)` | the current scene's `fx.play` / `stingers.play` → voice, or `null` (not delivered: keep the synth as the fallback) |
+| `setLayers(list, opts)` / `setLayer(l, on, opts)` | the current soundtrack's layers, by index or by name from its description |
+| `noteOn` / `noteOff` / `allNotesOff` | the current scene's sampler (its `"sampler"` in `ke_st_[scene].json`) |
+| `setPaused(true, 'menu')` | music bus to 0 (0.25 s); UI chimes of the synth stay audible. **Not while the developer menu is open**, so the mixer can be heard. |
+| `setPaused(true, 'away')` | `audio.pause()`: the whole context is suspended (synth included) until the phone is turned back |
+| `setEnabled(on)` | master bus to 0 / the mixer's master value (the sound switch in the menu) |
+| `setVolume(bus, v)` | the mixer: `master`, `music`, `fx`, `stinger`, `sampler`, `synth` (0–1) |
+
+The engine's own unlock primer plays into its master bus, so every sound reaches the speakers through one path
+(limiter) — `tests/audio.js` checks that.
+
+## Developer menu: Audio
+
+Open the developer menu (`#dev` in the URL, `+`, five taps on the menu title, or the Konami code). Below the story
+jumps is the **Audio** section (`src/debug/audio-dev.js`):
+
+- **Status**: the scene the game asks for (and whether files exist for it), the scene that plays (forced or
+  following the game, loading), its tempo, the loop position, and the context state. Without the engine it says
+  why (`file://`, no manifest, …).
+- **Scene**: *Follow the game* (default) or any delivered scene. A forced scene keeps playing wherever you walk,
+  so a soundtrack can be auditioned in any place of the game. Back to *Follow the game* to hand control back.
+  (FX, stingers and the sampler then come from the forced scene too.)
+- **Layers**: one button per layer of the playing soundtrack (on/off, 0.4 s fade) and a level fader per layer.
+- **Mixer**: a fader per bus: Master, Music, FX, Stinger, Sampler and the old Synth. *Reset mixer* sets all to 100 %.
+
+The mixer values are not saved; a reload starts at 100 %. To test in the game itself, open the developer menu,
+choose a scene, close the menu (Back): the choice stays until you set *Follow the game* again.
 
 ## Audio scene ids
 
@@ -45,55 +80,24 @@ To give a walking scene a different id (for example a spring version of the gard
 A scene without delivered files is fine: the engine reports a missing scene as an `error` event and stays silent,
 and the game keeps running.
 
-## Plugging the engine in (next step, not done yet)
+## Next steps
 
-1. **Engine files.** The engine lives in `src/wage_engine/`. If its entry is not `src/wage_engine/src/index.js`, change
-   the alias in `tools/build.mjs` and the path in the `audio:check` script.
-2. **Deliveries.** Sound design puts 16-bit WAVs and their JSON descriptions into `assets/audio/…`;
-   `npm run audio:check` validates them and writes `assets/audio/manifest.json`.
-3. **A backend** `src/engine/audio/wage-backend.js` that fulfils the `AudioBackend` contract in
-   `src/engine/audio/audio.js` on top of an `AudioEngine`:
-
-   | `gameAudio` | wage audio engine |
-   |---|---|
-   | `enterScene(id)` | `audio.enter(id)` when `audio.manifest.scenes[id]` exists; otherwise stop the current soundtrack (or keep it, a design decision) |
-   | `fx(name, opts)` / `stinger(name, opts)` | `audio.activeScene?.fx.play(name, opts)` / `…stingers.play(name, opts)` |
-   | `setLayers(list, opts)` / `setLayer(l, on, opts)` | `audio.activeScene?.soundtrack.setLayers(…)` / `.setLayer(…)` |
-   | `noteOn` / `noteOff` / `allNotesOff` | `audio.activeScene?.sampler.noteOn(…)` … |
-   | `setPaused(p)` | see below |
-   | `setEnabled(on)` | `audio.setVolume('master', on ? 1 : 0)` |
-   | `setVolume(bus, v)` | `audio.setVolume(bus, v)` |
-
-4. **Start-up** (in `src/main.js`, before the main loop):
-
-   ```js
-   import { AudioEngine } from '@wage';
-   import { acx, setSynthTarget } from './engine/audio/context.js';
-   import { gameAudio } from './engine/audio/audio.js';
-   import { createWageBackend } from './engine/audio/wage-backend.js';
-
-   const audio = new AudioEngine({ context: acx(), baseUrl: 'audio/', ignoreMuteSwitch: true });
-   setSynthTarget(audio.buses.fx);              // the old synth through the engine's fx bus, master and limiter
-   audio.loadManifest('audio/manifest.json')
-     .then(() => gameAudio.setBackend(createWageBackend(audio)))
-     .catch(e => console.warn('[audio] no manifest, playing without the audio engine', e));
-   ```
-
-   The game already sets `navigator.audioSession.type = 'playback'` (iOS: play with the silent switch on), which
-   matches `ignoreMuteSwitch: true`. The engine's `autoUnlock` resumes the shared context on the first tap or key.
-5. **Pause.** `audio.pause()` suspends the whole shared context, so the synth falls silent too, including the chime
-   of the sound switch inside the menu. Suggestion: `setPaused` turns the music bus down
-   (`setVolume('music', 0, { fade: 0.2 })`) while the menu is open, and uses `audio.pause()` only while the phone is
-   held upright. `syncAudio(away)` in `src/game/audio.js` is the place to tell the two apart.
-6. **Sounds one by one.** Replace synth calls with `gameAudio.fx(…)` as files arrive. Because `fx` returns `null`
+1. **Deliveries.** Sound design puts 16-bit WAVs and their JSON descriptions into `assets/audio/…` (24-bit masters:
+   `node src/engine/wage/tools/to16bit.mjs --out assets/audio/soundtrack <files>`), then `npm run audio:check`.
+2. **Scene ids.** Files are named after the audio scene ids above. Deliveries with other names (today: `dark_garden`,
+   `office_one`, `title_epic`, `fight`) play only when forced in the developer menu. To play one in a place, rename
+   the files or add it to `MAP_AUDIO` in `src/game/audio.js` (for example `{ garden: 'dark_garden' }`).
+3. **Sounds one by one.** Replace synth calls with `gameAudio.fx(…)` as files arrive. Because `fx` returns `null`
    when a sound is not loaded, the synth can stay as the fallback:
 
    ```js
    if (!gameAudio.fx('jump', { randomPitch: 30 })) mgJumpSound();
    ```
 
-7. **Tests.** Run them over http: `npm run serve` in one terminal, `GAME_URL=http://localhost:8080/test.html npm test`
-   in another. `tests/audio.js` checks the audio scene ids and that all synth sound still leaves through one bus.
+4. **Tests.** `npm test` (file://) runs the game without the engine, as before. Over http the engine is on:
+   `npm run serve` in one terminal, `GAME_URL=http://localhost:8080/test.html npm test` in another.
+   `tests/audio.js` checks the audio scene ids and the single path to the speakers; `tests/audio-wage.js` (http only)
+   checks that the engine starts, the developer menu's Audio section, the scene override and the mixer.
 
 ## Inventory: the sounds the game makes today
 

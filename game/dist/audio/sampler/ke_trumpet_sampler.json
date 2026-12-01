@@ -1,0 +1,12 @@
+{
+  "$schema": "../../../docs/schema/ke-sampler.schema.json",
+  "type": "ke-sampler",
+  "instrument": "trumpet",
+  "description": "Trumpet, one sample per octave. The recordings sound at C4/C5/C6 (two octaves above the note names in the file names); rootNote is what counts.",
+  "release": 0.25,
+  "zones": [
+    { "file": "ke_trumpet_sampler_c2.wav", "name": "trumpet_low",  "rootNote": "C4", "keyLow": "E3", "tune": -7 },
+    { "file": "ke_trumpet_sampler_c3.wav", "name": "trumpet_mid",  "rootNote": "C5", "tune": -7 },
+    { "file": "ke_trumpet_sampler_c4.wav", "name": "trumpet_high", "rootNote": "C6", "tune": -7 }
+  ]
+}

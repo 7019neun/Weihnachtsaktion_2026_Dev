@@ -22,8 +22,8 @@ src/
   arcade/             games drawn on the arcade screen
   data/               texts and dialogue (English and German)
   sprites/            sprites used in more than one scene
-  debug/              developer menu, test hook
-  wage_engine/        the audio engine (its own repository; not part of this build yet)
+  debug/              developer menu (audio-dev.js: its Audio section), test hook
+  engine/wage/        the wage audio engine (imported as '@wage'); engine/audio/wage-backend.js connects it to gameAudio
 tools/                build.mjs, serve.mjs
 tests/                Playwright tests (npm test)
 docs/                 this file, AUDIO-INTEGRATION.md, the audio engine's wiki and JSON schemas

@@ -11,7 +11,7 @@ npm test             # Playwright tests against dist/test.html
 ```
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): folders, layers, registries, the travel map, how to add a place or a mini-game
-- [docs/AUDIO-INTEGRATION.md](docs/AUDIO-INTEGRATION.md): what is prepared for the wage audio engine, audio scene ids, next steps, the sound inventory
+- [docs/AUDIO-INTEGRATION.md](docs/AUDIO-INTEGRATION.md): how the wage audio engine is wired in, the developer menu's Audio section (scene override, mixer), audio scene ids, the sound inventory
 - [docs/wage-engine/](docs/wage-engine/Home.md): the audio engine's documentation; [docs/schema/](docs/schema/): its JSON schemas
 
-The audio engine itself goes into `src/wage_engine/` (not included here).
+The audio engine is in `src/engine/wage/`; audio files go into `assets/audio/` (`npm run audio:check` after every delivery). It needs http: use `npm run dev`.

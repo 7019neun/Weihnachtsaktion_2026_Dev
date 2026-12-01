@@ -9,7 +9,7 @@
     "dev": "node tools/build.mjs --watch --serve",
     "serve": "node tools/serve.mjs",
     "test": "node tests/run.mjs",
-    "audio:check": "node src/wage_engine/tools/ke-audio-check.mjs assets/audio --manifest assets/audio/manifest.json"
+    "audio:check": "node src/engine/wage/tools/ke-audio-check.mjs assets/audio --manifest assets/audio/manifest.json"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",

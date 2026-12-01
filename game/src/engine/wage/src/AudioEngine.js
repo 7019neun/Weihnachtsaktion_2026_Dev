@@ -320,7 +320,7 @@ export class AudioEngine extends Emitter {
     this._primed = true;
     const src = this.ctx.createBufferSource();
     src.buffer = this.ctx.createBuffer(1, 1, this.ctx.sampleRate);
-    src.connect(this.ctx.destination);
+    src.connect(this.master); // silent; through master so every sound leaves via one path
     src.onended = () => src.disconnect();
     src.start(0);
   }

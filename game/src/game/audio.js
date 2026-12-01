@@ -17,9 +17,13 @@ function audioScene() {
   return cur && cur.name ? (MAP_AUDIO[cur.name] || cur.name) : null;
 }
 
-/* away: the phone is held upright, the game waits for it to be turned */
+/* away: the phone is held upright, the game waits for it to be turned (suspends all audio).
+   The menu only turns the music down, except while the developer menu is open: there the mixer must be audible. */
+let devPanel = null;
 function syncAudio(away) {
-  gameAudio.sync({ scene: audioScene(), paused: menuOpen || !!away, enabled: snd });
+  devPanel = devPanel || document.getElementById('dp');
+  const kind = away ? 'away' : menuOpen && !(devPanel && !devPanel.hidden) ? 'menu' : null;
+  gameAudio.sync({ scene: audioScene(), paused: !!kind, pauseKind: kind, enabled: snd });
 }
 
 export { audioScene, syncAudio };

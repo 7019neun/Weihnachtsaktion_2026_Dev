@@ -1,0 +1,137 @@
+/* The wage audio engine (src/engine/wage) as the backend of gameAudio (contract: AudioBackend in audio.js).
+
+   startWage() creates the engine on the game's one AudioContext, routes the built-in synth through it (its own
+   "synth" bus, so the engine's master volume and limiter apply to the old sounds too), loads assets/audio's
+   manifest (dist/audio/manifest.json) and only then swaps gameAudio's silent backend for this one. Without a
+   manifest (file://, nothing delivered yet) the game keeps running exactly as before.
+
+   Scenes: the game asks for an audio scene every frame (game/audio.js). A scene that sound design has delivered is
+   entered (crossfade); any other id fades the music out. The developer menu can override the scene (dev.setOverride)
+   to audition any delivered soundtrack anywhere in the game.
+
+   Pause: 'menu' turns only the music down (UI chimes of the synth stay audible), 'away' (phone held upright)
+   suspends the whole context. Volumes: one value per bus (mixer in the developer menu), applied on top of the
+   sound switch (master) and the menu pause (music). */
+import { AudioEngine } from '@wage';
+import { acx, setSynthTarget } from './context.js';
+import { gameAudio } from './audio.js';
+
+const BUSES = ['master', 'music', 'fx', 'stinger', 'sampler', 'synth'];
+const clamp01 = v => Math.min(1, Math.max(0, Number(v) || 0));
+
+/** status of the engine for the developer menu: 'off' | 'loading' | 'on' | 'failed' */
+const wageStatus = { state: 'off', note: '' };
+
+/**
+ * @param {AudioEngine} audio      an engine with its manifest loaded
+ * @param {{synthBus?: GainNode}} [o]  the node the built-in synth plays into (the "synth" bus of the mixer)
+ */
+function createWageBackend(audio, { synthBus = null } = {}) {
+  const mix = Object.fromEntries(BUSES.map(b => [b, 1]));
+  let enabled = true, menuPaused = false, awayPaused = false;
+  let requested = null, override = null, playing = null, loading = null;
+  const listeners = new Set();
+  const notify = () => { for (const fn of listeners) { try { fn(); } catch (e) {} } };
+
+  const delivered = id => !!(id && audio.manifest && audio.manifest.scenes && audio.manifest.scenes[id]);
+  /* the scene the game should hear: the one being entered or playing (it may still be loading) */
+  const scene = () => (playing && audio.scenes.get(playing)) || audio.activeScene || null;
+
+  function applyBus(bus, fade = 0.05) {
+    const v = bus === 'master' ? (enabled ? mix.master : 0) : bus === 'music' ? (menuPaused ? 0 : mix.music) : mix[bus];
+    if (bus === 'synth') { if (synthBus) synthBus.gain.setTargetAtTime(v, audio.ctx.currentTime, Math.max(fade, 0.001) / 3); }
+    else audio.setVolume(bus, v, { fade });
+  }
+
+  function sync(opts = {}) {
+    const id = override || requested;
+    if (id === playing) return;
+    playing = id;
+    const fade = opts.crossfade != null ? opts.crossfade : 1;
+    if (delivered(id)) {
+      loading = id;
+      audio.enter(id, { crossfade: fade, layers: opts.layers })
+        .catch(e => { try { console.warn('[audio] scene', id, e); } catch (x) {} })
+        .then(() => { if (loading === id) loading = null; notify(); });
+    } else {
+      const s = audio.activeScene;            // no delivery for this id: let the current music fade out
+      if (s) { s.stop({ fade }); audio.unload(s, { stop: false }); }
+      loading = null;
+    }
+    notify();
+  }
+
+  /** @type {import('./audio.js').AudioBackend & {dev: object}} */
+  const backend = {
+    name: 'wage',
+    enterScene(id, opts) { requested = id || null; sync(opts); },
+    fx(name, opts) { const s = scene(); return s ? s.fx.play(name, opts) : null; },
+    stinger(name, opts) { const s = scene(); return s ? s.stingers.play(name, opts) : null; },
+    setLayers(layers, opts) { const s = scene(); if (s) s.soundtrack.setLayers(layers, opts); notify(); },
+    setLayer(layer, on, opts) { const s = scene(); if (s) s.soundtrack.setLayer(layer, on, opts); notify(); },
+    noteOn(note, velocity) { const s = scene(); return s ? s.sampler.noteOn(note, velocity) : null; },
+    noteOff(note) { const s = scene(); if (s) s.sampler.noteOff(note); },
+    allNotesOff() { const s = scene(); if (s) s.sampler.allNotesOff(); },
+    setPaused(paused, kind) {
+      const away = !!paused && kind === 'away', menu = !!paused && kind !== 'away';
+      if (away !== awayPaused) { awayPaused = away; if (away) audio.pause(); else audio.resume(); }
+      if (menu !== menuPaused) { menuPaused = menu; applyBus('music', 0.25); }
+      notify();
+    },
+    setEnabled(on) { enabled = !!on; applyBus('master', 0.05); notify(); },
+    setVolume(bus, value) { if (!(bus in mix)) return; mix[bus] = clamp01(value); applyBus(bus); notify(); },
+
+    /* for the developer menu (src/debug/audio-dev.js) */
+    dev: {
+      audio,
+      buses: BUSES,
+      get mix() { return { ...mix }; },
+      get requested() { return requested; },
+      get override() { return override; },
+      get playing() { return playing; },
+      get loading() { return loading; },
+      get menuPaused() { return menuPaused; },
+      get delivered() { return Object.keys((audio.manifest && audio.manifest.scenes) || {}).sort(); },
+      isDelivered: delivered,
+      scene,
+      /** play this delivered scene whatever the game asks for (null: follow the game again) */
+      setOverride(id) { override = id && delivered(id) ? id : null; sync({ crossfade: 0.6 }); notify(); },
+      resetMix() { for (const b of BUSES) { mix[b] = 1; applyBus(b); } notify(); },
+      subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
+    },
+  };
+  for (const b of BUSES) applyBus(b, 0);
+  return backend;
+}
+
+/**
+ * Start the audio engine and make it gameAudio's backend once its manifest is loaded.
+ * @param {{baseUrl?: string}} [o]  where the build put assets/audio (dist/audio/)
+ */
+function startWage({ baseUrl = 'audio/' } = {}) {
+  if (typeof location !== 'undefined' && location.protocol === 'file:') {
+    wageStatus.state = 'off'; wageStatus.note = 'file:// (the engine needs http: npm run dev)';
+    return null;
+  }
+  wageStatus.state = 'loading'; wageStatus.note = baseUrl + 'manifest.json';
+  // the manifest first: without one, no engine is created and the game sounds exactly as before
+  return fetch(baseUrl + 'manifest.json').then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(manifest => {
+    const ctx = acx();
+    if (!ctx) throw new Error('no Web Audio');
+    const audio = new AudioEngine({ context: ctx, baseUrl, ignoreMuteSwitch: true });
+    audio.setManifest(manifest);
+    audio.on('error', ({ scene, error }) => { try { console.warn('[audio]', scene ? scene.name : '', error && error.message); } catch (x) {} });
+    const synthBus = ctx.createGain();
+    synthBus.connect(audio.buses.master);
+    setSynthTarget(synthBus);                      // the old synth through the engine: master, limiter, pause
+    gameAudio.setBackend(createWageBackend(audio, { synthBus }));
+    wageStatus.state = 'on'; wageStatus.note = `${Object.keys(manifest.scenes).length} scenes`;
+    return audio;
+  }).catch(e => {
+    wageStatus.state = 'failed'; wageStatus.note = `no ${baseUrl}manifest.json (${e && e.message}); run npm run audio:check`;
+    try { console.warn('[audio] playing without the audio engine:', e && e.message); } catch (x) {}
+    return null;
+  });
+}
+
+export { BUSES, createWageBackend, startWage, wageStatus };
