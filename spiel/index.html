@@ -149,6 +149,12 @@ body.tc .touch, body.padsforce .touch { display: flex; } /* padsforce: developer
 .touch[data-ctx="market"] [data-k="use"], .touch[data-ctx="station"] [data-k="use"], .touch[data-ctx="station"] [data-k="sprint"], .touch[data-ctx="station"] [data-k="duck"],
 .touch[data-ctx="enter"] [data-k="sprint"], .touch[data-ctx="enter"] [data-k="jump"], .touch[data-ctx="enter"] [data-k="duck"] { display: none; }
 .touch[data-ctx="dpad"] .acts, .touch[data-ctx="race"] .acts, .touch[data-ctx="lr"] .acts { display: none; }
+/* rhythm games (Nov 30): bigger arrows (still within a third of the width) and a smart hit area 30 % larger than the cross */
+.touch[data-ctx="rhythm"] { --pd: clamp(56px, min(26vmin, 10.5vw), 116px); }
+.touch[data-ctx="rhythm"] .acts { display: none; }
+.dpad { position: relative; }
+.rzone { display: none; position: absolute; inset: -30%; z-index: 3; touch-action: none; -webkit-user-select: none; user-select: none; }
+.touch[data-ctx="rhythm"] .rzone { display: block; }
 /* the joystick (part_b2.js): walking scenes, the market run, the tree climb, the station rooftop and the race. It replaces the arrows,
    and pulling it past the edge sprints, so the Sprint button goes there too. Tetris, the rhythm game and the church keep the arrows. */
 .stick { display: none; position: relative; width: var(--st); height: var(--st); touch-action: none; -webkit-user-select: none; user-select: none; }
@@ -534,7 +540,7 @@ body.inrace .toast { top: 9vh; }
 <div id="rotate" class="rotate" role="alert"><div class="ico" aria-hidden="true"></div><div data-i="rRot"></div><div class="rs" data-i="rSnd"></div></div>
 <div class="touch" id="touch">
   <div class="stick" id="stick" aria-label="Joystick"><div class="sbase"></div><div class="sknob" id="sknob"></div></div>
-  <div class="dpad">
+  <div class="dpad"><div class="rzone" id="rzone" aria-hidden="true"></div>
     <button class="pad up" type="button" data-k="up" aria-label="Up">&#9650;</button>
     <button class="pad left" type="button" data-k="left" aria-label="Left">&#9664;</button>
     <button class="pad right" type="button" data-k="right" aria-label="Right">&#9654;</button>
@@ -1257,11 +1263,11 @@ document.addEventListener('contextmenu', e => { if (touchMode) e.preventDefault(
 function padCtx() {
   if (story.cut || (typeof dlg !== 'undefined' && dlg.open)) return 'enter'; // cutscene or a speech bubble: the ENTER button to go on
   const m = story.mg; if (!m) return 'walk';
-  if (typeof RH !== 'undefined' && RH) return 'dpad'; // a rhythm recording: the four arrow buttons
+  if (typeof RH !== 'undefined' && RH) return 'rhythm'; // a rhythm recording: bigger arrows with a smart hit area (Nov 30)
   if (m.rc) return 'race'; if (m.hj) return 'lr'; if (m.rw) return 'dpad';
   if (m.mz) return 'race'; // the maze: the joystick in 4 directions, no action buttons
   if (m.tg) return m.phase === 'top' ? 'lr' : 'station';
-  return m.phase === 'rec' ? 'dpad' : 'market';
+  return m.phase === 'rec' ? 'rhythm' : 'market';
 }
 let padCtxNow = '';
 /* pick the keyboard or the touch wording of a hint */
@@ -1275,6 +1281,7 @@ pads.forEach(b => {
   b.addEventListener('contextmenu', e => e.preventDefault());
 });
 /* ---------- the joystick (touch mode): direction from the knob, sprint when pulled past the edge ---------- */
+let stickAng = null;
 const stickEl = $('stick'), knobEl = $('sknob'), STICK_KEYS = ['left', 'right', 'up', 'down', 'sprint'];
 let stk = null, stkDir = null;
 function stickReset() { stk = null; stkDir = null; knobEl.style.transform = ''; stickEl.classList.remove('on', 'run'); for (const k of STICK_KEYS) TC[k] = false; syncPads(); }
@@ -1282,6 +1289,7 @@ function stickMove(e) {
   const dx = e.clientX - stk.cx, dy = e.clientY - stk.cy, d = Math.hypot(dx, dy), R = stk.R, k = Math.min(d, R) / (d || 1);
   knobEl.style.transform = 'translate(' + Math.round(dx * k) + 'px,' + Math.round(dy * k) + 'px)';
   const c = padCtxNow, on = d > R * 0.28, ux = dx / (d || 1), uy = dy / (d || 1);
+  stickAng = on ? Math.atan2(dy, dx) : null; // the exact joystick angle (the flashlight follows it)
   const H = c === 'walk' ? 0.38 : 0.3, vert = c === 'walk' || c === 'race', V = c === 'race' ? 0.55 : 0.38;
   TC.left = on && ux < -H; TC.right = on && ux > H;
   TC.up = on && vert && uy < -V; TC.down = on && vert && uy > V;
@@ -3265,11 +3273,55 @@ function drawCallPhone(cx, cy) {
   if (talking && !RM) { const k = Math.floor(story.t * 4) % 3; ctx.fillStyle = '#fff6e6';                // ringing arcs
     for (let i = 0; i <= k; i++) { const o = 3 + i * 3; ctx.fillRect(x + 9 + o, y + 4 - i, 1, 1); ctx.fillRect(x + 10 + o, y + 5 - i, 1, 3 + i * 2); ctx.fillRect(x + 9 + o, y + 8 + i, 1, 1); } }
 }
+/* the dark beginning (Nov 30): in the garden until the map stage the night is dark and the player carries a flashlight.
+   Game-style beam: a clear round shape (a cone ending in a round spot) that is evenly bright, with a crisp pixel edge and a thin
+   warm rim; a small crisp halo keeps the player visible. Everything outside stays visible, just darker. The torch is behind the
+   player when facing up. After stepping off the train the flashlight clicks on and flickers twice. */
+let flCv = null, flG = null, flM = null, flMG = null, flM2 = null, flMG2 = null, flA = null, flSeen = false, flOnAt = -1, flClick = false;
+const FL_DIR = { r: 0, d: Math.PI / 2, l: Math.PI, u: -Math.PI / 2 };
+function darkStart() { return cur.name === 'garden' && story.stage < 7 && !story.mg; }
+function flBeamOn() {
+  if (p.hide) { flSeen = false; return false; }
+  if (!flSeen) { flSeen = true; flOnAt = story.arr.phase < 8 ? story.t + 0.8 : story.t; flClick = story.arr.phase < 8; } // off the train: a moment in the dark, then on
+  const k = story.t - flOnAt; if (k < 0) return false;
+  if (flClick) { flClick = false; tone(1800, 0.03, 'square', 0.03); clack(0, 0.05); }
+  return k > 0.28 || (k > 0.04 && k < 0.1) || (k > 0.16 && k < 0.22); // two quick flickers, then steady
+}
+function drawFlashlight(cx, cy) {
+  if (!flCv || flCv.width !== VW || flCv.height !== VH) { [flCv, flG] = mk(VW, VH); [flM, flMG] = mk(VW, VH); [flM2, flMG2] = mk(VW, VH); }
+  // the beam follows where the player moves: the joystick's exact angle on phones, the movement direction (diagonals too) on keys
+  const mv = Math.hypot(p.vx || 0, p.vy || 0) > 1, want = stickAng !== null && stk ? stickAng : mv ? Math.atan2(p.vy, p.vx) : (flA ?? FL_DIR[p.dir] ?? Math.PI / 2);
+  if (flA === null) flA = want; else { let d = want - flA; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; flA += d * 0.25; }
+  const on = flBeamOn(), px0 = p.x - cx, py0 = p.y - cy - 10, ca = Math.cos(flA), sa = Math.sin(flA), hx = px0 + ca * 5, hy = py0 + 1 + sa * 4, bx = hx + ca * 2, by = hy + sa * 2; // the cone comes out of the torch's lamp
+  // two masks: the whole lit shape and its bright core (a cone ending in a round spot, plus the circle around the player)
+  const shape = (m, halo, w0, D, R) => {
+    m.clearRect(0, 0, VW, VH); m.fillStyle = '#fff'; m.globalCompositeOperation = 'source-over';
+    if (on && halo) { m.beginPath(); m.arc(bx, by, halo, 0, Math.PI * 2); m.fill(); } // a little spill of light around the lamp (the dimmer band only)
+    if (on) { const Cx = hx + ca * D, Cy = hy + sa * D;
+      m.beginPath(); m.moveTo(bx - sa * w0, by + ca * w0); m.lineTo(Cx - sa * R, Cy + ca * R); m.lineTo(Cx + sa * R, Cy - ca * R); m.lineTo(bx + sa * w0, by - ca * w0); m.closePath(); m.fill();
+      m.beginPath(); m.arc(Cx, Cy, R, 0, Math.PI * 2); m.fill(); }
+    // things in front of the player block the light: the train stays in the night
+    if (train && !train.hidden && train.spr) { m.globalCompositeOperation = 'destination-out'; m.drawImage(train.spr, Math.round(train.x - cx) - train.spr.pad, Math.round(train.top - cy) - train.spr.pad); m.globalCompositeOperation = 'source-over'; }
+  };
+  shape(flMG, 6, 1.5, 70, 30); shape(flMG2, 0, 1, 66, 19); // the cone starts at the lamp (1.5 / 1 px wide); a small dim spill (r 6) around the lamp lights the hand
+  // crisp pixels in two steps: night outside, a dimmer band, the bright core; a warm one-pixel rim on the outer edge
+  const W = VW, H = VH, md = flMG.getImageData(0, 0, W, H).data, mc = flMG2.getImageData(0, 0, W, H).data, out = flG.createImageData(W, H), od = out.data;
+  for (let i = 0, n = W * H; i < n; i++) {
+    const o = i * 4, lit = md[o + 3] > 127;
+    if (!lit) { od[o] = 8; od[o + 1] = 6; od[o + 2] = 26; od[o + 3] = 153; continue; }
+    if (mc[o + 3] > 127) continue; // the core: full colours
+    const x = i % W, edge = (x > 0 && md[o - 1] <= 127) || (x < W - 1 && md[o + 7] <= 127) || (i >= W && md[o - W * 4 + 3] <= 127) || (i < n - W && md[o + W * 4 + 3] <= 127);
+    if (edge && on) { od[o] = 255; od[o + 1] = 233; od[o + 2] = 168; od[o + 3] = 60; } else { od[o] = 8; od[o + 1] = 6; od[o + 2] = 26; od[o + 3] = 64; } // the dimmer band
+  }
+  flG.putImageData(out, 0, 0); ctx.drawImage(flCv, 0, 0);
+  if (on && !(Math.sin(flA) < 0 && Math.abs(Math.cos(flA)) < 0.45)) { /* hidden only when the beam points (nearly) straight up: then the torch is behind the player */ const tx = Math.round(hx), ty = Math.round(hy); ctx.fillStyle = '#3a3a48'; ctx.fillRect(tx - 1, ty - 1, 3, 3); ctx.fillStyle = '#fff6c0'; ctx.fillRect(Math.round(tx + ca * 2), Math.round(ty + sa * 2), 1, 1); } // the torch (behind the player when facing up)
+}
 function drawFX(cx, cy) {
   drawCallPhone(cx, cy);
   const gl = story.gloom, outdoor = cur.name === 'garden' || cur.name === 'market' || cur.name === 'station' || cur.name === 'forest';
+  if (darkStart()) drawFlashlight(cx, cy); else flA = null;
   if (outdoor && gl > 0.01) {
-    ctx.globalAlpha = 0.32 * gl; ctx.fillStyle = '#2c2468'; ctx.fillRect(0, 0, VW, VH);
+    if (!darkStart()) { ctx.globalAlpha = 0.32 * gl; ctx.fillStyle = '#2c2468'; ctx.fillRect(0, 0, VW, VH); }
     ctx.globalAlpha = 0.17 * gl; ctx.fillStyle = '#e8e4f6';
     for (let i = 0; i < 9; i++) {
       const w = 80 + (i * 37) % 70, h = 8 + (i * 13) % 7, sp = 3 + (i % 3) * 2, x = ((i * 83 + story.t * sp) % (VW + 2 * w)) - w, y = 10 + ((i * 47) % Math.max(20, VH - 24));
@@ -4879,28 +4931,66 @@ function hjRender() {
     ctx.fillStyle = '#2a2024'; hjFr(0, g0 + 2, VW, VH - g0); ctx.fillStyle = '#3a2c30'; hjFr(0, g0 + 2, VW, 3); ctx.fillStyle = '#4a7a4a'; hjFr(0, g0 - 1, VW, 3);
     for (let i = 0; i < 18; i++) { const x = hjH(i * 5.3) * VW, h = 3 + ((hjH(i * 2.1) * 6) | 0); tgR(x, g0 - 1 - h, 1, h, '#5fa05a'); tgR(x + 1, g0 - h, 1, h - 1, '#4a8a4a'); }
     for (let i = 0; i < 7; i++) { const x = hjH(i * 11.3 + 2) * VW; if (Math.abs(x - cxT) < 46) continue; ctx.globalAlpha = 0.25 + 0.15 * Math.sin(story.t * 2 + i); hjDisc(x, g0 - 4, 6, '#ff9ad5'); ctx.globalAlpha = 1; tgR(x - 2, g0 - 5, 5, 2, '#ff9ad5'); tgR(x, g0 - 3, 1, 3, '#f0e6d8'); }
-    for (const sd of [-1, 1]) for (let k = 0; k < 4; k++) { const rx = cxT + sd * (50 + k * 28); ctx.fillStyle = '#4a3326'; hjFr(rx - 6, g0 + 4 + k * 3, 14, 4); ctx.fillStyle = '#5d4331'; hjFr(rx - 6, g0 + 4 + k * 3, 14, 1); }
+    ctx.fillStyle = '#8f8a82'; hjFr(cxT - 46, g0 - 2, 92, 8); ctx.fillStyle = '#b8b2a8'; hjFr(cxT - 46, g0 - 2, 92, 1); ctx.fillStyle = '#6e6a64'; hjFr(cxT - 46, g0 + 5, 92, 1); // the tower's concrete foundation
   }
-  // the big trunk
-  const bark = hjMix([92, 62, 46], bgm, 0.3 + 0.3 * Math.max(0, Math.min(1, (aZ - 2800) / 900)));
-  for (let s = 0; s < VH; s += 4) {
-    const a = cam + (VH - 10 - s), sw = Math.sin(a * 0.011) * 5 + Math.sin(a * 0.031) * 2, tw = 108 - a * 0.003, xl = Math.round(cxT - tw / 2 + sw);
-    ctx.fillStyle = hjCss(bark, 0.62); hjFr(xl - 2, s, tw + 4, 4);
-    ctx.fillStyle = hjCss(bark, 0.95); hjFr(xl, s, tw, 4);
-    ctx.fillStyle = hjCss(bark, 1.2); hjFr(xl, s, 10, 4); ctx.fillStyle = hjCss(bark, 0.74); hjFr(xl + tw - 14, s, 14, 4);
-    for (let k = 0; k < 7; k++) { const hh = hjH(Math.floor(a / 14) * 7 + k); if (hh < 0.55) continue; ctx.fillStyle = hjCss(bark, hh > 0.85 ? 0.58 : 0.8); hjFr(xl + 8 + Math.round((k + hjH(k * 3.1) * 0.6) * (tw - 16) / 7), s, 1, 4); }
+  // THE STUTTGART TV TOWER (Nov 30, after a reference photo), drawn instead of the big tree; the layout (all platforms) is unchanged.
+  // A smooth, slender, nearly straight concrete shaft; the barrel-shaped basket (alternating dark glass and white bands, a dark
+  // bronze collar underneath, a white roof whose deck is the goal, where the bird lands); a narrow equipment drum with antenna arms;
+  // the tall red-and-white lattice antenna mast.
+  const goalP = m.P.find(q => q.type === 'goal'), gY = goalP ? goalP.y : HJ_GOAL, podH = 88, podB = gY - podH; // the basket is about as tall as it is wide
+  const night = 0.2 + 0.35 * Math.max(0, Math.min(1, (aZ - 2800) / 900));
+  const conc = hjMix([216, 210, 196], bgm, night), concL = hjMix([236, 232, 222], bgm, night), concD = hjMix([168, 160, 146], bgm, night);
+  const white = hjMix([244, 244, 240], bgm, night * 0.45), whiteD = hjMix([204, 206, 206], bgm, night * 0.45); // the basket stays whiter than the shaft
+  for (let s = 0; s < VH; s += 2) { // the shaft
+    const a = cam + (VH - 10 - s); if (a < -4 || a > podB) continue;
+    const w = Math.round(42 - Math.min(1, Math.max(0, a / podB)) * 8), xl = cxT - (w >> 1); // 42 px at the foot, 34 under the basket
+    ctx.fillStyle = hjCss(concD, 0.85); hjFr(xl - 1, s, w + 2, 2);
+    ctx.fillStyle = hjCss(conc); hjFr(xl, s, w, 2);
+    ctx.fillStyle = hjCss(concL); hjFr(xl + 3, s, Math.round(w * 0.3), 2);                         // light from the left
+    ctx.fillStyle = hjCss(concD); hjFr(xl + w - Math.round(w * 0.32), s, Math.round(w * 0.32), 2); // shade on the right
   }
-  for (let n = Math.floor((cam - 40) / 190); n <= Math.floor((cam + VH + 40) / 190); n++) {
-    const ky = n * 190 + hjH(n * 1.3) * 90, kx = cxT + (hjH(n * 2.7) - 0.5) * 60, ks = sy(ky);
-    ctx.fillStyle = hjCss(bark, 0.45); hjFr(kx - 5, ks - 4, 10, 9); hjFr(kx - 4, ks - 5, 8, 11); ctx.fillStyle = hjCss(bark, 0.28); hjFr(kx - 3, ks - 3, 6, 7); ctx.fillStyle = hjCss(bark, 1.15); hjFr(kx - 5, ks - 4, 1, 6);
-  }
-  // limbs with foliage left and right (background)
-  const fol = hjMix(bgm, [14, 54, 34], 0.55), folL = hjMix(fol, [255, 255, 255], 0.12);
-  for (let n = Math.floor((cam - 60) / 260); n <= Math.floor((cam + VH + 60) / 260); n++) {
-    const wy = n * 260 + 80 + hjH(n * 4.1) * 80, sd = (n & 1) ? 1 : -1, s0 = sy(wy), x0 = cxT + sd * 50, len = Math.abs(sd > 0 ? VW - x0 : x0) + 8;
-    for (let i = 0; i < len; i += 2) { const yy = s0 - Math.round(i * 0.12); ctx.fillStyle = hjCss(bark, 0.7); hjFr(x0 + sd * i - (sd < 0 ? 2 : 0), yy - 3, 2, 8 - Math.round(i / len * 4)); ctx.fillStyle = hjCss(bark, 0.95); hjFr(x0 + sd * i - (sd < 0 ? 2 : 0), yy - 3, 2, 1); }
-    if (wy > 900 * HJ_ZS && wy < 4000 * HJ_ZS) for (let k = 0; k < 6; k++) { const bx = x0 + sd * (len * (0.35 + k * 0.11)) + (hjH(n * 7 + k) - 0.5) * 6, by = s0 - 3 - len * 0.04 * k - (hjH(n + k * 3) * 6 | 0); ctx.fillStyle = hjCss(k & 1 ? fol : folL); hjDisc(Math.round(bx), Math.round(by), 5 + (hjH(n * 3 + k) * 4 | 0), hjCss(k & 1 ? fol : folL)); }
-  }
+  { const W = 82, bot = sy(podB), topY = sy(gY);
+    if (bot > -10 && topY < VH + 240) {
+      const row = (y, w, c) => { ctx.fillStyle = c; hjFr(Math.round(cxT - w / 2), y, Math.round(w), 1); };
+      // the dark bronze collar where the basket sits on the shaft (rounded underside)
+      for (let i = 0; i < 7; i++) row(bot - i, 34 + i * 6.5, i < 2 ? '#4e3524' : '#6b4a32');
+      // the barrel: slightly bulging, rounded top and bottom corners; dark glass bands and white bands
+      const y1 = bot - 7, y0 = topY + 3, H = y1 - y0;
+      for (let y = y0; y < y1; y++) {
+        const t = (y - y0) / H, bulge = 0.93 + 0.07 * Math.sin(Math.PI * t), round = Math.min(1, Math.min(y - y0, y1 - 1 - y) / 3);
+        const tt = t < 0.16 ? 0 : (t - 0.16) / 0.84, w = W * bulge - (1 - round) * 6, k = t < 0.16 ? 0 : 1 + Math.floor(tt * 8), kt = tt * 8 - (k - 1); // a thick white top band, then glass / white x 4
+        const glass = k % 2 === 1, xl = Math.round(cxT - w / 2), ww = Math.round(w);
+        ctx.fillStyle = glass ? (kt < 0.2 ? '#6a95ad' : '#1f3a4c') : hjCss(white); hjFr(xl, y, ww, 1); // continuous dark glass bands, a light reflection line at their top
+        ctx.fillStyle = 'rgba(255,255,255,.18)'; hjFr(xl + 2, y, Math.round(ww * 0.18), 1);  // a soft highlight on the left
+        ctx.fillStyle = 'rgba(0,0,0,.16)'; hjFr(xl + ww - Math.round(ww * 0.2), y, Math.round(ww * 0.2), 1); // round shade on the right
+      }
+      // the white roof (the deck where the bird lands) with a fine railing
+      row(topY + 2, W - 4, hjCss(white)); row(topY + 1, W - 10, hjCss(white)); row(topY, W - 20, hjCss(whiteD)); row(topY - 1, W - 34, hjCss(whiteD)); // a slightly domed white roof
+      ctx.fillStyle = hjCss(concD, 0.8); for (let x = cxT - W / 2 + 6; x <= cxT + W / 2 - 6; x += 4) hjFr(Math.round(x), topY - 3, 1, 4); row(topY - 4, W - 10, hjCss(concD, 0.8));
+      // the narrow equipment drum, antenna arms, and the tall lattice mast in red and white
+      const dt = topY - 5; ctx.fillStyle = hjCss(concD); hjFr(cxT - 13, dt - 9, 26, 9); ctx.fillStyle = hjCss(conc); hjFr(cxT - 12, dt - 9, 18, 9);
+      ctx.fillStyle = hjCss(concD); hjFr(cxT - 7, dt - 14, 14, 5); ctx.fillStyle = '#e8e6e0'; hjFr(cxT - 11, dt - 13, 3, 3); hjFr(cxT + 8, dt - 12, 3, 3); // dishes
+      ctx.fillStyle = '#d8d6d0'; hjFr(cxT - 16, dt - 18, 32, 1); hjFr(cxT - 12, dt - 22, 24, 1);  // antenna arms
+      const mb = dt - 14, MH = 170;
+      for (let i = 0; i < MH; i++) {
+        const w = Math.max(2, Math.round(6 - i / MH * 4)), seg = Math.floor(i / 10), wh = (i % 10) >= 7 || (seg % 2 === 1 && (i % 10) < 2);
+        const y = mb - i, xl = cxT - (w >> 1);
+        ctx.fillStyle = wh ? '#f2f0ea' : '#c8323c'; hjFr(xl, y, w, 1);
+        if (!wh && w > 3) { ctx.fillStyle = '#8f1f28'; hjFr(xl + ((i >> 1) % (w - 1)), y, 1, 1); hjFr(xl + w - 1 - ((i >> 1) % (w - 1)), y, 1, 1); } // the lattice
+      }
+      if (Math.floor(story.t * 1.5) % 2 === 0) { ctx.fillStyle = '#ff3b3b'; hjFr(cxT - 1, mb - MH - 2, 3, 3); }
+    } }
+  // branches from the trees at the sides hold the platforms up: drawn in the background trees' muted colours (Nov 30)
+  { const bc = hjMix(fcol, bgm, 0.12), bcL = hjMix(fcol, bgm, 0.32);
+    for (const q of m.P) {
+      if (q.type === 'goal' || q.dead) continue; const s = sy(q.y); if (s < -30 || s > VH + 30) continue;
+      const qx = Math.round(hjX(m, q)), left = qx < cxT, fx = Math.round((left ? 0.06 : 0.93) * VW), a0 = cam * 0.45 + (VH - s), sw = Math.sin(a0 * 0.013) * 4;
+      const x0 = Math.round(fx + sw + (left ? 18 : -18)), y0 = s + 16, x1 = qx + (left ? -Math.round(q.w * 0.15) : Math.round(q.w * 0.15)), y1 = s + 3, n = Math.max(1, Math.abs(x1 - x0));
+      for (let i = 0; i <= n; i++) { const k = i / n, x = Math.round(x0 + (x1 - x0) * k), y = Math.round(y0 + (y1 - y0) * k - Math.sin(k * Math.PI) * 5), th = Math.round(5 - k * 3);
+        ctx.fillStyle = hjCss(bc); hjFr(x, y, 1, th); if (i % 2 === 0) { ctx.fillStyle = hjCss(bcL); hjFr(x, y, 1, 1); } }
+      const dir = left ? 1 : -1; ctx.fillStyle = hjCss(bc); for (let i = 0; i < 6; i++) { hjFr(x1 + dir * i, y1 - Math.round(i * 0.5), 1, 2); hjFr(x1 - dir * Math.round(i * 0.4), y1 - i, 1, 1); } // a small fork under the platform
+      for (const tk of [0.35, 0.6]) { const tx = Math.round(x0 + (x1 - x0) * tk), ty = Math.round(y0 + (y1 - y0) * tk - Math.sin(tk * Math.PI) * 5); for (let i = 0; i < 5; i++) hjFr(tx + dir * Math.round(i * 0.6), ty - i, 1, 1); } // twigs
+    } }
   // sunbeams in the canopy
   const sb = Math.max(0, Math.min(1, (aZ - 1700) / 300)) * Math.max(0, Math.min(1, (2700 - aZ) / 300));
   if (sb > 0) for (let i = 0; i < 4; i++) { ctx.globalAlpha = 0.08 * sb; ctx.fillStyle = '#fff6c0'; for (let s = 0; s < VH; s += 2) hjFr(40 + i * 90 + s * 0.45 - ((cam * 0.2) % 30), s, 12 + i * 3, 2); }
@@ -6848,6 +6938,24 @@ function frame(now) {
     document.body.classList.toggle('inrhythm', !!(RH || (story.mg && story.mg.song && story.mg.phase === 'rec'))); // the quest card makes room for the arrow strip
   } catch (err) { noteErr(err); prev = performance.now(); }
 }
+/* rhythm games on touch (Nov 30): an invisible surface 30 % larger than the arrow cross takes every tap; the direction comes
+   from where the tap lands relative to the cross's centre, and the arrow that is due next gets a larger share (like a phone
+   keyboard enlarging the likely next letter); a tap right in the middle counts as that arrow. No dead gaps between buttons. */
+(() => {
+  const zone = $('rzone'); if (!zone) return;
+  const V = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }, held = new Map();
+  const due = () => { const ours = RH && RH.song, s = ours ? RH.song : (story.mg && story.mg.song && story.mg.phase === 'rec' ? story.mg.song : null);
+    if (!s) return null; const st = ours ? RH.st : story.mg.st, n = s.filter(n => !n.res && n.t > st - 0.3).sort((a, b) => a.t - b.t)[0]; return n ? n.dir : null; };
+  const pick = e => { const r = zone.parentElement.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2), d = Math.hypot(dx, dy), R = r.width / 2, nx = due();
+    let best = nx || 'left', bs = -9;
+    if (d < R * 0.14 && nx) return nx;
+    for (const k in V) { const sc = (dx * V[k][0] + dy * V[k][1]) / (d || 1) + (k === nx ? 0.45 : 0); if (sc > bs) { bs = sc; best = k; } }
+    return best; };
+  zone.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
+  zone.addEventListener('pointerdown', e => { e.preventDefault(); try { zone.setPointerCapture(e.pointerId); } catch (x) {} const k = pick(e); held.set(e.pointerId, k); TC[k] = true; syncPads(); });
+  const up = e => { const k = held.get(e.pointerId); if (!k) return; held.delete(e.pointerId); if (![...held.values()].includes(k)) TC[k] = false; syncPads(); };
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => zone.addEventListener(t, up));
+})();
 initUI();
 roseBoot();
 forestBoot();
