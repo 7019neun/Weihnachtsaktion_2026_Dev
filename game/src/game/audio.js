@@ -10,15 +10,21 @@ import { activeMinigame } from './minigames.js';
 import { menuOpen } from './ui/menu.js';
 import { travelMap } from './travel-map.js';
 import { recCount } from './places.js';
+import { allHens, placedN } from './hens.js';
 
 /* walking scenes whose audio scene is not simply the map's name (none yet; e.g. { garden: 'garden_spring' }) */
 const MAP_AUDIO = {};
+
+/* mini-games that use another scene's audio (soundtrack, FX, sampler) until they get their own delivery */
+const SHARED = {
+  forest_climb: 'forest',                              // the tree climb plays the forest soundtrack and its bird sampler
+};
 
 /* the first rule that matches wins: screens and overlays before mini-games before walking scenes */
 function audioScene() {
   if (!story.started) return 'title';                  // the title screen, before Play
   if (travelMap.isOpen) return 'map';                  // the travel map, over whatever scene is behind it
-  if (story.mg) { const g = activeMinigame(story.mg); return (g && g.audio) || null; }
+  if (story.mg) { const g = activeMinigame(story.mg), id = (g && g.audio) || null; return SHARED[id] || id; }
   return cur && cur.name ? (MAP_AUDIO[cur.name] || cur.name) : null;
 }
 
@@ -28,17 +34,44 @@ function audioScene() {
 const upTo = n => Array.from({ length: n }, (_, i) => i);   // upTo(3) = [0, 1, 2]
 const LAYERS = {
   map: () => upTo(1 + recCount()),                     // the base, plus one layer per place whose sound is recorded
+  garden: gardenLayers,
 };
-function audioLayers(scene) { const f = LAYERS[scene]; return f ? f() : undefined; }
+
+/* the garden: the base, plus one layer per hen picked up in the hen hunt; all layers once all 7 are home on the roost
+   (at the start 4 are home and 3 loose, so the third catch completes the mix) */
+function gardenLayers() {
+  if (placedN() >= 7) return upTo(4);
+  return upTo(1 + allHens().filter(h => h.caught).length);
+}
+/* a mini-game may set its own layers (registerMinigame({ layers: m => [...] }), e.g. the tree climb by height);
+   otherwise the LAYERS rule of its audio scene applies */
+function audioLayers(scene) {
+  if (story.started && !travelMap.isOpen && story.mg) {
+    const g = activeMinigame(story.mg);
+    if (g && g.layers) return g.layers(story.mg);
+  }
+  const f = LAYERS[scene]; return f ? f() : undefined;
+}
 
 /* away: the phone is held upright, the game waits for it to be turned (suspends all audio).
    The menu only turns the music down, except while the developer menu is open: there the mixer must be audible. */
 let devPanel = null;
+/* while a recording plays its melody through the sampler (the bird at the top of the forest climb), the soundtrack
+   is ducked so the melody stands out; it comes back when the recording ends (or is cut off) */
+const SAMPLER_DUCK = 0.1, DUCK_IN = 0.4, DUCK_OUT = 1.5;   // music x0.1, fade down 0.4 s, back up 1.5 s
+let ducked = false;
+function duckForSampler() {
+  const want = !!(story.recording && story.recording.sampler);
+  if (want === ducked) return;
+  ducked = want; gameAudio.duckMusic(want ? SAMPLER_DUCK : 1, want ? DUCK_IN : DUCK_OUT);
+}
+
 function syncAudio(away) {
   devPanel = devPanel || document.getElementById('dp');
   const kind = away ? 'away' : menuOpen && !(devPanel && !devPanel.hidden) ? 'menu' : null;
   const scene = audioScene();
   gameAudio.sync({ scene, layers: audioLayers(scene), paused: !!kind, pauseKind: kind, enabled: snd });
+  duckForSampler();
 }
 
-export { LAYERS, MAP_AUDIO, audioLayers, audioScene, syncAudio, upTo };
+export { LAYERS, MAP_AUDIO, SAMPLER_DUCK, SHARED, audioLayers, audioScene, syncAudio, upTo };

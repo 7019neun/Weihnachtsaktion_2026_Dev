@@ -6,6 +6,7 @@ import { tr } from '../engine/i18n.js';
 import { story } from '../game/state.js';
 import { toast } from '../game/hud.js';
 import { tone } from '../engine/audio/synth.js';
+import { gameAudio } from '../engine/audio/audio.js';
 import { bigBell, clack, noiseHit, sweep, thump } from '../engine/audio/sounds.js';
 import { arcText, arcTextW } from '../engine/font3x5.js';
 
@@ -23,6 +24,9 @@ const RH_SONGS = {
     play: (f, d) => bigBell(f / 2, 0.12, 0), miss: () => bigBell(98, 0.05, 0) },
   // the bird: a little song of chirps
   bird: { notes: [[1568, .22, 'up'], [1760, .22, 'up'], [2093, .4, 'right'], [1760, .22, 'down'], [1568, .22, 'left'], [1319, .4, 'down'], [1568, .22, 'up'], [2093, .22, 'right'], [2349, .6, 'up']],
+    // with the scene's bird sampler (the forest): the melody's G6 is the recording's own pitch (C4 in ke_bird_sampler.json),
+    // the other notes transpose by their interval (-3..+7 semitones); the soundtrack ducks to 0.1 while it plays
+    sampler: { ref: 1568, root: 60, velocity: 110, duck: 0.1 },
     play: (f, d) => { sweep(f, f * 1.25, Math.min(0.16, d * 0.7), 'sine', 0.05, 0); sweep(f * 1.25, f, 0.06, 'sine', 0.03, Math.min(0.16, d * 0.7)); }, miss: () => sweep(900, 600, 0.12, 'triangle', 0.03, 0) },
   // the station roof: the station gong, the departure board flapping, a drill on the building site
   hbf: { notes: [[659, .45, 'left', 'gong'], [523, .45, 'right', 'gong'], [392, .7, 'down', 'gong'], [0, .22, 'up', 'flap'], [0, .22, 'up', 'flap'], [0, .45, 'down', 'drill'], [0, .45, 'down', 'drill'], [523, .45, 'left', 'gong'], [784, .8, 'right', 'gong']],
@@ -32,7 +36,17 @@ const RH_SONGS = {
 let RH = null; // { id, song, st, kp, flash, tries, retry, done }
 function rhStart(id) {
   const S = RH_SONGS[id]; if (!S) return false;
-  RH = { id, S, tries: 0, kp: {} }; rhReset(); return true;
+  const smp = !!(S.sampler && gameAudio.hasSampler());
+  RH = { id, S, tries: 0, kp: {}, smp };
+  if (smp) gameAudio.duckMusic(S.sampler.duck, 0.4);
+  rhReset(); return true;
+}
+function rhStop() { if (RH && RH.smp) gameAudio.duckMusic(1, 0.8); RH = null; }
+/* a hit: the scene's sampler when the song has one and it is loaded, else the song's synth sound */
+function rhPlay(n) {
+  const sm = RH.S.sampler;
+  if (RH.smp && n.f > 0 && gameAudio.noteOn(sm.root + Math.round(12 * Math.log2(n.f / sm.ref)), sm.velocity)) return;
+  RH.S.play(n.f, n.d, n.kind);
 }
 function rhReset() {
   const sc = Math.min(3.2, MG_SLOW * Math.pow(1.35, Math.floor((RH.tries || 0) / 3)));
@@ -42,12 +56,12 @@ function rhReset() {
 function rhPress(k) {
   let best = null; for (const n of RH.song) if (!n.res && Math.abs(RH.st - n.t) <= 0.3 && (!best || n.t < best.t)) best = n;
   if (!best) return;
-  if (best.dir === k) { best.res = 1; best.q = Math.abs(RH.st - best.t) <= 0.09 ? 2 : 1; RH.flash = 0.25; RH.S.play(best.f, best.d, best.kind); }
+  if (best.dir === k) { best.res = 1; best.q = Math.abs(RH.st - best.t) <= 0.09 ? 2 : 1; RH.flash = 0.25; rhPlay(best); }
   else { best.res = 2; RH.S.miss(); }
 }
 function rhUpdate(dt) {
   const R = story.recording; if (!RH) return;
-  if (!R || !story.mg) { RH = null; return; }
+  if (!R || !story.mg) { rhStop(); return; }
   const prev = RH.st; RH.st += dt; RH.flash = Math.max(0, RH.flash - dt);
   for (const c of [-1.2, -0.8, -0.4]) if (prev < c && RH.st >= c) tone(880, 0.05, 'square', 0.03);
   for (const k of RH_D) { const dn = down(k); if (dn && !RH.kp[k]) rhPress(k); RH.kp[k] = dn; }
@@ -56,7 +70,7 @@ function rhUpdate(dt) {
   if (RH.song.some(n => n.res === 2)) { RH.tries++; RH.retry = 1.1; toast(tr({ en: 'Once more!', de: 'Noch einmal!' }), 1.1); return; }
   const last = RH.song[RH.song.length - 1], end = last.t + last.d + 0.7;
   R.t = 0; $('recb').style.width = Math.max(0, Math.min(100, (RH.st + 1.5) / (end + 1.5) * 100)) + '%';
-  if (RH.st > end) { RH = null; R.dur = 0; } // done: the mission's recording tick finishes the recording now
+  if (RH.st > end) { rhStop(); R.dur = 0; } // done: the mission's recording tick finishes the recording now
 }
 // the strip, centred at the top (shared by the trumpet game in the market)
 function rhStrip(song, st, flash) {

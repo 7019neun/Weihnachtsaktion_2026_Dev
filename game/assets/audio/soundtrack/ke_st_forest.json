@@ -5,7 +5,7 @@
   "bpm": 80,
   "bars": 16,
   "beatsPerBar": 4,
-  "sampler": "trumpet",
+  "sampler": "bird",
   "layers": [
     { "layer": 0, "name": "base" },
     { "layer": 1, "name": "pads" },

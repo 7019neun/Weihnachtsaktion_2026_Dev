@@ -112,7 +112,20 @@ const LAYERS = {
 - Indices that the delivery doesn't have are simply ignored, so a rule can be written before the files exist.
 - Keep rules cheap (they run every frame) and read game state only, for example `story`, `recCount()` or the player.
 
-More ideas: the race could add a layer per lap, or the garden one per hen back home.
+A second real example, the garden during the hen hunt:
+
+```js
+garden: gardenLayers,
+
+function gardenLayers() {
+  if (placedN() >= 7) return upTo(4);                            // all hens home: every layer
+  return upTo(1 + allHens().filter(h => h.caught).length);      // the base + one per hen picked up
+}
+```
+
+`h.caught` is set in `pickUp()` (`src/game/interact.js`): when the game has no state for what you want to count,
+add a flag where it happens and reset it where the game resets (here: `devHens` in the developer menu).
+More ideas: the race could add a layer per lap.
 
 ## 5. One-off moments (optional)
 
@@ -160,3 +173,39 @@ there, following the map example. `tests/audio-wage.js` checks the engine itself
 | Layer changes are late or early | The description's `bpm`/`bars` don't match the loop (`audio:check` warns). |
 | The scene never starts | A rule above yours in `audioScene()` matches first. Overlays belong above mini-games and walking scenes. |
 | Nothing plays at all | The page runs from `file://` (use `npm run dev`), or audio hasn't been unlocked by a first click or tap yet. |
+
+## Sharing a scene's audio (example: the forest climb)
+
+A mini-game without its own delivery can borrow another audio scene. Add it to `SHARED` in `src/game/audio.js`:
+
+```js
+const SHARED = {
+  forest_climb: 'forest',   // the tree climb plays the forest soundtrack and its bird sampler
+};
+```
+
+When `forest_climb` gets its own files (`ke_st_forest_climb_layer_0.wav` …), remove the line.
+
+## Playing the scene's sampler from game code
+
+`gameAudio.noteOn(note, velocity, { delay })` plays the current scene's sampler. It returns `null` when the scene has
+no sampler (or the engine isn't running), so keep a synth fallback. Example: the forest bird (`birdCall` in
+`src/engine/audio/sounds.js`):
+
+```js
+if (gameAudio.noteOn('C4', velocity, { delay })) return;   // ke_bird_sampler, 4 recordings in turn
+birdSong(delay, gain);                                    // the synth, everywhere else
+```
+
+## Layers from a mini-game (example: the tree climb by height)
+
+A mini-game can choose its layers itself: give `registerMinigame` a `layers` function. It gets the mini-game state
+(`story.mg`) and returns the layer numbers; this wins over the `LAYERS` rule of its audio scene.
+
+```js
+// src/scenes/forest/tree-climb.js: layer 0 from the start, one more per point of the height scale passed
+const hjLayers = m => { const passed = Math.min(4, Math.floor(Math.max(0, m.maxY) / HJ_CP)); return Array.from({ length: Math.min(4, 1 + passed) }, (_, i) => i); };
+registerMinigame({ key: 'hj', /* … */ audio: 'forest_climb', layers: hjLayers });
+```
+
+The layers follow the highest point reached (`maxY`), so a fall back to a lantern does not take layers away.

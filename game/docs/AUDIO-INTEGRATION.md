@@ -65,7 +65,7 @@ The id is the `[scene]` part of every file name (`ke_st_[scene]_layer_0.wav`, `k
 |---|---|---|
 | `title` | title screen (before Play) | `game/audio.js` |
 | `map` | the travel map is open (over any scene); layers: the base + one per recorded place | `game/audio.js` (`LAYERS`) |
-| `garden` | the garden (start, hen hunt, ending, after the ending) | map name |
+| `garden` | the garden (start, hen hunt, ending, after the ending) | map name (`game/audio.js`: layers = base + one per hen picked up, all once all 7 are home) |
 | `office` | the office (meeting, after the jingle) | map name |
 | `church`, `market`, `station`, `forest` | walking around a place | map name |
 | `studio` | the studio (incl. the DAW overlay) | map name |
@@ -74,7 +74,7 @@ The id is the `[scene]` part of every file name (`ke_st_[scene]_layer_0.wav`, `k
 | `market_run` | market mission: jump and run (incl. the trumpet rhythm game) | `scenes/market/jumprun.js` |
 | `station_maze` | station mission, part 1: the S21 maze | `scenes/station/maze.js` |
 | `station_climb` | station mission, part 2: the rooftop Tetris climb | `scenes/station/climb.js` |
-| `forest_climb` | forest mission: the tree / TV tower climb | `scenes/forest/tree-climb.js` |
+| `forest_climb` | forest mission: the tree / TV tower climb. **Plays `forest`** (soundtrack and bird sampler) until it gets its own files: `SHARED` in `game/audio.js` | `scenes/forest/tree-climb.js` |
 | `race` | the race back to the office (and the time trial after the ending) | `scenes/race/render.js` |
 
 To give a walking scene a different id (for example a spring version of the garden after the ending), add it to

@@ -16,11 +16,13 @@
  * @property {(name: string, opts?: object) => any} stinger             a win/lose jingle (ducks the music) -> voice or null
  * @property {(layers: Array<number|string>, opts?: object) => any} setLayers   the exact mix of soundtrack layers
  * @property {(layer: number|string, on: boolean, opts?: object) => any} setLayer
- * @property {(note: number|string, velocity?: number) => any} noteOn   the current scene's sampler
+ * @property {(note: number|string, velocity?: number, opts?: {delay?: number}) => any} noteOn   the current scene's sampler (delay: seconds from now)
  * @property {(note: number|string) => any} noteOff
  * @property {() => any} allNotesOff
  * @property {(paused: boolean, kind?: 'menu'|'away') => any} setPaused  menu open ('menu'), phone held upright ('away')
  * @property {(enabled: boolean) => any} setEnabled                     the sound switch in the menu
+ * @property {() => boolean} hasSampler                                  the current scene has a loaded sampler
+ * @property {(level: number, fade?: number) => any} duckMusic          music bus x level (1 = back to normal)
  * @property {(bus: string, value: number) => any} setVolume             'master' | 'music' | 'fx' | 'stinger' | 'sampler'
  */
 
@@ -28,7 +30,7 @@
 const NULL_BACKEND = {
   name: 'none',
   enterScene() {}, fx() { return null; }, stinger() { return null; }, setLayers() {}, setLayer() {},
-  noteOn() { return null; }, noteOff() {}, allNotesOff() {}, setPaused() {}, setEnabled() {}, setVolume() {},
+  noteOn() { return null; }, noteOff() {}, allNotesOff() {}, hasSampler() { return false; }, duckMusic() {}, setPaused() {}, setEnabled() {}, setVolume() {},
 };
 
 let backend = NULL_BACKEND;
@@ -80,9 +82,11 @@ const gameAudio = {
   stinger(name, opts) { return guard('stinger', () => backend.stinger(name, opts), null); },
   setLayers(layers, opts) { state.layers = layers ? [...layers] : null; return guard('setLayers', () => backend.setLayers(layers, opts)); },
   setLayer(layer, on, opts) { return guard('setLayer', () => backend.setLayer(layer, on, opts)); },
-  noteOn(note, velocity) { return guard('noteOn', () => backend.noteOn(note, velocity), null); },
+  noteOn(note, velocity, opts) { return guard('noteOn', () => backend.noteOn(note, velocity, opts), null); },
   noteOff(note) { return guard('noteOff', () => backend.noteOff(note)); },
   allNotesOff() { return guard('allNotesOff', () => backend.allNotesOff()); },
+  hasSampler() { return guard('hasSampler', () => !!(backend.hasSampler && backend.hasSampler()), false); },
+  duckMusic(level, fade) { return guard('duckMusic', () => backend.duckMusic && backend.duckMusic(level, fade)); },
   setVolume(bus, value) { return guard('setVolume', () => backend.setVolume(bus, value)); },
 };
 

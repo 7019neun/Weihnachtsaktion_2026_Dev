@@ -13,7 +13,7 @@ import { tone } from '../../engine/audio/synth.js';
 import { p } from '../../game/player.js';
 import { view } from '../../game/draw.js';
 import { advance, dlg, tickDialog } from '../../game/dialog.js';
-import { noiseHit, sweep } from '../../engine/audio/sounds.js';
+import { birdCall, noiseHit, sweep } from '../../engine/audio/sounds.js';
 import { startGame } from '../../game/ui/overlays.js';
 import { setNear } from '../../game/interact.js';
 import { finishRecord, ringPhone, startCall, startRecord } from '../../game/recording.js';
@@ -175,7 +175,7 @@ function hjUpdate(dt) {
     bird.x += (tx - bird.x) * Math.min(1, dt * 1.8); bird.y += (ty - bird.y) * Math.min(1, dt * 2.2);
   } else hjBirdLand(m, bird, dt);
   bird.sing -= dt; if (bird.sing <= 0 && m.phase === 'play') {
-    bird.sing = 3.6; [0, 1, 2, 3].forEach(i => tone([2093, 2637, 2349, 3136][i], 0.09, 'sine', 0.016, i * 0.11)); hjSpark(m, bird.x, bird.y, 5, '#bfe8ff');
+    bird.sing = 3.6; birdCall(0, 0.03); /* the guide bird: the forest's bird sampler (4 recordings in turn), else the synth birdSong */ hjSpark(m, bird.x, bird.y, 5, '#bfe8ff');
   }
   if (Math.random() < dt * 14) hjSpark(m, bird.x, bird.y - 1, 1, Math.random() < 0.5 ? '#ffe27a' : '#bfe8ff');
 }
@@ -341,7 +341,10 @@ function forestBoot() {
   setTimeout(tick, 300);
 }
 
-registerMinigame({ key: 'hj', update: hjUpdate, render: hjRender, pad: () => 'lr', audio: 'forest_climb' });
+/* forest soundtrack layers by height: the scale on the right has 4 points (3 lanterns, then the top).
+   Layer 0 from the start, one more per point passed: all 4 layers from the 3rd lantern on, and at the top. */
+const hjLayers = m => { const passed = Math.min(4, Math.floor(Math.max(0, m.maxY) / HJ_CP)); return Array.from({ length: Math.min(4, 1 + passed) }, (_, i) => i); };
+registerMinigame({ key: 'hj', update: hjUpdate, render: hjRender, pad: () => 'lr', audio: 'forest_climb', layers: hjLayers });
 registerMission('forest', startForestRun, () => HJ_ON);
 
 export { forestBoot };

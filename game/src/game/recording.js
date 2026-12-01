@@ -8,7 +8,7 @@ import { tone } from '../engine/audio/synth.js';
 import { heart, p } from './player.js';
 import { say } from './dialog.js';
 import { SRC, recCount, recDone } from './places.js';
-import { JB, beep, bigBell, birdSong, clack, noiseHit, thump, trumpetNote } from '../engine/audio/sounds.js';
+import { JB, beep, bigBell, birdCall, clack, noiseHit, thump, trumpetNote } from '../engine/audio/sounds.js';
 import { ipos } from './interact.js';
 import { rcStart } from '../scenes/race/race.js';
 import { RH_SONGS, rhStart } from '../minigames/rhythm.js';
@@ -21,7 +21,10 @@ function playSrc(id) {
   else if (id === 'flap') { let t = 0; for (let i = 0; i < 28; i++) { clack(t, 0.07); t += 0.11 - i * 0.0028; } }
   else if (id === 'drill') for (let i = 0; i < 16; i++) { thump(i * 0.17, 0.12); noiseHit(0.06, 0.05, 1800, 1, i * 0.17); }
   else if (id === 'hbf') { playSrc('ticket'); setTimeout(() => { if (story.recording && story.recording.id === 'hbf') playSrc('flap'); }, 1000); setTimeout(() => { if (story.recording && story.recording.id === 'hbf') playSrc('drill'); }, 2500); }
-  else if (id === 'bird') { birdSong(0.1, 0.05); birdSong(1.9, 0.045); }
+  else if (id === 'bird') { // the bird sampler in the forest, else the synth
+    const sampled = birdCall(0.1, 0.05); birdCall(1.9, 0.045);
+    if (sampled && story.recording) story.recording.sampler = true; // game/audio.js ducks the soundtrack while it plays
+  }
 }
 function startRecord(id, it) {
   if (story.recording || !SRC[id]) return;

@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "generated": "2026-12-01T15:20:31.588Z",
+  "generated": "2026-12-01T16:30:19.902Z",
   "scenes": {
     "forest": {
       "layers": [
@@ -15,7 +15,7 @@
       "bpm": 80,
       "bars": 16,
       "beatsPerBar": 4,
-      "sampler": "trumpet",
+      "sampler": "bird",
       "layerInfo": [
         {
           "layer": 0,
@@ -156,7 +156,8 @@
     },
     "bird": {
       "options": {
-        "release": 0.25
+        "release": 0.25,
+        "range": 12
       },
       "zones": [
         {

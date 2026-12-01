@@ -114,6 +114,7 @@ function startMeeting() {
 }
 function pickUp(h) {
   h.st = 'carried'; h.cord = ++story.cc; h.slot = -1; h.tx = null; h.react = 0; h.freeze = 0; h.petted = true; h.flee = 0;
+  h.caught = true; // the garden soundtrack adds a layer per caught hen (game/audio.js)
   tone(330, 0.08, 'square', 0.05); tone(440, 0.1, 'square', 0.05, 0.07);
 }
 function placeHen() {

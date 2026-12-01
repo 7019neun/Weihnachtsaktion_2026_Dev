@@ -66,7 +66,7 @@ function setDev(open) {
 const DEV_HOME = { x: 11 * T, y: 29 * T + 8, dir: 'l' };
 function devHens(allHome) {
   const hs = allHens();
-  for (const h of hs) { const o = HEN0.find(q => q.id === h.id); Object.assign(h, { x: o.x, y: o.y, st: o.st, slot: o.slot, dir: o.dir, petted: o.petted, lift: 0, tx: null, ty: null, hop: null, react: 0, flee: 0, freeze: 0, fcd: 0 }); }
+  for (const h of hs) { const o = HEN0.find(q => q.id === h.id); Object.assign(h, { x: o.x, y: o.y, st: o.st, slot: o.slot, dir: o.dir, petted: o.petted, caught: false, lift: 0, tx: null, ty: null, hop: null, react: 0, flee: 0, freeze: 0, fcd: 0 }); }
   if (allHome) { let k = 4; for (const h of hs) if (h.st === 'loose') { Object.assign(h, { st: 'perched', slot: k, x: SLOT_X[k], y: PERCH_Y, dir: k % 2 ? 'r' : 'l', petted: true }); k++; } }
 }
 function devReset(stage, rec, home) {

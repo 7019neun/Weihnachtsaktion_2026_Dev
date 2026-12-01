@@ -28,7 +28,7 @@ const wageStatus = { state: 'off', note: '' };
  */
 function createWageBackend(audio, { synthBus = null } = {}) {
   const mix = Object.fromEntries(BUSES.map(b => [b, 1]));
-  let enabled = true, menuPaused = false, awayPaused = false;
+  let enabled = true, menuPaused = false, awayPaused = false, musicDuck = 1;
   let requested = null, override = null, playing = null, loading = null;
   const listeners = new Set();
   const notify = () => { for (const fn of listeners) { try { fn(); } catch (e) {} } };
@@ -38,7 +38,7 @@ function createWageBackend(audio, { synthBus = null } = {}) {
   const scene = () => (playing && audio.scenes.get(playing)) || audio.activeScene || null;
 
   function applyBus(bus, fade = 0.05) {
-    const v = bus === 'master' ? (enabled ? mix.master : 0) : bus === 'music' ? (menuPaused ? 0 : mix.music) : mix[bus];
+    const v = bus === 'master' ? (enabled ? mix.master : 0) : bus === 'music' ? (menuPaused ? 0 : mix.music * musicDuck) : mix[bus];
     if (bus === 'synth') { if (synthBus) synthBus.gain.setTargetAtTime(v, audio.ctx.currentTime, Math.max(fade, 0.001) / 3); }
     else audio.setVolume(bus, v, { fade });
   }
@@ -73,8 +73,16 @@ function createWageBackend(audio, { synthBus = null } = {}) {
     stinger(name, opts) { const s = scene(); return s ? s.stingers.play(name, opts) : null; },
     setLayers(layers, opts) { const s = scene(); if (s && !forced()) s.soundtrack.setLayers(layers, opts); notify(); },
     setLayer(layer, on, opts) { const s = scene(); if (s && !forced()) s.soundtrack.setLayer(layer, on, opts); notify(); },
-    noteOn(note, velocity) { const s = scene(); return s ? s.sampler.noteOn(note, velocity) : null; },
+    noteOn(note, velocity, opts) {
+      const s = scene(); if (!s) return null;
+      const when = opts && opts.delay ? audio.ctx.currentTime + opts.delay : undefined;
+      return s.sampler.noteOn(note, velocity, when);
+    },
     noteOff(note) { const s = scene(); if (s) s.sampler.noteOff(note); },
+    /* does the scene that plays have a loaded sampler? */
+    hasSampler() { const s = scene(), sm = s && s.sampler && s.sampler.sampler; try { return !!(sm && sm.describe().length); } catch (e) { return false; } },
+    /* the music bus times level (1 = no ducking), on top of the mixer and the menu pause */
+    duckMusic(level, fade = 0.3) { musicDuck = clamp01(level); applyBus('music', fade); notify(); },
     allNotesOff() { const s = scene(); if (s) s.sampler.allNotesOff(); },
     setPaused(paused, kind) {
       const away = !!paused && kind === 'away', menu = !!paused && kind !== 'away';
@@ -95,6 +103,7 @@ function createWageBackend(audio, { synthBus = null } = {}) {
       get playing() { return playing; },
       get loading() { return loading; },
       get menuPaused() { return menuPaused; },
+      get musicDuck() { return musicDuck; },
       get delivered() { return Object.keys((audio.manifest && audio.manifest.scenes) || {}).sort(); },
       isDelivered: delivered,
       scene,

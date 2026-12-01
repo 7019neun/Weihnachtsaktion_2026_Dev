@@ -1,6 +1,7 @@
 /* Synthesised sound effects of the current game (noise hits, sweeps, bells, trumpet, bird song, machine sounds, the jingle melody). */
 import { acx, synthOut } from './context.js';
 import { snd, tone } from './synth.js';
+import { gameAudio } from './audio.js';
 
 /* ---------- a tiny synth for the sounds you record ---------- */
 let NB = null;
@@ -42,4 +43,15 @@ const tick = (d, g) => noiseHit(0.02, g || 0.06, 5000, 3, d, 'highpass');
 const beep = (d, g) => { tone(1760, 0.07, 'square', g || 0.05, d); tone(2093, 0.09, 'square', g || 0.05, (d || 0) + 0.09); };
 const JB = [[329.63, .22], [329.63, .22], [329.63, .46], [329.63, .22], [329.63, .22], [329.63, .46], [329.63, .22], [392, .22], [261.63, .32], [293.66, .14], [329.63, .8]];
 
-export { JB, beep, bigBell, birdSong, chirp, clack, noiseHit, sweep, thump, tick, trumpetNote };
+/* a bird call: the bird sampler of the current audio scene (forest: ke_bird_sampler, 4 recordings in turn), or the
+   synth's birdSong when the scene has no bird. gain as for birdSong (0.05 = full); the sampler's level follows it. */
+const BIRD_NOTE = 'C4'; // the root note in ke_bird_sampler.json: the recordings play untransposed
+function birdCall(delay, gain) { // -> true when the sampler played it
+  if (!snd) return false;
+  const g = gain || 0.045;
+  const velocity = Math.max(1, Math.round(127 * Math.sqrt(Math.min(1, g / 0.05)))); // sampler level = (v/127)^2 = g / 0.05
+  if (gameAudio.noteOn(BIRD_NOTE, velocity, { delay: delay || 0 })) return true;
+  birdSong(delay, g); return false;
+}
+
+export { JB, beep, bigBell, birdCall, birdSong, chirp, clack, noiseHit, sweep, thump, tick, trumpetNote };

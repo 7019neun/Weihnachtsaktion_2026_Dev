@@ -9,7 +9,7 @@ import { tip } from './hud.js';
 import { blocked, frozen, p, parts } from './player.js';
 import { dlg } from './dialog.js';
 import { pickTarget } from './actors.js';
-import { birdSong, sweep } from '../engine/audio/sounds.js';
+import { birdCall, sweep } from '../engine/audio/sounds.js';
 
 /* ---------- the bird and the market crowd ---------- */
 function fleeBird(n) {
@@ -34,7 +34,7 @@ function updateBird(n, dt) {
   if (n.sing > 0) n.sing -= dt;
   else if (n.nextSing <= 0 && !story.recording) {
     n.sing = 1.5; n.nextSing = 3 + Math.random() * 2.5;
-    const d = Math.hypot(p.x - n.x, p.y - n.y); if (d < 170) birdSong(0, Math.max(0.012, 0.05 * (1 - d / 190)));
+    const d = Math.hypot(p.x - n.x, p.y - n.y); if (d < 170) birdCall(0, Math.max(0.012, 0.05 * (1 - d / 190))); // closer = louder (bird sampler, else synth)
     parts.push({ x: n.x + 2, y: n.y - 16, vx: 6, vy: -10, life: 1.3, max: 1.3, spr: NOTES[(Math.random() * 7) | 0], g: 0 });
   }
   const d = Math.hypot(n.x - p.x, n.y - (p.y - 4));

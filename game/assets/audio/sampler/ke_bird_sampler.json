@@ -5,6 +5,7 @@
   "description": "Hey I am birdperson! Four chirps of the same note, played in turn (round robin).",
   "pitched": false,
   "release": 0.25,
+  "range": 12,
   "zones": [
     {
       "name": "bird",

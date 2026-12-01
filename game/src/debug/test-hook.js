@@ -7,5 +7,6 @@ import { padCtxNow } from '../engine/touch.js';
 import { RH } from '../minigames/rhythm.js';
 import { gameAudio } from '../engine/audio/audio.js';
 import { travelMap } from '../game/travel-map.js';
+import { allHens } from '../game/hens.js';
 
-window.__game = { story, p, dlg, ctx: () => padCtxNow, rh: () => RH, audio: gameAudio, map: travelMap };
+window.__game = { story, p, dlg, ctx: () => padCtxNow, rh: () => RH, audio: gameAudio, map: travelMap, hens: allHens };

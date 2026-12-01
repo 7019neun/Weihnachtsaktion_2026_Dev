@@ -5746,6 +5746,11 @@ body.inrace .toast {
     },
     allNotesOff() {
     },
+    hasSampler() {
+      return false;
+    },
+    duckMusic() {
+    },
     setPaused() {
     },
     setEnabled() {
@@ -5840,14 +5845,20 @@ body.inrace .toast {
     setLayer(layer, on, opts) {
       return guard("setLayer", () => backend.setLayer(layer, on, opts));
     },
-    noteOn(note, velocity) {
-      return guard("noteOn", () => backend.noteOn(note, velocity), null);
+    noteOn(note, velocity, opts) {
+      return guard("noteOn", () => backend.noteOn(note, velocity, opts), null);
     },
     noteOff(note) {
       return guard("noteOff", () => backend.noteOff(note));
     },
     allNotesOff() {
       return guard("allNotesOff", () => backend.allNotesOff());
+    },
+    hasSampler() {
+      return guard("hasSampler", () => !!(backend.hasSampler && backend.hasSampler()), false);
+    },
+    duckMusic(level, fade) {
+      return guard("duckMusic", () => backend.duckMusic && backend.duckMusic(level, fade));
     },
     setVolume(bus, value) {
       return guard("setVolume", () => backend.setVolume(bus, value));
@@ -7495,7 +7506,7 @@ ${errors.map((e) => `  - ${e.message}`).join("\n")}`);
   var wageStatus = { state: "off", note: "" };
   function createWageBackend(audio, { synthBus: synthBus2 = null } = {}) {
     const mix = Object.fromEntries(BUSES.map((b) => [b, 1]));
-    let enabled2 = true, menuPaused = false, awayPaused = false;
+    let enabled2 = true, menuPaused = false, awayPaused = false, musicDuck = 1;
     let requested = null, override = null, playing = null, loading = null;
     const listeners = /* @__PURE__ */ new Set();
     const notify = () => {
@@ -7509,7 +7520,7 @@ ${errors.map((e) => `  - ${e.message}`).join("\n")}`);
     const delivered = (id) => !!(id && audio.manifest && audio.manifest.scenes && audio.manifest.scenes[id]);
     const scene = () => playing && audio.scenes.get(playing) || audio.activeScene || null;
     function applyBus(bus, fade = 0.05) {
-      const v = bus === "master" ? enabled2 ? mix.master : 0 : bus === "music" ? menuPaused ? 0 : mix.music : mix[bus];
+      const v = bus === "master" ? enabled2 ? mix.master : 0 : bus === "music" ? menuPaused ? 0 : mix.music * musicDuck : mix[bus];
       if (bus === "synth") {
         if (synthBus2) synthBus2.gain.setTargetAtTime(v, audio.ctx.currentTime, Math.max(fade, 1e-3) / 3);
       } else audio.setVolume(bus, v, { fade });
@@ -7566,13 +7577,30 @@ ${errors.map((e) => `  - ${e.message}`).join("\n")}`);
         if (s && !forced()) s.soundtrack.setLayer(layer, on, opts);
         notify();
       },
-      noteOn(note, velocity) {
+      noteOn(note, velocity, opts) {
         const s = scene();
-        return s ? s.sampler.noteOn(note, velocity) : null;
+        if (!s) return null;
+        const when = opts && opts.delay ? audio.ctx.currentTime + opts.delay : void 0;
+        return s.sampler.noteOn(note, velocity, when);
       },
       noteOff(note) {
         const s = scene();
         if (s) s.sampler.noteOff(note);
+      },
+      /* does the scene that plays have a loaded sampler? */
+      hasSampler() {
+        const s = scene(), sm = s && s.sampler && s.sampler.sampler;
+        try {
+          return !!(sm && sm.describe().length);
+        } catch (e) {
+          return false;
+        }
+      },
+      /* the music bus times level (1 = no ducking), on top of the mixer and the menu pause */
+      duckMusic(level, fade = 0.3) {
+        musicDuck = clamp01(level);
+        applyBus("music", fade);
+        notify();
       },
       allNotesOff() {
         const s = scene();
@@ -7623,6 +7651,9 @@ ${errors.map((e) => `  - ${e.message}`).join("\n")}`);
         },
         get menuPaused() {
           return menuPaused;
+        },
+        get musicDuck() {
+          return musicDuck;
         },
         get delivered() {
           return Object.keys(audio.manifest && audio.manifest.scenes || {}).sort();
@@ -8941,6 +8972,15 @@ ${errors.map((e) => `  - ${e.message}`).join("\n")}`);
     tone(2093, 0.09, "square", g || 0.05, (d || 0) + 0.09);
   };
   var JB = [[329.63, 0.22], [329.63, 0.22], [329.63, 0.46], [329.63, 0.22], [329.63, 0.22], [329.63, 0.46], [329.63, 0.22], [392, 0.22], [261.63, 0.32], [293.66, 0.14], [329.63, 0.8]];
+  var BIRD_NOTE = "C4";
+  function birdCall(delay, gain) {
+    if (!snd) return false;
+    const g = gain || 0.045;
+    const velocity = Math.max(1, Math.round(127 * Math.sqrt(Math.min(1, g / 0.05))));
+    if (gameAudio.noteOn(BIRD_NOTE, velocity, { delay: delay || 0 })) return true;
+    birdSong(delay, g);
+    return false;
+  }
 
   // src/scenes/cutscenes/home.js
   var HOME_STOP = { x: 13 * T + 4, y: 29.3 * T };
@@ -9149,7 +9189,7 @@ ${errors.map((e) => `  - ${e.message}`).join("\n")}`);
       n.sing = 1.5;
       n.nextSing = 3 + Math.random() * 2.5;
       const d2 = Math.hypot(p.x - n.x, p.y - n.y);
-      if (d2 < 170) birdSong(0, Math.max(0.012, 0.05 * (1 - d2 / 190)));
+      if (d2 < 170) birdCall(0, Math.max(0.012, 0.05 * (1 - d2 / 190)));
       parts.push({ x: n.x + 2, y: n.y - 16, vx: 6, vy: -10, life: 1.3, max: 1.3, spr: NOTES[Math.random() * 7 | 0], g: 0 });
     }
     const d = Math.hypot(n.x - p.x, n.y - (p.y - 4));
@@ -10105,6 +10145,7 @@ ${errors.map((e) => `  - ${e.message}`).join("\n")}`);
     h.freeze = 0;
     h.petted = true;
     h.flee = 0;
+    h.caught = true;
     tone(330, 0.08, "square", 0.05);
     tone(440, 0.1, "square", 0.05, 0.07);
   }
@@ -12009,6 +12050,9 @@ ${errors.map((e) => `  - ${e.message}`).join("\n")}`);
     // the bird: a little song of chirps
     bird: {
       notes: [[1568, 0.22, "up"], [1760, 0.22, "up"], [2093, 0.4, "right"], [1760, 0.22, "down"], [1568, 0.22, "left"], [1319, 0.4, "down"], [1568, 0.22, "up"], [2093, 0.22, "right"], [2349, 0.6, "up"]],
+      // with the scene's bird sampler (the forest): the melody's G6 is the recording's own pitch (C4 in ke_bird_sampler.json),
+      // the other notes transpose by their interval (-3..+7 semitones); the soundtrack ducks to 0.1 while it plays
+      sampler: { ref: 1568, root: 60, velocity: 110, duck: 0.1 },
       play: (f, d) => {
         sweep(f, f * 1.25, Math.min(0.16, d * 0.7), "sine", 0.05, 0);
         sweep(f * 1.25, f, 0.06, "sine", 0.03, Math.min(0.16, d * 0.7));
@@ -12038,9 +12082,20 @@ ${errors.map((e) => `  - ${e.message}`).join("\n")}`);
   function rhStart(id) {
     const S = RH_SONGS[id];
     if (!S) return false;
-    RH = { id, S, tries: 0, kp: {} };
+    const smp = !!(S.sampler && gameAudio.hasSampler());
+    RH = { id, S, tries: 0, kp: {}, smp };
+    if (smp) gameAudio.duckMusic(S.sampler.duck, 0.4);
     rhReset();
     return true;
+  }
+  function rhStop() {
+    if (RH && RH.smp) gameAudio.duckMusic(1, 0.8);
+    RH = null;
+  }
+  function rhPlay(n) {
+    const sm = RH.S.sampler;
+    if (RH.smp && n.f > 0 && gameAudio.noteOn(sm.root + Math.round(12 * Math.log2(n.f / sm.ref)), sm.velocity)) return;
+    RH.S.play(n.f, n.d, n.kind);
   }
   function rhReset() {
     const sc = Math.min(3.2, MG_SLOW * Math.pow(1.35, Math.floor((RH.tries || 0) / 3)));
@@ -12063,7 +12118,7 @@ ${errors.map((e) => `  - ${e.message}`).join("\n")}`);
       best.res = 1;
       best.q = Math.abs(RH.st - best.t) <= 0.09 ? 2 : 1;
       RH.flash = 0.25;
-      RH.S.play(best.f, best.d, best.kind);
+      rhPlay(best);
     } else {
       best.res = 2;
       RH.S.miss();
@@ -12073,7 +12128,7 @@ ${errors.map((e) => `  - ${e.message}`).join("\n")}`);
     const R2 = story.recording;
     if (!RH) return;
     if (!R2 || !story.mg) {
-      RH = null;
+      rhStop();
       return;
     }
     const prev2 = RH.st;
@@ -12104,7 +12159,7 @@ ${errors.map((e) => `  - ${e.message}`).join("\n")}`);
     R2.t = 0;
     $("recb").style.width = Math.max(0, Math.min(100, (RH.st + 1.5) / (end + 1.5) * 100)) + "%";
     if (RH.st > end) {
-      RH = null;
+      rhStop();
       R2.dur = 0;
     }
   }
@@ -12205,8 +12260,9 @@ ${errors.map((e) => `  - ${e.message}`).join("\n")}`);
         if (story.recording && story.recording.id === "hbf") playSrc("drill");
       }, 2500);
     } else if (id === "bird") {
-      birdSong(0.1, 0.05);
-      birdSong(1.9, 0.045);
+      const sampled = birdCall(0.1, 0.05);
+      birdCall(1.9, 0.045);
+      if (sampled && story.recording) story.recording.sampler = true;
     }
   }
   function startRecord(id, it) {
@@ -20997,7 +21053,7 @@ window.FreeKick = { start: startGame, state: S, GOALS_TO_WIN, debug: { Z, netEne
     const hs2 = allHens();
     for (const h of hs2) {
       const o = HEN0.find((q) => q.id === h.id);
-      Object.assign(h, { x: o.x, y: o.y, st: o.st, slot: o.slot, dir: o.dir, petted: o.petted, lift: 0, tx: null, ty: null, hop: null, react: 0, flee: 0, freeze: 0, fcd: 0 });
+      Object.assign(h, { x: o.x, y: o.y, st: o.st, slot: o.slot, dir: o.dir, petted: o.petted, caught: false, lift: 0, tx: null, ty: null, hop: null, react: 0, flee: 0, freeze: 0, fcd: 0 });
     }
     if (allHome) {
       let k = 4;
@@ -22317,7 +22373,7 @@ window.FreeKick = { start: startGame, state: S, GOALS_TO_WIN, debug: { Z, netEne
     bird.sing -= dt;
     if (bird.sing <= 0 && m.phase === "play") {
       bird.sing = 3.6;
-      [0, 1, 2, 3].forEach((i) => tone([2093, 2637, 2349, 3136][i], 0.09, "sine", 0.016, i * 0.11));
+      birdCall(0, 0.03);
       hjSpark(m, bird.x, bird.y, 5, "#bfe8ff");
     }
     if (Math.random() < dt * 14) hjSpark(m, bird.x, bird.y - 1, 1, Math.random() < 0.5 ? "#ffe27a" : "#bfe8ff");
@@ -22695,7 +22751,11 @@ window.FreeKick = { start: startGame, state: S, GOALS_TO_WIN, debug: { Z, netEne
     };
     setTimeout(tick2, 300);
   }
-  registerMinigame({ key: "hj", update: hjUpdate, render: hjRender, pad: () => "lr", audio: "forest_climb" });
+  var hjLayers = (m) => {
+    const passed = Math.min(4, Math.floor(Math.max(0, m.maxY) / HJ_CP));
+    return Array.from({ length: Math.min(4, 1 + passed) }, (_, i) => i);
+  };
+  registerMinigame({ key: "hj", update: hjUpdate, render: hjRender, pad: () => "lr", audio: "forest_climb", layers: hjLayers });
   registerMission("forest", startForestRun, () => HJ_ON);
 
   // src/scenes/race/render.js
@@ -23694,30 +23754,54 @@ window.FreeKick = { start: startGame, state: S, GOALS_TO_WIN, debug: { Z, netEne
 
   // src/game/audio.js
   var MAP_AUDIO = {};
+  var SHARED = {
+    forest_climb: "forest"
+    // the tree climb plays the forest soundtrack and its bird sampler
+  };
   function audioScene() {
     if (!story.started) return "title";
     if (travelMap.isOpen) return "map";
     if (story.mg) {
-      const g = activeMinigame(story.mg);
-      return g && g.audio || null;
+      const g = activeMinigame(story.mg), id = g && g.audio || null;
+      return SHARED[id] || id;
     }
     return cur && cur.name ? MAP_AUDIO[cur.name] || cur.name : null;
   }
   var upTo = (n) => Array.from({ length: n }, (_, i) => i);
   var LAYERS = {
-    map: () => upTo(1 + recCount())
+    map: () => upTo(1 + recCount()),
     // the base, plus one layer per place whose sound is recorded
+    garden: gardenLayers
   };
+  function gardenLayers() {
+    if (placedN() >= 7) return upTo(4);
+    return upTo(1 + allHens().filter((h) => h.caught).length);
+  }
   function audioLayers(scene) {
+    if (story.started && !travelMap.isOpen && story.mg) {
+      const g = activeMinigame(story.mg);
+      if (g && g.layers) return g.layers(story.mg);
+    }
     const f = LAYERS[scene];
     return f ? f() : void 0;
   }
   var devPanel = null;
+  var SAMPLER_DUCK = 0.1;
+  var DUCK_IN = 0.4;
+  var DUCK_OUT = 1.5;
+  var ducked = false;
+  function duckForSampler() {
+    const want = !!(story.recording && story.recording.sampler);
+    if (want === ducked) return;
+    ducked = want;
+    gameAudio.duckMusic(want ? SAMPLER_DUCK : 1, want ? DUCK_IN : DUCK_OUT);
+  }
   function syncAudio(away) {
     devPanel = devPanel || document.getElementById("dp");
     const kind = away ? "away" : menuOpen && !(devPanel && !devPanel.hidden) ? "menu" : null;
     const scene = audioScene();
     gameAudio.sync({ scene, layers: audioLayers(scene), paused: !!kind, pauseKind: kind, enabled: snd });
+    duckForSampler();
   }
 
   // src/game/loop.js
@@ -23848,6 +23932,6 @@ window.FreeKick = { start: startGame, state: S, GOALS_TO_WIN, debug: { Z, netEne
   requestAnimationFrame(frame);
 
   // src/debug/test-hook.js
-  window.__game = { story, p, dlg, ctx: () => padCtxNow, rh: () => RH, audio: gameAudio, map: travelMap };
+  window.__game = { story, p, dlg, ctx: () => padCtxNow, rh: () => RH, audio: gameAudio, map: travelMap, hens: allHens };
 })();
 </script>
