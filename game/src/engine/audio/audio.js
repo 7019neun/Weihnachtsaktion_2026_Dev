@@ -32,7 +32,8 @@ const NULL_BACKEND = {
 };
 
 let backend = NULL_BACKEND;
-const state = { scene: null, paused: false, pauseKind: null, enabled: true };
+const state = { scene: null, layers: null, paused: false, pauseKind: null, enabled: true };
+const sameLayers = (a, b) => (a ? a.join() : '') === (b ? b.join() : '');
 const warned = new Set();
 function guard(what, fn, fallback) {
   try { return fn(); } catch (e) { if (!warned.has(what)) { warned.add(what); try { console.warn('[audio]', what, e); } catch (x) {} } return fallback; }
@@ -41,6 +42,8 @@ function guard(what, fn, fallback) {
 const gameAudio = {
   get backend() { return backend; },
   get scene() { return state.scene; },
+  /** the soundtrack layers the game wants for the current scene (null: the soundtrack's default) */
+  get layers() { return state.layers; },
   get paused() { return state.paused; },
   get pauseKind() { return state.pauseKind; },
   get enabled() { return state.enabled; },
@@ -50,22 +53,32 @@ const gameAudio = {
     backend = b || NULL_BACKEND;
     guard('setEnabled', () => backend.setEnabled(state.enabled));
     guard('setPaused', () => backend.setPaused(state.paused, state.pauseKind));
-    if (state.scene) guard('enterScene', () => backend.enterScene(state.scene, { crossfade: 0 }));
+    if (state.scene) guard('enterScene', () => backend.enterScene(state.scene, { crossfade: 0, layers: state.layers || undefined }));
   },
 
-  enterScene(scene, opts) { if (scene === state.scene) return; state.scene = scene; guard('enterScene', () => backend.enterScene(scene, opts)); },
+  enterScene(scene, opts) {
+    if (scene === state.scene) return;
+    state.scene = scene; state.layers = (opts && opts.layers) || null;
+    guard('enterScene', () => backend.enterScene(scene, opts));
+  },
   setPaused(paused, kind) {
     paused = !!paused; kind = paused ? (kind || 'menu') : null;
     if (paused === state.paused && kind === state.pauseKind) return;
     state.paused = paused; state.pauseKind = kind; guard('setPaused', () => backend.setPaused(paused, kind));
   },
   setEnabled(enabled) { enabled = !!enabled; if (enabled === state.enabled) return; state.enabled = enabled; guard('setEnabled', () => backend.setEnabled(enabled)); },
-  /** once per frame: the scene the game is in, whether (and why) it is paused, whether sound is on */
-  sync({ scene, paused, pauseKind, enabled }) { this.setEnabled(enabled); this.setPaused(paused, pauseKind); if (scene !== undefined) this.enterScene(scene); },
+  /** once per frame: the scene the game is in (and the layers it wants), whether (and why) it is paused, whether sound is on.
+      A new scene starts with its layers; a change of layers within a scene fades in on the next bar. */
+  sync({ scene, layers, paused, pauseKind, enabled }) {
+    this.setEnabled(enabled); this.setPaused(paused, pauseKind);
+    if (scene === undefined) return;
+    if (scene !== state.scene) this.enterScene(scene, layers ? { layers } : undefined);
+    else if (layers && !sameLayers(layers, state.layers)) this.setLayers(layers, { fade: 2, quantize: 'bar' });
+  },
 
   fx(name, opts) { return guard('fx', () => backend.fx(name, opts), null); },
   stinger(name, opts) { return guard('stinger', () => backend.stinger(name, opts), null); },
-  setLayers(layers, opts) { return guard('setLayers', () => backend.setLayers(layers, opts)); },
+  setLayers(layers, opts) { state.layers = layers ? [...layers] : null; return guard('setLayers', () => backend.setLayers(layers, opts)); },
   setLayer(layer, on, opts) { return guard('setLayer', () => backend.setLayer(layer, on, opts)); },
   noteOn(note, velocity) { return guard('noteOn', () => backend.noteOn(note, velocity), null); },
   noteOff(note) { return guard('noteOff', () => backend.noteOff(note)); },

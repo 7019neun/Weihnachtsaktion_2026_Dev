@@ -76,7 +76,7 @@ function build() {
   const ls = st && st.ready ? st.layers : [];
   layers.replaceChildren(...ls.map(l => {
     const b = el('button', 'mb', l.name ? `${l.index} ${l.name}` : `layer ${l.index}`); b.type = 'button'; b.dataset.layer = l.index;
-    b.addEventListener('click', () => { gameAudio.setLayer(l.index, !st.isLayerOn(l.index), { fade: 0.4 }); refresh(); });
+    b.addEventListener('click', () => { st.setLayer(l.index, !st.isLayerOn(l.index), { fade: 0.4 }); refresh(); });
     return b;
   }));
   if (!ls.length) layers.replaceChildren(el('span', 'dnone', tr(L.noLayers)));
@@ -100,7 +100,8 @@ function refresh() {
   const play = d.playing ? d.playing + (d.loading ? ` ${tr(L.loading)}` : '') + (d.override ? ` (${tr(L.forced)})` : '') : tr(L.none);
   const tempo = s && s.def && s.def.bpm ? ` · ${s.def.bpm} bpm` : '';
   const pos = st && st.playing ? ` · ${st.position.toFixed(1)} / ${st.duration.toFixed(1)} s` : '';
-  status.textContent = `${tr(L.game)}: ${reqText} · ${tr(L.plays)}: ${play}${tempo}${pos} · ${d.audio.ctx.state}`;
+  const want = gameAudio.layers && !d.override ? ` · ${tr(L.layers).toLowerCase()} ${gameAudio.layers.join(' ')}` : '';
+  status.textContent = `${tr(L.game)}: ${reqText} · ${tr(L.plays)}: ${play}${want}${tempo}${pos} · ${d.audio.ctx.state}`;
   for (const b of layers.querySelectorAll('[data-layer]')) b.classList.toggle('on', !!(st && st.isLayerOn(Number(b.dataset.layer))));
 }
 

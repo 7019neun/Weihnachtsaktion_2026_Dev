@@ -4,6 +4,8 @@ The wage audio engine (`src/engine/wage`, documented in [`docs/wage-engine/`](wa
 This page describes how it is connected, the developer menu's Audio section, the audio scene ids sound design
 delivers for, and an inventory of every sound the game makes (most of them are still the built-in synth).
 
+**Adding your own audio scene, step by step: [AUDIO-SCENES-TUTORIAL.md](AUDIO-SCENES-TUTORIAL.md).**
+
 ## How it is connected
 
 | Piece | File | What it does |
@@ -14,7 +16,7 @@ delivers for, and an inventory of every sound the game makes (most of them are s
 | One `AudioContext` | `src/engine/audio/context.js` | `acx()` creates it; the engine gets the same context. |
 | Synth bus | `src/engine/audio/context.js` | All built-in synth voices play into one gain node. `startWage()` routes it into a gain of its own ("synth" in the mixer) that feeds the engine's master bus, so master volume, limiter and the "away" pause apply to the old sounds too. |
 | Audio interface | `src/engine/audio/audio.js` | `gameAudio`: `enterScene`, `fx`, `stinger`, `setLayers`, `setLayer`, `noteOn`, `noteOff`, `allNotesOff`, `setPaused(paused, kind)`, `setEnabled`, `setVolume`, `setBackend`. Silent (`NULL_BACKEND`) until the engine is up. Every backend call is guarded, so audio errors never break the game. |
-| Audio scenes | `src/game/audio.js` | Once per frame (`syncAudio` in `game/loop.js`) the game tells `gameAudio` its audio scene, whether it is paused and why (`'menu'` or `'away'` = phone held upright), and whether the sound switch is on. Only changes reach the backend. |
+| Audio scenes | `src/game/audio.js` | Once per frame (`syncAudio` in `game/loop.js`) the game tells `gameAudio` its audio scene (`audioScene()`), the soundtrack layers it wants (`LAYERS`), whether it is paused and why (`'menu'` or `'away'` = phone held upright), and whether the sound switch is on. Only changes reach the backend; a change of layers fades in on the next bar. |
 | Mini-game ids | `registerMinigame({ …, audio })` | Each mini-game names its own audio scene. |
 | Assets | `assets/audio/{soundtrack,fx,stinger,sampler}/` | 16-bit WAVs and their JSON descriptions, in the layout of the delivery spec. |
 | JSON schemas | `docs/schema/` | For `ke_st_[scene].json` and `ke_[instrument]_sampler.json` (`"$schema": "../../../docs/schema/ke-soundtrack.schema.json"`). |
@@ -62,6 +64,7 @@ The id is the `[scene]` part of every file name (`ke_st_[scene]_layer_0.wav`, `k
 | Id | When | Where it is decided |
 |---|---|---|
 | `title` | title screen (before Play) | `game/audio.js` |
+| `map` | the travel map is open (over any scene); layers: the base + one per recorded place | `game/audio.js` (`LAYERS`) |
 | `garden` | the garden (start, hen hunt, ending, after the ending) | map name |
 | `office` | the office (meeting, after the jingle) | map name |
 | `church`, `market`, `station`, `forest` | walking around a place | map name |

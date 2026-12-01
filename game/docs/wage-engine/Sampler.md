@@ -89,6 +89,7 @@ instrument, meaning which keys it plays and how.
 | `tune` | cents | `0` | fine-tune applied on playback (`-12` if the recording is 12 cents sharp) |
 | `gain` | ≥ 0 | `1` | level of this sample, to balance samples against each other |
 | `loopStart`, `loopEnd` | samples | off | sustain loop in source samples; the note loops until released |
+| `variants` | 1–4 × PCM | | instead of `data`: [round robin](#round-robin), several recordings of the same note |
 
 Create one with the factory, which validates the fields and returns a frozen object:
 
@@ -119,6 +120,34 @@ sampler_init([pcmLow, pcmMid, pcmHigh], 48000, { rootNotes: [60, 72, 84] });
 
 Without structs, the root notes come from `options.rootNotes`. The default is `48, 60, 72` (C3,
 C4, C5), with one octave per buffer.
+
+## Round robin
+
+A note played several times in a row sounds mechanical when it is always the same recording (the "machine gun"
+effect). With round robin, a zone holds up to **4 recordings of the same note**, and every `noteOn` takes the next
+one. Each MIDI note keeps its own counter, so alternating notes still cycle independently.
+
+```js
+sampler_init([
+  sampleZone({ name: 'bird', rootNote: 'C4', variants: [chirp0, chirp1, chirp2, chirp3] }),
+], 48000, { roundRobin: 'cycle' });
+
+sampler_noteOn(60);   // chirp0
+sampler_noteOn(60);   // chirp1
+sampler_noteOn(64);   // chirp0, transposed (note 64 has its own counter)
+```
+
+| Option `roundRobin` | |
+|---|---|
+| `'cycle'` (default) | 0, 1, 2, 3, 0, … per note |
+| `'random'` | a random variant, never the same one twice in a row |
+
+- **Files:** `ke_[instrument]_sampler_[note]_[n].wav`, for example `ke_bird_sampler_c4_0.wav` … `_c4_3.wav`. The
+  validator groups files with the same note into one zone and sorts them by `n`. At most 4 per note.
+- **Description:** one zone with `"files": [ … ]` instead of `"file"` (see [Audio descriptions](Audio-Descriptions.md)).
+- Variants may differ in length and timbre. Root note, key range, tune, gain and loop points are shared by the zone.
+- `voice.variant` tells which recording a `noteOn` played; `describe()` lists `variants` per zone.
+- Memory: every variant is rendered per note, so 4 variants use 4× the memory of one (`prerender()` renders all).
 
 ## Key map
 
@@ -226,6 +255,7 @@ Passed to `sampler_init(smp_buf, sr, options)`, `new Sampler(options)` or the sc
 | `release` | `0.15` | seconds |
 | `velocityCurve` | `2` | |
 | `retrigger` | `true` | |
+| `roundRobin` | `'cycle'` | `'cycle'` or `'random'`, for zones with several `variants` |
 | `volume` | `1` | sampler output level |
 | `pan` | none | output pan −1…1 |
 

@@ -58,6 +58,8 @@ autocomplete and check the fields while you type:
 | `maxVoices` | `16` | polyphony |
 | `range` | `6` | semitones playable beyond the outer roots when `keyLow`/`keyHigh` are not set |
 | `retrigger` | `true` | a repeated note releases the previous one |
+| `roundRobin` | `"cycle"` | zones with several `files`: play them in order (`"cycle"`) or `"random"` (never the same twice in a row) |
+| `pitched` | `true` | `false` for recordings without a clear pitch (birdsong, noises): the validator skips its pitch check, and `rootNote` is only the reference for transposing |
 | `volume`, `pan` | `1`, none | instrument level and position |
 | `zones` | **required** | one entry per sample, see below |
 
@@ -67,13 +69,33 @@ Each zone is the [`SampleZone` struct](Sampler.md#samplezone-struct) in JSON for
 
 | Field | | |
 |---|---|---|
-| `file` | **required** | WAV file name in the same folder |
+| `file` | **required** (or `files`) | WAV file name in the same folder |
+| `files` | | **round robin**: 1–4 recordings of the same note, played in turn (`["…_c4_0.wav", "…_c4_1.wav"]`) |
 | `rootNote` | **required** | the pitch the recording actually plays |
 | `name` | | label, shown in tools and errors |
 | `keyLow`, `keyHigh` | derived | the notes this sample plays (its function in the key map) |
 | `tune` | `0` | correction in cents (`-7` if the recording is 7 cents sharp) |
 | `gain` | `1` | balance samples against each other |
 | `loopStart`, `loopEnd` | off | sustain loop in samples (read from the DAW's sample-position display) |
+
+### Round robin
+
+Several recordings of the same note go into **one** zone as `files` (two zones with the same `rootNote` are an
+error):
+
+```json
+{
+  "instrument": "bird",
+  "pitched": false,
+  "roundRobin": "cycle",
+  "zones": [
+    { "name": "bird", "rootNote": "C4",
+      "files": ["ke_bird_sampler_c4_0.wav", "ke_bird_sampler_c4_1.wav", "ke_bird_sampler_c4_2.wav", "ke_bird_sampler_c4_3.wav"] }
+  ]
+}
+```
+
+Without a description, the validator builds the same zone from the file names (`_c4_0` … `_c4_3`).
 
 ### The pitch check
 

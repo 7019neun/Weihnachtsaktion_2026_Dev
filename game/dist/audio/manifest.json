@@ -1,61 +1,7 @@
 {
   "version": 2,
-  "generated": "2026-12-01T14:15:21.234Z",
+  "generated": "2026-12-01T15:20:31.588Z",
   "scenes": {
-    "dark_garden": {
-      "layers": [
-        0,
-        1,
-        2,
-        3
-      ],
-      "fx": [],
-      "stingers": [],
-      "loopSeconds": 57.6,
-      "bpm": 100,
-      "bars": 32,
-      "beatsPerBar": 4,
-      "key": "Eb major",
-      "layerInfo": [
-        {
-          "layer": 0,
-          "name": "base"
-        },
-        {
-          "layer": 1,
-          "name": "pads"
-        },
-        {
-          "layer": 2,
-          "name": "keys"
-        },
-        {
-          "layer": 3,
-          "name": "brass"
-        }
-      ]
-    },
-    "fight": {
-      "layers": [
-        0
-      ],
-      "fx": [],
-      "stingers": [
-        "loose",
-        "win"
-      ],
-      "loopSeconds": 58,
-      "bpm": 180,
-      "bars": 32,
-      "beatsPerBar": 7,
-      "key": "Eb major",
-      "layerInfo": [
-        {
-          "layer": 0,
-          "name": "base"
-        }
-      ]
-    },
     "forest": {
       "layers": [
         0,
@@ -89,7 +35,40 @@
         }
       ]
     },
-    "office_one": {
+    "garden": {
+      "layers": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "fx": [],
+      "stingers": [],
+      "loopSeconds": 57.6,
+      "bpm": 100,
+      "bars": 32,
+      "beatsPerBar": 4,
+      "key": "Eb major",
+      "layerInfo": [
+        {
+          "layer": 0,
+          "name": "base"
+        },
+        {
+          "layer": 1,
+          "name": "pads"
+        },
+        {
+          "layer": 2,
+          "name": "keys"
+        },
+        {
+          "layer": 3,
+          "name": "brass"
+        }
+      ]
+    },
+    "office": {
       "layers": [
         0
       ],
@@ -99,6 +78,27 @@
       "bpm": 80,
       "bars": 16,
       "beatsPerBar": 4,
+      "layerInfo": [
+        {
+          "layer": 0,
+          "name": "base"
+        }
+      ]
+    },
+    "race": {
+      "layers": [
+        0
+      ],
+      "fx": [],
+      "stingers": [
+        "loose",
+        "win"
+      ],
+      "loopSeconds": 58,
+      "bpm": 180,
+      "bars": 32,
+      "beatsPerBar": 7,
+      "key": "Eb major",
       "layerInfo": [
         {
           "layer": 0,
@@ -142,6 +142,35 @@
     }
   },
   "samplers": {
+    "bell": {
+      "options": {
+        "release": 0.25
+      },
+      "zones": [
+        {
+          "file": "ke_bell_sampler_c2.wav",
+          "name": "bell_low",
+          "rootNote": 60
+        }
+      ]
+    },
+    "bird": {
+      "options": {
+        "release": 0.25
+      },
+      "zones": [
+        {
+          "files": [
+            "ke_bird_sampler_c4_0.wav",
+            "ke_bird_sampler_c4_1.wav",
+            "ke_bird_sampler_c4_2.wav",
+            "ke_bird_sampler_c4_3.wav"
+          ],
+          "name": "bird",
+          "rootNote": 60
+        }
+      ]
+    },
     "trumpet": {
       "options": {
         "release": 0.25

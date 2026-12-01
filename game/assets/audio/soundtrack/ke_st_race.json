@@ -1,7 +1,7 @@
 {
   "$schema": "../../../docs/schema/ke-soundtrack.schema.json",
   "type": "ke-soundtrack",
-  "scene": "fight",
+  "scene": "race",
   "key": "Eb major",
   "bpm": 180,
   "bars": 32,

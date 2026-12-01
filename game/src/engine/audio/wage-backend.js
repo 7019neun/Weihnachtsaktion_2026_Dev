@@ -43,6 +43,9 @@ function createWageBackend(audio, { synthBus = null } = {}) {
     else audio.setVolume(bus, v, { fade });
   }
 
+  /* the game's own layer wishes apply only to the scene it asked for, never to one forced in the developer menu */
+  const forced = () => !!override && override !== requested;
+
   function sync(opts = {}) {
     const id = override || requested;
     if (id === playing) return;
@@ -50,7 +53,7 @@ function createWageBackend(audio, { synthBus = null } = {}) {
     const fade = opts.crossfade != null ? opts.crossfade : 1;
     if (delivered(id)) {
       loading = id;
-      audio.enter(id, { crossfade: fade, layers: opts.layers })
+      audio.enter(id, { crossfade: fade, layers: id === requested ? opts.layers : undefined })
         .catch(e => { try { console.warn('[audio] scene', id, e); } catch (x) {} })
         .then(() => { if (loading === id) loading = null; notify(); });
     } else {
@@ -65,10 +68,11 @@ function createWageBackend(audio, { synthBus = null } = {}) {
   const backend = {
     name: 'wage',
     enterScene(id, opts) { requested = id || null; sync(opts); },
+    // fx, stingers and the sampler come from the scene that plays (a forced one too); layers only from the game's own
     fx(name, opts) { const s = scene(); return s ? s.fx.play(name, opts) : null; },
     stinger(name, opts) { const s = scene(); return s ? s.stingers.play(name, opts) : null; },
-    setLayers(layers, opts) { const s = scene(); if (s) s.soundtrack.setLayers(layers, opts); notify(); },
-    setLayer(layer, on, opts) { const s = scene(); if (s) s.soundtrack.setLayer(layer, on, opts); notify(); },
+    setLayers(layers, opts) { const s = scene(); if (s && !forced()) s.soundtrack.setLayers(layers, opts); notify(); },
+    setLayer(layer, on, opts) { const s = scene(); if (s && !forced()) s.soundtrack.setLayer(layer, on, opts); notify(); },
     noteOn(note, velocity) { const s = scene(); return s ? s.sampler.noteOn(note, velocity) : null; },
     noteOff(note) { const s = scene(); if (s) s.sampler.noteOff(note); },
     allNotesOff() { const s = scene(); if (s) s.sampler.allNotesOff(); },
@@ -95,7 +99,11 @@ function createWageBackend(audio, { synthBus = null } = {}) {
       isDelivered: delivered,
       scene,
       /** play this delivered scene whatever the game asks for (null: follow the game again) */
-      setOverride(id) { override = id && delivered(id) ? id : null; sync({ crossfade: 0.6 }); notify(); },
+      setOverride(id) {
+        override = id && delivered(id) ? id : null;
+        sync({ crossfade: 0.6, layers: gameAudio.layers || undefined });   // back to following: the game's current layers
+        notify();
+      },
       resetMix() { for (const b of BUSES) { mix[b] = 1; applyBus(b); } notify(); },
       subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
     },

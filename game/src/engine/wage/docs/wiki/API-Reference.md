@@ -135,7 +135,7 @@ Properties: `ready`, `rejected`, `issues`, `playing`, `duration`, `position`, `b
 | `sampler_allNotesOff()` | |
 | `sampler_deinit()` | |
 | `sampler_get()` → `Sampler \| null` | |
-| `sampleZone(def)` → frozen `SampleZone` | `{ data, rootNote, name?, keyLow?, keyHigh?, tune?, gain?, loopStart?, loopEnd? }`; notes as MIDI or names |
+| `sampleZone(def)` → frozen `SampleZone` | `{ data \| variants, rootNote, name?, keyLow?, keyHigh?, tune?, gain?, loopStart?, loopEnd? }`; notes as MIDI or names; `variants`: 1–4 recordings of the note (round robin) |
 | `loadSamplerDescription(url, { fetch })` → `{ instrument, zones, sampleRate, options }` | loads `ke_[instrument]_sampler.json` and its WAVs for `sampler_init` |
 
 ### `Sampler`
@@ -147,7 +147,9 @@ Properties: `ready`, `rejected`, `issues`, `playing`, `duration`, `position`, `b
 `setVolume(v, fade)` · `setPan(p, fade)` · `deinit()` · `dispose()` ·
 `ready` · `noteRange` · `zones` · `voices` · `sampleRate` · `options`
 
-`SAMPLER_DEFAULTS`: `rootNotes: null, range: 6, maxVoices: 16, attack: 0.003, release: 0.15, velocityCurve: 2, retrigger: true, volume: 1, pan: null`
+`SAMPLER_DEFAULTS`: `rootNotes: null, range: 6, maxVoices: 16, attack: 0.003, release: 0.15, velocityCurve: 2, retrigger: true, roundRobin: 'cycle', volume: 1, pan: null`
+
+A voice returned by `noteOn` has `note`, `velocity`, `variant` (round-robin index) and `startTime`.
 
 ### `SceneSampler` (`scene.sampler`)
 
@@ -169,7 +171,7 @@ Definition: `'instrument'` (zones and options from `manifest.samplers`, i.e. the
 | `encodeWav16(channels, sampleRate)` | `ArrayBuffer` (16-bit PCM WAV) |
 | `isPcm16(info)`, `describeFormat(info)` | |
 | `fileName.{soundtrack,fx,stinger,sampler,soundtrackDescription,samplerDescription}(…)` | builds file names by the convention |
-| `filePattern`, `ID_RE`, `DEFAULT_FOLDERS` | regular expressions and folder layout of the convention |
+| `filePattern`, `ID_RE`, `DEFAULT_FOLDERS`, `MAX_ROUND_ROBIN` (4) | regular expressions and folder layout of the convention |
 | `noteToMidi(note, middleC = 'C4')`, `midiToName(midi)` | `'Eb3'` ↔ `51`; `middleC: 'C3'` for Ableton/Cubase naming |
 | `parseSamplerDescription(json)`, `parseSoundtrackDescription(json)` | validate descriptions → `{ description, errors, warnings }` |
 | `DEFAULT_OPTIONS` | engine defaults |

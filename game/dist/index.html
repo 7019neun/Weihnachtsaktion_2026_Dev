@@ -5754,7 +5754,8 @@ body.inrace .toast {
     }
   };
   var backend = NULL_BACKEND;
-  var state = { scene: null, paused: false, pauseKind: null, enabled: true };
+  var state = { scene: null, layers: null, paused: false, pauseKind: null, enabled: true };
+  var sameLayers = (a, b) => (a ? a.join() : "") === (b ? b.join() : "");
   var warned = /* @__PURE__ */ new Set();
   function guard(what, fn, fallback) {
     try {
@@ -5777,6 +5778,10 @@ body.inrace .toast {
     get scene() {
       return state.scene;
     },
+    /** the soundtrack layers the game wants for the current scene (null: the soundtrack's default) */
+    get layers() {
+      return state.layers;
+    },
     get paused() {
       return state.paused;
     },
@@ -5791,11 +5796,12 @@ body.inrace .toast {
       backend = b || NULL_BACKEND;
       guard("setEnabled", () => backend.setEnabled(state.enabled));
       guard("setPaused", () => backend.setPaused(state.paused, state.pauseKind));
-      if (state.scene) guard("enterScene", () => backend.enterScene(state.scene, { crossfade: 0 }));
+      if (state.scene) guard("enterScene", () => backend.enterScene(state.scene, { crossfade: 0, layers: state.layers || void 0 }));
     },
     enterScene(scene, opts) {
       if (scene === state.scene) return;
       state.scene = scene;
+      state.layers = opts && opts.layers || null;
       guard("enterScene", () => backend.enterScene(scene, opts));
     },
     setPaused(paused, kind) {
@@ -5812,11 +5818,14 @@ body.inrace .toast {
       state.enabled = enabled2;
       guard("setEnabled", () => backend.setEnabled(enabled2));
     },
-    /** once per frame: the scene the game is in, whether (and why) it is paused, whether sound is on */
-    sync({ scene, paused, pauseKind, enabled: enabled2 }) {
+    /** once per frame: the scene the game is in (and the layers it wants), whether (and why) it is paused, whether sound is on.
+        A new scene starts with its layers; a change of layers within a scene fades in on the next bar. */
+    sync({ scene, layers: layers2, paused, pauseKind, enabled: enabled2 }) {
       this.setEnabled(enabled2);
       this.setPaused(paused, pauseKind);
-      if (scene !== void 0) this.enterScene(scene);
+      if (scene === void 0) return;
+      if (scene !== state.scene) this.enterScene(scene, layers2 ? { layers: layers2 } : void 0);
+      else if (layers2 && !sameLayers(layers2, state.layers)) this.setLayers(layers2, { fade: 2, quantize: "bar" });
     },
     fx(name, opts) {
       return guard("fx", () => backend.fx(name, opts), null);
@@ -5825,6 +5834,7 @@ body.inrace .toast {
       return guard("stinger", () => backend.stinger(name, opts), null);
     },
     setLayers(layers2, opts) {
+      state.layers = layers2 ? [...layers2] : null;
       return guard("setLayers", () => backend.setLayers(layers2, opts));
     },
     setLayer(layer, on, opts) {
@@ -6142,6 +6152,7 @@ ${errors.map((e) => `  - ${e.message}`).join("\n")}`);
 
   // src/engine/wage/src/naming.js
   var ID_RE = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;
+  var MAX_ROUND_ROBIN = 4;
   var DEFAULT_FOLDERS = Object.freeze({
     soundtrack: "soundtrack/",
     fx: "fx/",
@@ -6152,7 +6163,7 @@ ${errors.map((e) => `  - ${e.message}`).join("\n")}`);
     soundtrack: (scene, layer) => `ke_st_${scene}_layer_${layer}.wav`,
     fx: (scene, name) => `ke_fx_${scene}_${name}.wav`,
     stinger: (scene, name) => `ke_stinger_${scene}_${name}.wav`,
-    sampler: (instrument, note) => `ke_${instrument}_sampler_${note}.wav`,
+    sampler: (instrument, note, variant) => `ke_${instrument}_sampler_${note}${variant == null ? "" : `_${variant}`}.wav`,
     soundtrackDescription: (scene) => `ke_st_${scene}.json`,
     samplerDescription: (instrument) => `ke_${instrument}_sampler.json`
   };
@@ -6161,7 +6172,8 @@ ${errors.map((e) => `  - ${e.message}`).join("\n")}`);
     soundtrack: /^ke_st_(.+)_layer_(\d+)\.wav$/i,
     fx: /^ke_fx_(.+)\.wav$/i,
     stinger: /^ke_stinger_(.+)\.wav$/i,
-    sampler: new RegExp(`^ke_([A-Za-z0-9-]+)_sampler_(${NOTE})\\.wav$`, "i"),
+    sampler: new RegExp(`^ke_([A-Za-z0-9-]+)_sampler_(${NOTE})(?:_(\\d+))?\\.wav$`, "i"),
+    // [1] instrument, [2] note, [3] round-robin number
     soundtrackDescription: /^ke_st_(.+)\.json$/i,
     samplerDescription: /^ke_([A-Za-z0-9-]+)_sampler\.json$/i
   };
@@ -6681,6 +6693,8 @@ ${errors.map((e) => `  - ${e.message}`).join("\n")}`);
     velocityCurve: 2,
     /** A new noteOn on a sounding note releases the old one quickly. */
     retrigger: true,
+    /** Round-robin variants: 'cycle' plays them in order, 'random' picks one at random (never the same twice in a row). */
+    roundRobin: "cycle",
     volume: 1,
     pan: null
   };
@@ -6691,6 +6705,7 @@ ${errors.map((e) => `  - ${e.message}`).join("\n")}`);
     const z = {
       name: def.name ?? null,
       data: def.data,
+      variants: def.variants ?? null,
       rootNote: toMidi(def.rootNote ?? def.root),
       keyLow: def.keyLow == null ? null : toMidi(def.keyLow),
       keyHigh: def.keyHigh == null ? null : toMidi(def.keyHigh),
@@ -6700,7 +6715,11 @@ ${errors.map((e) => `  - ${e.message}`).join("\n")}`);
       loopEnd: def.loopEnd ?? 0
     };
     const midi = (v) => Number.isInteger(v) && v >= 0 && v <= 127;
-    if (z.data == null) throw new TypeError(`sampleZone ${z.name ?? ""}: data missing`);
+    if (z.variants != null) {
+      if (!Array.isArray(z.variants) || !z.variants.length) throw new TypeError(`sampleZone ${z.name ?? ""}: variants must be a non-empty array`);
+      if (z.variants.length > MAX_ROUND_ROBIN) throw new RangeError(`sampleZone ${z.name ?? ""}: ${z.variants.length} round-robin variants, max is ${MAX_ROUND_ROBIN}`);
+      if (z.variants.some((v) => v == null)) throw new TypeError(`sampleZone ${z.name ?? ""}: empty round-robin variant`);
+    } else if (z.data == null) throw new TypeError(`sampleZone ${z.name ?? ""}: data missing`);
     if (!midi(z.rootNote)) throw new RangeError(`sampleZone ${z.name ?? ""}: rootNote must be a MIDI note 0-127, got ${z.rootNote}`);
     if (z.keyLow != null && !midi(z.keyLow)) throw new RangeError(`sampleZone ${z.name ?? ""}: invalid keyLow ${z.keyLow}`);
     if (z.keyHigh != null && !midi(z.keyHigh)) throw new RangeError(`sampleZone ${z.name ?? ""}: invalid keyHigh ${z.keyHigh}`);
@@ -6716,6 +6735,7 @@ ${errors.map((e) => `  - ${e.message}`).join("\n")}`);
       this.sampler = sampler;
       this.note = note;
       this.velocity = velocity;
+      this.variant = entry.variant;
       this.released = false;
       const src = ctx2.createBufferSource();
       src.buffer = entry.buffer;
@@ -6741,11 +6761,11 @@ ${errors.map((e) => `  - ${e.message}`).join("\n")}`);
       this.gain = gain;
       this.startTime = when;
     }
-    release(fade) {
+    release(fade, at) {
       if (this.released) return;
       this.released = true;
       const ctx2 = this.sampler.ctx;
-      const t = Math.max(ctx2.currentTime, this.startTime);
+      const t = Math.max(ctx2.currentTime, this.startTime, at ?? 0);
       rampParam(this.gain.gain, 0, fade, ctx2, t);
       try {
         this.src.stop(t + fade + 0.01);
@@ -6773,6 +6793,7 @@ ${errors.map((e) => `  - ${e.message}`).join("\n")}`);
       this.sampleRate = 0;
       this.ready = false;
       this._rendered = /* @__PURE__ */ new Map();
+      this._rr = /* @__PURE__ */ new Map();
     }
     /**
      * Load the samples. Replaces anything loaded before.
@@ -6825,10 +6846,10 @@ ${errors.map((e) => `  - ${e.message}`).join("\n")}`);
     }
     /** The keyboard map: one row per sample zone (for debugging / docs). */
     describe() {
-      return this.zones.map(({ name, rootNote, keyLow, keyHigh, tune, gain, loopEnd }) => ({ name, rootNote, keyLow, keyHigh, tune, gain, looped: loopEnd > 0 }));
+      return this.zones.map(({ name, rootNote, keyLow, keyHigh, tune, gain, loopEnd, variants }) => ({ name, rootNote, keyLow, keyHigh, tune, gain, looped: loopEnd > 0, variants: variants.length }));
     }
     /**
-     * Resample notes ahead of time so the first noteOn of each note has no extra cost.
+     * Resample notes (all their round-robin variants) ahead of time so the first noteOn of each note has no extra cost.
      * @param {number[]} [notes]  default: the whole playable range
      * @returns {number} number of notes rendered
      */
@@ -6836,7 +6857,12 @@ ${errors.map((e) => `  - ${e.message}`).join("\n")}`);
       if (!this.ready) return 0;
       const [lo, hi] = this.noteRange;
       const list = notes ?? Array.from({ length: hi - lo + 1 }, (_, i) => lo + i);
-      return list.filter((n) => this._render(n)).length;
+      return list.filter((n) => {
+        const z = this.zoneFor(n);
+        if (!z) return false;
+        for (let v = 0; v < z.variants.length; v++) this._render(n, v);
+        return true;
+      }).length;
     }
     /**
      * @param {number|string} note  MIDI note 0-127 or a name like 'Eb4'
@@ -6853,11 +6879,14 @@ ${errors.map((e) => `  - ${e.message}`).join("\n")}`);
         this.noteOff(note);
         return null;
       }
-      const entry = this._render(note);
+      const zone = this.zoneFor(note);
+      if (!zone) return null;
+      const entry = this._render(note, this._nextVariant(note, zone));
       if (!entry) return null;
       const o = this.options;
+      const t = Math.max(when ?? 0, this.ctx.currentTime);
       if (o.retrigger) {
-        for (const v of this.voices) if (v.note === note) v.release(0.02);
+        for (const v of this.voices) if (v.note === note) v.release(0.02, t);
       }
       const live = this.voices.filter((v) => !v.stolen);
       if (live.length >= o.maxVoices) {
@@ -6865,7 +6894,6 @@ ${errors.map((e) => `  - ${e.message}`).join("\n")}`);
         victim.stolen = true;
         victim.release(0.01);
       }
-      const t = Math.max(when ?? 0, this.ctx.currentTime);
       const voice = new SamplerVoice(this, note, velocity, entry, t);
       this.voices.push(voice);
       return voice;
@@ -6903,6 +6931,7 @@ ${errors.map((e) => `  - ${e.message}`).join("\n")}`);
       this.allNotesOff(5e-3);
       this.zones = [];
       this._rendered.clear();
+      this._rr.clear();
       this.sampleRate = 0;
       this.ready = false;
     }
@@ -6912,22 +6941,41 @@ ${errors.map((e) => `  - ${e.message}`).join("\n")}`);
       this.output.disconnect();
       this._panner?.node.disconnect();
     }
-    _render(note) {
-      let entry = this._rendered.get(note);
+    /** Which round-robin variant plays next for this note. */
+    _nextVariant(note, zone) {
+      const n = zone.variants.length;
+      if (n < 2) return 0;
+      const last = this._rr.has(note) ? this._rr.get(note) : -1;
+      let v;
+      if (this.options.roundRobin === "random") {
+        if (last < 0) v = Math.floor(Math.random() * n);
+        else {
+          v = Math.floor(Math.random() * (n - 1));
+          if (v >= last) v++;
+        }
+      } else {
+        v = (last + 1) % n;
+      }
+      this._rr.set(note, v);
+      return v;
+    }
+    _render(note, variant = 0) {
+      const key = note * 8 + variant;
+      let entry = this._rendered.get(key);
       if (entry) return entry;
       const z = this.zoneFor(note);
-      if (!z) return null;
+      if (!z || !z.variants[variant]) return null;
       const rate = this.ctx.sampleRate;
       const step = 2 ** ((note - z.rootNote) / 12 + z.tune / 1200) * (this.sampleRate / rate);
-      const chans = z.channels.map((c) => resampleCubic(c, step));
+      const chans = z.variants[variant].map((c) => resampleCubic(c, step));
       const buffer = this.ctx.createBuffer(chans.length, chans[0].length, rate);
       chans.forEach((c, i) => {
         if (buffer.copyToChannel) buffer.copyToChannel(c, i);
         else buffer.getChannelData(i).set(c);
       });
       const loop = z.loopEnd > z.loopStart ? { start: z.loopStart / step / rate, end: z.loopEnd / step / rate } : null;
-      entry = { buffer, loop, zone: z };
-      this._rendered.set(note, entry);
+      entry = { buffer, loop, zone: z, variant };
+      this._rendered.set(key, entry);
       return entry;
     }
   };
@@ -6935,18 +6983,17 @@ ${errors.map((e) => `  - ${e.message}`).join("\n")}`);
     const isAudioBuffer = (x) => x && typeof x.getChannelData === "function";
     const isStruct = entry && typeof entry === "object" && !ArrayBuffer.isView(entry) && !Array.isArray(entry) && !isAudioBuffer(entry);
     const z = sampleZone(isStruct ? { ...entry, rootNote: entry.rootNote ?? entry.root ?? defaultRoot } : { data: entry, rootNote: defaultRoot });
-    const src = z.data;
-    let channels;
-    if (isAudioBuffer(src)) {
-      channels = Array.from({ length: src.numberOfChannels }, (_, c) => src.getChannelData(c));
-    } else if (Array.isArray(src) && src.length && (ArrayBuffer.isView(src[0]) || Array.isArray(src[0]))) {
-      channels = src.map(toFloat32);
-    } else {
-      channels = [toFloat32(src)];
-    }
-    if (!channels[0]?.length) throw new RangeError(`init: empty sample buffer${z.name ? ` (${z.name})` : ""}`);
-    if (channels.some((c) => c.length !== channels[0].length)) throw new RangeError("init: channels of a sample differ in length");
-    return { ...z, data: void 0, channels };
+    const toChannels = (src) => {
+      let channels;
+      if (isAudioBuffer(src)) channels = Array.from({ length: src.numberOfChannels }, (_, c) => src.getChannelData(c));
+      else if (Array.isArray(src) && src.length && (ArrayBuffer.isView(src[0]) || Array.isArray(src[0]))) channels = src.map(toFloat32);
+      else channels = [toFloat32(src)];
+      if (!channels[0]?.length) throw new RangeError(`init: empty sample buffer${z.name ? ` (${z.name})` : ""}`);
+      if (channels.some((c) => c.length !== channels[0].length)) throw new RangeError("init: channels of a sample differ in length");
+      return channels;
+    };
+    const variants = (z.variants || [z.data]).map(toChannels);
+    return { ...z, data: void 0, variants, channels: variants[0] };
   }
 
   // src/engine/wage/src/SceneSampler.js
@@ -6978,16 +7025,23 @@ ${errors.map((e) => `  - ${e.message}`).join("\n")}`);
       if (!zoneList?.length) throw new SceneDefinitionError(`scene "${this.scene.name}": no samples for sampler "${instrument}" (sampler description, manifest.samplers or def.notes)`);
       const opts = { ...descOpts, ...defOpts };
       const roots = zoneList.map((z) => noteToMidi(z.rootNote));
-      this._urls = zoneList.map((z) => this.engine.resolveUrl(z.file, "sampler"));
+      const fileLists = zoneList.map((z) => z.files || [z.file]);
+      this._urls = fileLists.flat().map((f) => this.engine.resolveUrl(f, "sampler"));
       const results = await Promise.allSettled(this._urls.map((u) => this.cache.acquire(u)));
       this._acquired = true;
       if (this.scene.state === "unloaded") return this.unload();
       const zones = [];
-      results.forEach((r2, i) => {
-        if (r2.status === "fulfilled") {
-          const { file, ...fields } = zoneList[i];
-          zones.push({ ...fields, name: fields.name ?? `${instrument}_${roots[i]}`, ...zoneDefs[roots[i]], data: r2.value.buffer, rootNote: roots[i] });
-        } else this.errors.push(r2.reason);
+      let k = 0;
+      zoneList.forEach((z, i) => {
+        const buffers = [];
+        for (let n = 0; n < fileLists[i].length; n++) {
+          const r2 = results[k++];
+          if (r2.status === "fulfilled") buffers.push(r2.value.buffer);
+          else this.errors.push(r2.reason);
+        }
+        if (!buffers.length) return;
+        const { file, files, ...fields } = z;
+        zones.push({ ...fields, name: fields.name ?? `${instrument}_${roots[i]}`, ...zoneDefs[roots[i]], variants: buffers, rootNote: roots[i] });
       });
       if (!zones.length) return;
       this.sampler = new Sampler({ ...opts, context: this.ctx, destination: this.engine.buses.sampler });
@@ -7460,6 +7514,7 @@ ${errors.map((e) => `  - ${e.message}`).join("\n")}`);
         if (synthBus2) synthBus2.gain.setTargetAtTime(v, audio.ctx.currentTime, Math.max(fade, 1e-3) / 3);
       } else audio.setVolume(bus, v, { fade });
     }
+    const forced = () => !!override && override !== requested;
     function sync(opts = {}) {
       const id = override || requested;
       if (id === playing) return;
@@ -7467,7 +7522,7 @@ ${errors.map((e) => `  - ${e.message}`).join("\n")}`);
       const fade = opts.crossfade != null ? opts.crossfade : 1;
       if (delivered(id)) {
         loading = id;
-        audio.enter(id, { crossfade: fade, layers: opts.layers }).catch((e) => {
+        audio.enter(id, { crossfade: fade, layers: id === requested ? opts.layers : void 0 }).catch((e) => {
           try {
             console.warn("[audio] scene", id, e);
           } catch (x) {
@@ -7492,6 +7547,7 @@ ${errors.map((e) => `  - ${e.message}`).join("\n")}`);
         requested = id || null;
         sync(opts);
       },
+      // fx, stingers and the sampler come from the scene that plays (a forced one too); layers only from the game's own
       fx(name, opts) {
         const s = scene();
         return s ? s.fx.play(name, opts) : null;
@@ -7502,12 +7558,12 @@ ${errors.map((e) => `  - ${e.message}`).join("\n")}`);
       },
       setLayers(layers2, opts) {
         const s = scene();
-        if (s) s.soundtrack.setLayers(layers2, opts);
+        if (s && !forced()) s.soundtrack.setLayers(layers2, opts);
         notify();
       },
       setLayer(layer, on, opts) {
         const s = scene();
-        if (s) s.soundtrack.setLayer(layer, on, opts);
+        if (s && !forced()) s.soundtrack.setLayer(layer, on, opts);
         notify();
       },
       noteOn(note, velocity) {
@@ -7576,7 +7632,7 @@ ${errors.map((e) => `  - ${e.message}`).join("\n")}`);
         /** play this delivered scene whatever the game asks for (null: follow the game again) */
         setOverride(id) {
           override = id && delivered(id) ? id : null;
-          sync({ crossfade: 0.6 });
+          sync({ crossfade: 0.6, layers: gameAudio.layers || void 0 });
           notify();
         },
         resetMix() {
@@ -20814,7 +20870,7 @@ window.FreeKick = { start: startGame, state: S, GOALS_TO_WIN, debug: { Z, netEne
       b.type = "button";
       b.dataset.layer = l.index;
       b.addEventListener("click", () => {
-        gameAudio.setLayer(l.index, !st.isLayerOn(l.index), { fade: 0.4 });
+        st.setLayer(l.index, !st.isLayerOn(l.index), { fade: 0.4 });
         refresh();
       });
       return b;
@@ -20840,7 +20896,8 @@ window.FreeKick = { start: startGame, state: S, GOALS_TO_WIN, debug: { Z, netEne
     const play = d.playing ? d.playing + (d.loading ? ` ${tr(L.loading)}` : "") + (d.override ? ` (${tr(L.forced)})` : "") : tr(L.none);
     const tempo = s && s.def && s.def.bpm ? ` · ${s.def.bpm} bpm` : "";
     const pos = st && st.playing ? ` · ${st.position.toFixed(1)} / ${st.duration.toFixed(1)} s` : "";
-    status.textContent = `${tr(L.game)}: ${reqText} · ${tr(L.plays)}: ${play}${tempo}${pos} · ${d.audio.ctx.state}`;
+    const want = gameAudio.layers && !d.override ? ` · ${tr(L.layers).toLowerCase()} ${gameAudio.layers.join(" ")}` : "";
+    status.textContent = `${tr(L.game)}: ${reqText} · ${tr(L.plays)}: ${play}${want}${tempo}${pos} · ${d.audio.ctx.state}`;
     for (const b of layers.querySelectorAll("[data-layer]")) b.classList.toggle("on", !!(st && st.isLayerOn(Number(b.dataset.layer))));
   }
   var timer = null;
@@ -23639,17 +23696,28 @@ window.FreeKick = { start: startGame, state: S, GOALS_TO_WIN, debug: { Z, netEne
   var MAP_AUDIO = {};
   function audioScene() {
     if (!story.started) return "title";
+    if (travelMap.isOpen) return "map";
     if (story.mg) {
       const g = activeMinigame(story.mg);
       return g && g.audio || null;
     }
     return cur && cur.name ? MAP_AUDIO[cur.name] || cur.name : null;
   }
+  var upTo = (n) => Array.from({ length: n }, (_, i) => i);
+  var LAYERS = {
+    map: () => upTo(1 + recCount())
+    // the base, plus one layer per place whose sound is recorded
+  };
+  function audioLayers(scene) {
+    const f = LAYERS[scene];
+    return f ? f() : void 0;
+  }
   var devPanel = null;
   function syncAudio(away) {
     devPanel = devPanel || document.getElementById("dp");
     const kind = away ? "away" : menuOpen && !(devPanel && !devPanel.hidden) ? "menu" : null;
-    gameAudio.sync({ scene: audioScene(), paused: !!kind, pauseKind: kind, enabled: snd });
+    const scene = audioScene();
+    gameAudio.sync({ scene, layers: audioLayers(scene), paused: !!kind, pauseKind: kind, enabled: snd });
   }
 
   // src/game/loop.js

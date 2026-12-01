@@ -36,7 +36,7 @@ export class SceneSampler extends SceneComponent {
     if (!ID_RE.test(instrument || '')) throw new SceneDefinitionError(`scene "${this.scene.name}": invalid sampler instrument "${instrument}"`);
     const entry = this.engine.manifest?.samplers?.[instrument];
 
-    // Zone list: { file, rootNote, ...SampleZone fields }
+    // Zone list: { files (or file), rootNote, ...SampleZone fields }; several files = round-robin variants
     let zoneList;
     let descOpts = {};
     if (defNotes) zoneList = defNotes.map((n) => ({ file: fileName.sampler(instrument, n), rootNote: n }));
@@ -46,18 +46,24 @@ export class SceneSampler extends SceneComponent {
     const opts = { ...descOpts, ...defOpts }; // scene definition overrides the description
     const roots = zoneList.map((z) => noteToMidi(z.rootNote));
 
-    this._urls = zoneList.map((z) => this.engine.resolveUrl(z.file, 'sampler'));
+    const fileLists = zoneList.map((z) => z.files || [z.file]);
+    this._urls = fileLists.flat().map((f) => this.engine.resolveUrl(f, 'sampler'));
     const results = await Promise.allSettled(this._urls.map((u) => this.cache.acquire(u)));
     this._acquired = true;
     if (this.scene.state === 'unloaded') return this.unload();
 
     const zones = [];
-    results.forEach((r, i) => {
-      if (r.status === 'fulfilled') {
-        const { file, ...fields } = zoneList[i]; // eslint-disable-line no-unused-vars
-        zones.push({ ...fields, name: fields.name ?? `${instrument}_${roots[i]}`, ...zoneDefs[roots[i]], data: r.value.buffer, rootNote: roots[i] });
+    let k = 0;
+    zoneList.forEach((z, i) => {
+      const buffers = [];
+      for (let n = 0; n < fileLists[i].length; n++) {
+        const r = results[k++];
+        if (r.status === 'fulfilled') buffers.push(r.value.buffer);
+        else this.errors.push(r.reason);           // a missing variant: the zone plays with the others
       }
-      else this.errors.push(r.reason);
+      if (!buffers.length) return;
+      const { file, files, ...fields } = z; // eslint-disable-line no-unused-vars
+      zones.push({ ...fields, name: fields.name ?? `${instrument}_${roots[i]}`, ...zoneDefs[roots[i]], variants: buffers, rootNote: roots[i] });
     });
     if (!zones.length) return;
     this.sampler = new Sampler({ ...opts, context: this.ctx, destination: this.engine.buses.sampler });

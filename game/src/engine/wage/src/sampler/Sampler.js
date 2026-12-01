@@ -1,6 +1,6 @@
 import { resampleCubic, toFloat32 } from './cubic.js';
 import { rampParam, clamp, insertPanner } from '../util.js';
-import { noteToMidi } from '../naming.js';
+import { noteToMidi, MAX_ROUND_ROBIN } from '../naming.js';
 
 export const SAMPLER_DEFAULTS = {
   /** Root note (MIDI) of each bare PCM buffer, in init() order. Default 48, 60, 72 (C3, C4, C5). SampleZones carry their own. */
@@ -17,6 +17,8 @@ export const SAMPLER_DEFAULTS = {
   velocityCurve: 2,
   /** A new noteOn on a sounding note releases the old one quickly. */
   retrigger: true,
+  /** Round-robin variants: 'cycle' plays them in order, 'random' picks one at random (never the same twice in a row). */
+  roundRobin: 'cycle',
   volume: 1,
   pan: null,
 };
@@ -28,6 +30,7 @@ export const SAMPLER_DEFAULTS = {
  * @property {string}  [name]       label, e.g. 'trumpet_low' (debugging / UI only)
  * @property {*}       data         PCM: Float32Array | Int16Array | number[] (mono),
  *                                  an array of those (one per channel), or an AudioBuffer
+ * @property {Array}   [variants]   instead of `data`: 1-4 recordings of the same note (round robin; same PCM forms), played in turn
  * @property {number|string} rootNote  fundamental note of the recording: MIDI 0-127 or a name like 'C4' (C4 = 60)
  * @property {number}  [keyLow]     lowest MIDI note this sample plays   } its function in the
  * @property {number}  [keyHigh]    highest MIDI note this sample plays  } keyboard map; omitted =
@@ -52,6 +55,7 @@ export function sampleZone(def) {
   const z = {
     name: def.name ?? null,
     data: def.data,
+    variants: def.variants ?? null,
     rootNote: toMidi(def.rootNote ?? def.root),
     keyLow: def.keyLow == null ? null : toMidi(def.keyLow),
     keyHigh: def.keyHigh == null ? null : toMidi(def.keyHigh),
@@ -61,7 +65,11 @@ export function sampleZone(def) {
     loopEnd: def.loopEnd ?? 0,
   };
   const midi = (v) => Number.isInteger(v) && v >= 0 && v <= 127;
-  if (z.data == null) throw new TypeError(`sampleZone ${z.name ?? ''}: data missing`);
+  if (z.variants != null) {
+    if (!Array.isArray(z.variants) || !z.variants.length) throw new TypeError(`sampleZone ${z.name ?? ''}: variants must be a non-empty array`);
+    if (z.variants.length > MAX_ROUND_ROBIN) throw new RangeError(`sampleZone ${z.name ?? ''}: ${z.variants.length} round-robin variants, max is ${MAX_ROUND_ROBIN}`);
+    if (z.variants.some((v) => v == null)) throw new TypeError(`sampleZone ${z.name ?? ''}: empty round-robin variant`);
+  } else if (z.data == null) throw new TypeError(`sampleZone ${z.name ?? ''}: data missing`);
   if (!midi(z.rootNote)) throw new RangeError(`sampleZone ${z.name ?? ''}: rootNote must be a MIDI note 0-127, got ${z.rootNote}`);
   if (z.keyLow != null && !midi(z.keyLow)) throw new RangeError(`sampleZone ${z.name ?? ''}: invalid keyLow ${z.keyLow}`);
   if (z.keyHigh != null && !midi(z.keyHigh)) throw new RangeError(`sampleZone ${z.name ?? ''}: invalid keyHigh ${z.keyHigh}`);
@@ -78,6 +86,7 @@ class SamplerVoice {
     this.sampler = sampler;
     this.note = note;
     this.velocity = velocity;
+    this.variant = entry.variant;
     this.released = false;
 
     const src = ctx.createBufferSource();
@@ -105,11 +114,11 @@ class SamplerVoice {
     this.startTime = when;
   }
 
-  release(fade) {
+  release(fade, at) {
     if (this.released) return;
     this.released = true;
     const ctx = this.sampler.ctx;
-    const t = Math.max(ctx.currentTime, this.startTime);
+    const t = Math.max(ctx.currentTime, this.startTime, at ?? 0);
     rampParam(this.gain.gain, 0, fade, ctx, t);
     try { this.src.stop(t + fade + 0.01); } catch { /* already stopped */ }
   }
@@ -147,7 +156,8 @@ export class Sampler {
     this.voices = [];
     this.sampleRate = 0;
     this.ready = false;
-    this._rendered = new Map(); // note -> { buffer, loop }
+    this._rendered = new Map(); // note * 8 + variant -> { buffer, loop, zone, variant }
+    this._rr = new Map();       // note -> last round-robin variant played
   }
 
   /**
@@ -203,12 +213,12 @@ export class Sampler {
 
   /** The keyboard map: one row per sample zone (for debugging / docs). */
   describe() {
-    return this.zones.map(({ name, rootNote, keyLow, keyHigh, tune, gain, loopEnd }) => (
-      { name, rootNote, keyLow, keyHigh, tune, gain, looped: loopEnd > 0 }));
+    return this.zones.map(({ name, rootNote, keyLow, keyHigh, tune, gain, loopEnd, variants }) => (
+      { name, rootNote, keyLow, keyHigh, tune, gain, looped: loopEnd > 0, variants: variants.length }));
   }
 
   /**
-   * Resample notes ahead of time so the first noteOn of each note has no extra cost.
+   * Resample notes (all their round-robin variants) ahead of time so the first noteOn of each note has no extra cost.
    * @param {number[]} [notes]  default: the whole playable range
    * @returns {number} number of notes rendered
    */
@@ -216,7 +226,12 @@ export class Sampler {
     if (!this.ready) return 0;
     const [lo, hi] = this.noteRange;
     const list = notes ?? Array.from({ length: hi - lo + 1 }, (_, i) => lo + i);
-    return list.filter((n) => this._render(n)).length;
+    return list.filter((n) => {
+      const z = this.zoneFor(n);
+      if (!z) return false;
+      for (let v = 0; v < z.variants.length; v++) this._render(n, v);
+      return true;
+    }).length;
   }
 
   /**
@@ -231,18 +246,20 @@ export class Sampler {
     if (note == null) return null;
     velocity = clamp(velocity, 0, 127);
     if (velocity === 0) { this.noteOff(note); return null; }
-    const entry = this._render(note);
+    const zone = this.zoneFor(note);
+    if (!zone) return null;
+    const entry = this._render(note, this._nextVariant(note, zone));
     if (!entry) return null;
 
     const o = this.options;
-    if (o.retrigger) for (const v of this.voices) if (v.note === note) v.release(0.02);
+    const t = Math.max(when ?? 0, this.ctx.currentTime);
+    if (o.retrigger) for (const v of this.voices) if (v.note === note) v.release(0.02, t); // at the new note's start (sequenced notes)
     const live = this.voices.filter((v) => !v.stolen);
     if (live.length >= o.maxVoices) {
       const victim = live.find((v) => v.released) || live[0];
       victim.stolen = true;
       victim.release(0.01);
     }
-    const t = Math.max(when ?? 0, this.ctx.currentTime);
     const voice = new SamplerVoice(this, note, velocity, entry, t);
     this.voices.push(voice);
     return voice;
@@ -280,6 +297,7 @@ export class Sampler {
     this.allNotesOff(0.005);
     this.zones = [];
     this._rendered.clear();
+    this._rr.clear();
     this.sampleRate = 0;
     this.ready = false;
   }
@@ -291,14 +309,31 @@ export class Sampler {
     this._panner?.node.disconnect();
   }
 
-  _render(note) {
-    let entry = this._rendered.get(note);
+  /** Which round-robin variant plays next for this note. */
+  _nextVariant(note, zone) {
+    const n = zone.variants.length;
+    if (n < 2) return 0;
+    const last = this._rr.has(note) ? this._rr.get(note) : -1;
+    let v;
+    if (this.options.roundRobin === 'random') {
+      if (last < 0) v = Math.floor(Math.random() * n);
+      else { v = Math.floor(Math.random() * (n - 1)); if (v >= last) v++; } // any variant except the last one
+    } else {
+      v = (last + 1) % n;
+    }
+    this._rr.set(note, v);
+    return v;
+  }
+
+  _render(note, variant = 0) {
+    const key = note * 8 + variant;
+    let entry = this._rendered.get(key);
     if (entry) return entry;
     const z = this.zoneFor(note);
-    if (!z) return null;
+    if (!z || !z.variants[variant]) return null;
     const rate = this.ctx.sampleRate;
     const step = 2 ** ((note - z.rootNote) / 12 + z.tune / 1200) * (this.sampleRate / rate);
-    const chans = z.channels.map((c) => resampleCubic(c, step));
+    const chans = z.variants[variant].map((c) => resampleCubic(c, step));
     const buffer = this.ctx.createBuffer(chans.length, chans[0].length, rate);
     chans.forEach((c, i) => {
       if (buffer.copyToChannel) buffer.copyToChannel(c, i);
@@ -307,8 +342,8 @@ export class Sampler {
     const loop = z.loopEnd > z.loopStart
       ? { start: z.loopStart / step / rate, end: z.loopEnd / step / rate }
       : null;
-    entry = { buffer, loop, zone: z };
-    this._rendered.set(note, entry);
+    entry = { buffer, loop, zone: z, variant };
+    this._rendered.set(key, entry);
     return entry;
   }
 }
@@ -317,17 +352,16 @@ function normalizeZone(entry, defaultRoot) {
   const isAudioBuffer = (x) => x && typeof x.getChannelData === 'function';
   const isStruct = entry && typeof entry === 'object' && !ArrayBuffer.isView(entry) && !Array.isArray(entry) && !isAudioBuffer(entry);
   const z = sampleZone(isStruct ? { ...entry, rootNote: entry.rootNote ?? entry.root ?? defaultRoot } : { data: entry, rootNote: defaultRoot });
-  const src = z.data;
-  let channels;
-  if (isAudioBuffer(src)) {
-    channels = Array.from({ length: src.numberOfChannels }, (_, c) => src.getChannelData(c));
-  } else if (Array.isArray(src) && src.length && (ArrayBuffer.isView(src[0]) || Array.isArray(src[0]))) {
-    channels = src.map(toFloat32);
-  } else {
-    channels = [toFloat32(src)];
-  }
-  if (!channels[0]?.length) throw new RangeError(`init: empty sample buffer${z.name ? ` (${z.name})` : ''}`);
-  if (channels.some((c) => c.length !== channels[0].length)) throw new RangeError('init: channels of a sample differ in length');
+  const toChannels = (src) => {
+    let channels;
+    if (isAudioBuffer(src)) channels = Array.from({ length: src.numberOfChannels }, (_, c) => src.getChannelData(c));
+    else if (Array.isArray(src) && src.length && (ArrayBuffer.isView(src[0]) || Array.isArray(src[0]))) channels = src.map(toFloat32);
+    else channels = [toFloat32(src)];
+    if (!channels[0]?.length) throw new RangeError(`init: empty sample buffer${z.name ? ` (${z.name})` : ''}`);
+    if (channels.some((c) => c.length !== channels[0].length)) throw new RangeError('init: channels of a sample differ in length');
+    return channels;
+  };
+  const variants = (z.variants || [z.data]).map(toChannels);
   // Internal working copy (mutable key range filled in by init); the user's struct stays frozen.
-  return { ...z, data: undefined, channels };
+  return { ...z, data: undefined, variants, channels: variants[0] };
 }

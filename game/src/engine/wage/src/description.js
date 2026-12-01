@@ -6,11 +6,11 @@
 // The validator (tools/ke-audio-check.mjs) checks them and merges them into manifest.json, so the
 // game loads one file. The same parsers are used at runtime by loadSamplerDescription().
 
-import { noteToMidi, ID_RE } from './naming.js';
+import { noteToMidi, ID_RE, MAX_ROUND_ROBIN } from './naming.js';
 import { decodeWav16 } from './wav.js';
 import { sampleZone } from './sampler/Sampler.js';
 
-const SAMPLER_OPTION_KEYS = ['release', 'attack', 'velocityCurve', 'maxVoices', 'range', 'retrigger', 'volume', 'pan'];
+const SAMPLER_OPTION_KEYS = ['release', 'attack', 'velocityCurve', 'maxVoices', 'range', 'retrigger', 'roundRobin', 'volume', 'pan'];
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
 const isInt = (v) => Number.isInteger(v);
 
@@ -19,7 +19,9 @@ const isInt = (v) => Number.isInteger(v);
  * @param {object} json  parsed ke_[instrument]_sampler.json
  * @param {{instrument?: string}} [ctx]  instrument name from the file name
  * @returns {{description: object|null, errors: string[], warnings: string[]}}
- *   description = { instrument, options, zones: [{ file, name, rootNote, keyLow, keyHigh, tune, gain, loopStart, loopEnd }] }
+ *   description = { instrument, options, pitched, zones: [{ files, name, rootNote, keyLow, keyHigh, tune, gain, loopStart, loopEnd }] }
+ *   (`pitched: false`: no clear pitch, e.g. birdsong or noises; the validator skips its pitch check)
+ *   (`files`: 1-4 WAVs; several = round-robin variants of the same note. In the JSON a single one may be `file`.)
  *   (all notes as MIDI numbers)
  */
 export function parseSamplerDescription(json, ctx = {}) {
@@ -27,7 +29,7 @@ export function parseSamplerDescription(json, ctx = {}) {
   const warnings = [];
   if (!json || typeof json !== 'object' || Array.isArray(json)) return { description: null, errors: ['must be a JSON object'], warnings };
 
-  const known = new Set(['$schema', 'type', 'instrument', 'middleC', 'description', 'zones', ...SAMPLER_OPTION_KEYS]);
+  const known = new Set(['$schema', 'type', 'instrument', 'middleC', 'description', 'pitched', 'zones', ...SAMPLER_OPTION_KEYS]);
   for (const k of Object.keys(json)) if (!known.has(k)) warnings.push(`unknown field "${k}" ignored`);
   if (json.type != null && json.type !== 'ke-sampler') errors.push(`"type" must be "ke-sampler"`);
 
@@ -36,6 +38,7 @@ export function parseSamplerDescription(json, ctx = {}) {
   if (ctx.instrument && json.instrument && json.instrument !== ctx.instrument) {
     errors.push(`"instrument" is "${json.instrument}" but the file name says "${ctx.instrument}"`);
   }
+  if (json.pitched != null && typeof json.pitched !== 'boolean') errors.push(`"pitched" must be true or false`);
   const middleC = json.middleC ?? 'C4';
   if (!['C3', 'C4'].includes(middleC)) errors.push(`"middleC" must be "C4" or "C3"`);
 
@@ -47,19 +50,20 @@ export function parseSamplerDescription(json, ctx = {}) {
   if ('maxVoices' in options && !(isInt(options.maxVoices) && options.maxVoices > 0)) errors.push(`"maxVoices" must be a positive integer`);
   if ('pan' in options && !(isNum(options.pan) && options.pan >= -1 && options.pan <= 1)) errors.push(`"pan" must be between -1 and 1`);
   if ('retrigger' in options && typeof options.retrigger !== 'boolean') errors.push(`"retrigger" must be true or false`);
+  if ('roundRobin' in options && !['cycle', 'random'].includes(options.roundRobin)) errors.push(`"roundRobin" must be "cycle" or "random"`);
 
   const zones = [];
   if (!Array.isArray(json.zones) || !json.zones.length) {
     errors.push(`"zones" must be a non-empty array`);
   } else {
-    const zoneKeys = new Set(['file', 'name', 'rootNote', 'keyLow', 'keyHigh', 'tune', 'gain', 'loopStart', 'loopEnd']);
+    const zoneKeys = new Set(['file', 'files', 'name', 'rootNote', 'keyLow', 'keyHigh', 'tune', 'gain', 'loopStart', 'loopEnd']);
     json.zones.forEach((z, i) => {
       const at = `zones[${i}]${z?.name ? ` (${z.name})` : ''}`;
       if (!z || typeof z !== 'object') { errors.push(`${at}: must be an object`); return; }
       for (const k of Object.keys(z)) if (!zoneKeys.has(k)) warnings.push(`${at}: unknown field "${k}" ignored`);
       const note = (v) => (v == null ? null : noteToMidi(v, middleC));
       const out = {
-        file: z.file,
+        files: z.files != null ? z.files : z.file != null ? [z.file] : [],
         name: z.name ?? null,
         rootNote: note(z.rootNote),
         keyLow: note(z.keyLow),
@@ -69,7 +73,13 @@ export function parseSamplerDescription(json, ctx = {}) {
         loopStart: z.loopStart ?? 0,
         loopEnd: z.loopEnd ?? 0,
       };
-      if (typeof z.file !== 'string' || !/\.wav$/i.test(z.file) || z.file.includes('/')) errors.push(`${at}: "file" must be a .wav file name in the same folder`);
+      const isWav = (f) => typeof f === 'string' && /\.wav$/i.test(f) && !f.includes('/');
+      if (z.file != null && z.files != null) errors.push(`${at}: use "file" or "files", not both`);
+      else if (z.files != null) {
+        if (!Array.isArray(z.files) || !z.files.length) errors.push(`${at}: "files" must be a list of 1-${MAX_ROUND_ROBIN} .wav files`);
+        else if (z.files.length > MAX_ROUND_ROBIN) errors.push(`${at}: ${z.files.length} round-robin files, max is ${MAX_ROUND_ROBIN}`);
+        else if (!z.files.every(isWav)) errors.push(`${at}: "files" must be .wav file names in the same folder`);
+      } else if (!isWav(z.file)) errors.push(`${at}: "file" must be a .wav file name in the same folder (or "files": [...] for round robin)`);
       if (out.rootNote == null) errors.push(`${at}: "rootNote" must be a MIDI number (0-127) or a note name like "C4", got ${JSON.stringify(z.rootNote)}`);
       if (z.keyLow != null && out.keyLow == null) errors.push(`${at}: invalid "keyLow" ${JSON.stringify(z.keyLow)}`);
       if (z.keyHigh != null && out.keyHigh == null) errors.push(`${at}: invalid "keyHigh" ${JSON.stringify(z.keyHigh)}`);
@@ -85,11 +95,11 @@ export function parseSamplerDescription(json, ctx = {}) {
     });
     const roots = zones.map((z) => z.rootNote).filter((r) => r != null);
     const dup = roots.filter((r, i) => roots.indexOf(r) !== i);
-    if (dup.length) errors.push(`two zones share rootNote ${dup[0]}`);
-    const files = zones.map((z) => z.file);
+    if (dup.length) errors.push(`two zones share rootNote ${dup[0]}; several recordings of one note belong into one zone: "files": [ ... ] (round robin)`);
+    const files = zones.flatMap((z) => (Array.isArray(z.files) ? z.files : []));
     if (new Set(files).size !== files.length) errors.push(`a file is used by more than one zone`);
   }
-  return { description: errors.length ? null : { instrument, options, zones }, errors, warnings };
+  return { description: errors.length ? null : { instrument, options, zones, pitched: json.pitched !== false }, errors, warnings };
 }
 
 /**
@@ -161,13 +171,14 @@ export async function loadSamplerDescription(url, { fetch: f = globalThis.fetch.
   const { description, errors } = parseSamplerDescription(await res.json(), { instrument });
   if (!description) throw new Error(`${url}:\n  - ${errors.join('\n  - ')}`);
   const base = url.slice(0, url.lastIndexOf('/') + 1);
-  const wavs = await Promise.all(description.zones.map(async (z) => {
-    const r = await f(base + z.file);
-    if (!r.ok) throw new Error(`could not load ${base + z.file}: HTTP ${r.status}`);
+  const load = async (file) => {
+    const r = await f(base + file);
+    if (!r.ok) throw new Error(`could not load ${base + file}: HTTP ${r.status}`);
     return decodeWav16(await r.arrayBuffer());
-  }));
-  const rates = new Set(wavs.map((w) => w.sampleRate));
+  };
+  const wavs = await Promise.all(description.zones.map((z) => Promise.all(z.files.map(load))));
+  const rates = new Set(wavs.flat().map((w) => w.sampleRate));
   if (rates.size > 1) throw new Error(`${url}: samples use different sample rates (${[...rates].join(', ')})`);
-  const zones = description.zones.map((z, i) => sampleZone({ ...z, data: wavs[i].channels }));
-  return { instrument: description.instrument, zones, sampleRate: wavs[0].sampleRate, options: description.options };
+  const zones = description.zones.map(({ files, ...z }, i) => sampleZone({ ...z, variants: wavs[i].map((w) => w.channels) }));
+  return { instrument: description.instrument, zones, sampleRate: wavs[0][0].sampleRate, options: description.options };
 }

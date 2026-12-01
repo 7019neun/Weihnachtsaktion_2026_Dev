@@ -10,7 +10,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseWavHeader, isPcm16, describeFormat } from '../src/wav.js';
-import { filePattern, DEFAULT_FOLDERS, noteToMidi, midiToName } from '../src/naming.js';
+import { filePattern, DEFAULT_FOLDERS, MAX_ROUND_ROBIN, noteToMidi, midiToName } from '../src/naming.js';
 import { parseSamplerDescription, parseSoundtrackDescription } from '../src/description.js';
 
 const args = process.argv.slice(2);
@@ -177,7 +177,7 @@ for (const w of wavs) {
   } else if ((m = w.name.match(filePattern.sampler))) {
     checkFolder(w, 'sampler');
     if (!samplerFiles.has(m[1])) samplerFiles.set(m[1], []);
-    samplerFiles.get(m[1]).push({ ...w, noteToken: m[2] });
+    samplerFiles.get(m[1]).push({ ...w, noteToken: m[2], rr: m[3] == null ? null : Number(m[3]) });
   } else if ((m = w.name.match(filePattern.stinger))) { checkFolder(w, 'stinger'); stingers.push({ ...w, rest: m[1] }); }
   else if ((m = w.name.match(filePattern.fx))) { checkFolder(w, 'fx'); fx.push({ ...w, rest: m[1] }); }
   else err(w.rel, 'does not match the naming convention (ke_st_ / ke_fx_ / ke_stinger_ / ke_<instrument>_sampler_)');
@@ -234,52 +234,73 @@ for (const instr of [...instruments].sort()) {
   const files = samplerFiles.get(instr) || [];
   const byName = new Map(files.map((w) => [w.name, w]));
   const desc = smpDescs.get(instr);
+  // zones: { files: [names], wavs: [w], rootNote, ... }; several files = round-robin variants of one note
   let zones;
   if (desc) {
-    zones = desc.zones.map((z) => ({ ...z, wav: byName.get(z.file.toLowerCase()) }));
-    for (const z of zones) if (!z.wav) err(desc.rel, `zone file "${z.file}" not found in sampler folder`);
-    const used = new Set(desc.zones.map((z) => z.file.toLowerCase()));
+    zones = desc.zones.map((z) => ({ ...z, wavs: z.files.map((f) => byName.get(f.toLowerCase())) }));
+    for (const z of zones) z.files.forEach((f, i) => { if (!z.wavs[i]) err(desc.rel, `zone file "${f}" not found in sampler folder`); });
+    const used = new Set(desc.zones.flatMap((z) => z.files.map((f) => f.toLowerCase())));
     for (const w of files) if (!used.has(w.name)) warn(w.rel, `not used by ${desc.rel}`);
+    for (const z of zones) z.wavs = z.wavs.filter(Boolean);
   } else {
-    zones = [];
+    const byNote = new Map();
     for (const w of files) {
       const midi = noteToMidi(w.noteToken);
       if (midi == null) { err(w.rel, `"${w.noteToken}" is not a MIDI note or note name`); continue; }
-      zones.push({ file: w.base, rootNote: midi, tune: 0, wav: w });
+      if (!byNote.has(midi)) byNote.set(midi, []);
+      byNote.get(midi).push(w);
     }
+    zones = [...byNote].map(([rootNote, ws]) => {
+      ws.sort((x, y) => (x.rr ?? -1) - (y.rr ?? -1));
+      return { files: ws.map((w) => w.base), wavs: ws, rootNote, tune: 0 };
+    });
     if (files.some((w) => !/^\d+$/.test(w.noteToken))) {
       warn(`sampler ${instr}`, `no ke_${instr}_sampler.json: root notes taken from note names in the file names (C4 = 60)`);
     }
   }
-  zones = zones.filter((z) => z.wav).sort((a, b) => a.rootNote - b.rootNote);
+  for (const z of zones) {
+    if (z.wavs.length > MAX_ROUND_ROBIN) err(`sampler ${instr}`, `${z.wavs.length} files for ${midiToName(z.rootNote)}: max ${MAX_ROUND_ROBIN} round-robin variants`);
+    const nums = z.wavs.map((w) => w.rr);
+    if (z.wavs.length > 1 && !desc && nums.some((n) => n == null)) warn(`sampler ${instr}`, `${midiToName(z.rootNote)}: mix of files with and without _N suffix`);
+  }
+  zones = zones.filter((z) => z.wavs.length).sort((a, b) => a.rootNote - b.rootNote);
   if (!zones.length) continue;
 
-  const rates = new Set(zones.map((z) => z.wav.info.sampleRate));
+  const rates = new Set(zones.flatMap((z) => z.wavs.map((w) => w.info.sampleRate)));
   if (rates.size > 1) err(`sampler ${instr}`, `mixed sample rates (${[...rates].join(', ')} Hz); all samples must share one`);
-  if (zones.length > 3) warn(`sampler ${instr}`, `${zones.length} samples; spec is one per octave over 3 octaves`);
+  if (zones.length > 3) warn(`sampler ${instr}`, `${zones.length} root notes; spec is one per octave over 3 octaves`);
 
-  // Pitch check: does each recording really sound at rootNote (+ tune)?
+  // Pitch check: does each recording (every round-robin variant) really sound at rootNote (+ tune)?
+  // Skipped for instruments the description marks as unpitched ("pitched": false: birdsong, noises, ...).
+  const pitched = !desc || desc.pitched !== false;
   for (const z of zones) {
+    if (!pitched) { z.measured = z.wavs.map(() => null); continue; }
     const expected = z.rootNote - (z.tune || 0) / 100; // tune corrects the recording, so it sounds at root - tune
-    const m = measureNote(z.wav.file, z.wav.info);
-    z.measured = m;
-    if (!m) { notes.push(`${z.wav.rel}: no clear pitch detected (skipped pitch check)`); continue; }
-    const diff = m.midi - expected;
-    const octaves = Math.round(diff / 12);
-    const near = Math.round(m.midi);
-    const cents = Math.round((m.midi - near) * 100);
-    const heard = `${m.hz.toFixed(1)} Hz = ${midiToName(near)} (${near})${cents ? ` ${cents > 0 ? '+' : ''}${cents} ct` : ''}`;
-    if (Math.abs(diff) > 0.3) {
-      const hint = octaves && Math.abs(diff - octaves * 12) < 0.3 ? ` - ${Math.abs(octaves)} octave(s) ${octaves > 0 ? 'higher' : 'lower'} than declared` : '';
-      warn(z.wav.rel, `declared root ${midiToName(z.rootNote)} (${z.rootNote}) but sounds at ${heard}${hint}. Set "rootNote": "${midiToName(near)}", "tune": ${-cents}`);
-    } else if (Math.abs(diff) > 0.1) {
-      warn(z.wav.rel, `sounds at ${heard}; consider "tune": ${-Math.round((m.midi - z.rootNote) * 100)}`);
+    z.measured = [];
+    for (const w of z.wavs) {
+      const m = measureNote(w.file, w.info);
+      z.measured.push(m);
+      if (!m) { notes.push(`${w.rel}: no clear pitch detected (skipped pitch check)`); continue; }
+      const diff = m.midi - expected;
+      const octaves = Math.round(diff / 12);
+      const near = Math.round(m.midi);
+      const cents = Math.round((m.midi - near) * 100);
+      const heard = `${m.hz.toFixed(1)} Hz = ${midiToName(near)} (${near})${cents ? ` ${cents > 0 ? '+' : ''}${cents} ct` : ''}`;
+      if (Math.abs(diff) > 0.3) {
+        const hint = octaves && Math.abs(diff - octaves * 12) < 0.3 ? ` - ${Math.abs(octaves)} octave(s) ${octaves > 0 ? 'higher' : 'lower'} than declared` : '';
+        warn(w.rel, `declared root ${midiToName(z.rootNote)} (${z.rootNote}) but sounds at ${heard}${hint}. Set "rootNote": "${midiToName(near)}", "tune": ${-cents}`);
+      } else if (Math.abs(diff) > 0.1) {
+        warn(w.rel, `sounds at ${heard}; consider "tune": ${-Math.round((m.midi - z.rootNote) * 100)}`);
+      }
     }
   }
 
   manifest.samplers[instr] = {
     options: desc?.options ?? {},
-    zones: zones.map(({ wav, measured, ...z }) => Object.fromEntries(Object.entries(z).filter(([k, v]) => v != null && !(k === 'tune' && v === 0) && !(k === 'gain' && v === 1) && !(k.startsWith('loop') && v === 0)))),
+    zones: zones.map(({ wavs, measured, files: fl, ...z }) => ({
+      ...(wavs.length === 1 ? { file: wavs[0].base } : { files: wavs.map((w) => w.base) }),
+      ...Object.fromEntries(Object.entries(z).filter(([k, v]) => v != null && !(k === 'tune' && v === 0) && !(k === 'gain' && v === 1) && !(k.startsWith('loop') && v === 0))),
+    })),
   };
   samplerReport.push([instr, zones, !!desc]);
 }
@@ -358,8 +379,12 @@ for (const [name, e] of Object.entries(manifest.scenes)) {
 for (const [instr, zones, hasDesc] of samplerReport) {
   console.log(`\n  sampler ${instr}${hasDesc ? '' : ' (no description)'}`);
   for (const z of zones) {
-    const m = z.measured ? `measured ${z.measured.hz.toFixed(1)} Hz` : 'no pitch detected';
-    console.log(`    ${z.file.padEnd(30)} root ${`${midiToName(z.rootNote)} (${z.rootNote})`.padEnd(10)} tune ${String(z.tune || 0).padStart(4)} ct   ${m}`);
+    z.wavs.forEach((w, k) => {
+      const m = z.measured[k] ? `measured ${z.measured[k].hz.toFixed(1)} Hz` : hasDesc && smpDescs.get(instr).pitched === false ? 'unpitched' : 'no pitch detected';
+      const head = k ? '' : `root ${`${midiToName(z.rootNote)} (${z.rootNote})`.padEnd(10)} tune ${String(z.tune || 0).padStart(4)} ct`;
+      const rr = z.wavs.length > 1 ? `rr ${k + 1}/${z.wavs.length}` : '';
+      console.log(`    ${w.base.padEnd(30)} ${head.padEnd(34)} ${rr.padEnd(8)} ${m}`);
+    });
   }
 }
 if (notes.length) console.log(`\nNotes:\n  ${notes.join('\n  ')}`);

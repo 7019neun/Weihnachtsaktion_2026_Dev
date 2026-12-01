@@ -57,6 +57,8 @@ A pitched instrument with one sample per octave across 3 octaves. The engine tra
 note from the nearest sample (see [Sampler](Sampler.md)).
 
 - `[note]` in the file name is a MIDI number (`60`) or a note name (`c4`, `eb3`, `f#5`).
+- **Round robin:** up to 4 recordings of the same note, numbered at the end: `ke_bird_sampler_c4_0.wav`,
+  `_c4_1.wav`, `_c4_2.wav`, `_c4_3.wav`. The sampler plays them in turn.
 - **Recommended:** `ke_[instrument]_sampler.json` declares the exact root note, key range, fine-tune,
   gain and loop points of every sample. File names are then only labels.
 - Without a description, the root note comes from the file name (C4 = 60).
@@ -72,6 +74,7 @@ note from the nearest sample (see [Sampler](Sampler.md)).
 | FX | `fx/` | `ke_fx_[scene]_[name].wav` | `ke_fx_forest_door_open.wav` |
 | Stinger | `stinger/` | `ke_stinger_[scene]_[name].wav` | `ke_stinger_forest_win.wav` |
 | Sampler sample | `sampler/` | `ke_[instrument]_sampler_[note].wav` | `ke_trumpet_sampler_c4.wav`, `ke_trumpet_sampler_60.wav` |
+| Sampler round robin | `sampler/` | `ke_[instrument]_sampler_[note]_[n].wav` (n = 0–3) | `ke_bird_sampler_c4_0.wav` … `_c4_3.wav` |
 | Sampler description | `sampler/` | `ke_[instrument]_sampler.json` | `ke_trumpet_sampler.json` |
 
 Scene and sound names may contain underscores. The validator matches FX and stinger files to the
@@ -101,7 +104,7 @@ npm run check      # = audio/assets with manifest
 - uppercase letters, unusual sample rates, layer gaps (layer_0 + layer_2 without layer_1)
 - a large jump between the last and first sample of a loop (likely click)
 - FX/stingers for a scene without soundtrack
-- **sampler pitch:** a sample doesn't sound at its declared root note (± 30 cents), or is noticeably out of tune
+- **sampler pitch:** a sample (every round-robin variant) doesn't sound at its declared root note (± 30 cents), or is noticeably out of tune; off for `"pitched": false`
 - sampler WAVs that the description doesn't use; samplers without a description
 - tempo that doesn't fit the loop length (for example `bars` × `beatsPerBar` at `bpm` ≠ loop length)
 
