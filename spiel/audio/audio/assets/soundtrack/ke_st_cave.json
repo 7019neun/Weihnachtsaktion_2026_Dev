@@ -1,0 +1,12 @@
+{
+  "$schema": "../../../docs/schema/ke-soundtrack.schema.json",
+  "type": "ke-soundtrack",
+  "scene": "cave",
+  "key": "C minor",
+  "bpm": 120,
+  "bars": 4,
+  "sampler": "trumpet",
+  "layers": [
+    { "layer": 0, "name": "drone" }
+]
+}
