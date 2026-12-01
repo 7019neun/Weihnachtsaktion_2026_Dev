@@ -67,6 +67,16 @@
     </div>
   </div>
 </div>
+<!-- the start screen (src/game/ui/boot.js): loads the title music, its tap unlocks audio -->
+<div id="boot" class="ov title boot">
+  <div class="box">
+    <div><h1 data-i="tTitle">Santa Needs Help</h1><div class="tsub" data-i="tSub">A Klangerfinder Christmas adventure</div></div>
+    <div class="bload" aria-live="polite"><span class="bbar" aria-hidden="true"><i></i></span><span data-i="bLoad">Loading music …</span></div>
+    <button id="bootgo" class="mb prim" type="button" data-i="bStart" hidden>Start</button>
+    <p class="mhint" data-i="bHint">Sound on!</p>
+  </div>
+</div>
+<div id="aload" class="chip aload" role="status" aria-live="polite" hidden><span aria-hidden="true">&#9835;</span> <span data-i="aLoad">Loading music …</span></div>
 <div id="mapov" class="ov" hidden>
   <div class="card mapc" role="dialog" aria-modal="true" aria-labelledby="mapt">
     <div class="cardh"><h2 id="mapt" data-i="mapT">Map</h2><span class="pill" id="mapn"></span></div>

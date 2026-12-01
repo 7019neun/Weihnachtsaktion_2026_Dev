@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "generated": "2026-12-01T16:30:19.902Z",
+  "generated": "2026-12-01T17:51:45.904Z",
   "scenes": {
     "forest": {
       "layers": [
@@ -197,6 +197,197 @@
           "tune": -7
         }
       ]
+    }
+  },
+  "delivery": {
+    "version": 1,
+    "formats": [
+      {
+        "ext": "ogg",
+        "mime": "audio/ogg; codecs=opus"
+      },
+      {
+        "ext": "m4a",
+        "mime": "audio/mp4; codecs=\"mp4a.40.2\""
+      }
+    ],
+    "files": {
+      "soundtrack/ke_st_forest_layer_0.wav": {
+        "frames": 2304000,
+        "sampleRate": 48000,
+        "channels": 2,
+        "pad": 0.25,
+        "ogg": "soundtrack/ke_st_forest_layer_0.c4371ede.ogg",
+        "m4a": "soundtrack/ke_st_forest_layer_0.c4371ede.m4a"
+      },
+      "soundtrack/ke_st_forest_layer_1.wav": {
+        "frames": 2304000,
+        "sampleRate": 48000,
+        "channels": 2,
+        "pad": 0.25,
+        "ogg": "soundtrack/ke_st_forest_layer_1.3f22ae81.ogg",
+        "m4a": "soundtrack/ke_st_forest_layer_1.3f22ae81.m4a"
+      },
+      "soundtrack/ke_st_forest_layer_2.wav": {
+        "frames": 2304000,
+        "sampleRate": 48000,
+        "channels": 2,
+        "pad": 0.25,
+        "ogg": "soundtrack/ke_st_forest_layer_2.cb7447b4.ogg",
+        "m4a": "soundtrack/ke_st_forest_layer_2.cb7447b4.m4a"
+      },
+      "soundtrack/ke_st_forest_layer_3.wav": {
+        "frames": 2304000,
+        "sampleRate": 48000,
+        "channels": 2,
+        "pad": 0.25,
+        "ogg": "soundtrack/ke_st_forest_layer_3.e73b7ccf.ogg",
+        "m4a": "soundtrack/ke_st_forest_layer_3.e73b7ccf.m4a"
+      },
+      "soundtrack/ke_st_garden_layer_0.wav": {
+        "frames": 2764800,
+        "sampleRate": 48000,
+        "channels": 2,
+        "pad": 0.25,
+        "ogg": "soundtrack/ke_st_garden_layer_0.417f7fb9.ogg",
+        "m4a": "soundtrack/ke_st_garden_layer_0.417f7fb9.m4a"
+      },
+      "soundtrack/ke_st_garden_layer_1.wav": {
+        "frames": 2764800,
+        "sampleRate": 48000,
+        "channels": 2,
+        "pad": 0.25,
+        "ogg": "soundtrack/ke_st_garden_layer_1.844a20a8.ogg",
+        "m4a": "soundtrack/ke_st_garden_layer_1.844a20a8.m4a"
+      },
+      "soundtrack/ke_st_garden_layer_2.wav": {
+        "frames": 2764800,
+        "sampleRate": 48000,
+        "channels": 2,
+        "pad": 0.25,
+        "ogg": "soundtrack/ke_st_garden_layer_2.48c46499.ogg",
+        "m4a": "soundtrack/ke_st_garden_layer_2.48c46499.m4a"
+      },
+      "soundtrack/ke_st_garden_layer_3.wav": {
+        "frames": 2764800,
+        "sampleRate": 48000,
+        "channels": 2,
+        "pad": 0.25,
+        "ogg": "soundtrack/ke_st_garden_layer_3.0a397a5c.ogg",
+        "m4a": "soundtrack/ke_st_garden_layer_3.0a397a5c.m4a"
+      },
+      "soundtrack/ke_st_office_layer_0.wav": {
+        "frames": 2764800,
+        "sampleRate": 48000,
+        "channels": 2,
+        "pad": 0.25,
+        "ogg": "soundtrack/ke_st_office_layer_0.42146cf4.ogg",
+        "m4a": "soundtrack/ke_st_office_layer_0.42146cf4.m4a"
+      },
+      "soundtrack/ke_st_race_layer_0.wav": {
+        "frames": 2784000,
+        "sampleRate": 48000,
+        "channels": 2,
+        "pad": 0.25,
+        "ogg": "soundtrack/ke_st_race_layer_0.ecb4233e.ogg",
+        "m4a": "soundtrack/ke_st_race_layer_0.ecb4233e.m4a"
+      },
+      "soundtrack/ke_st_title_epic_layer_0.wav": {
+        "frames": 3456000,
+        "sampleRate": 48000,
+        "channels": 2,
+        "pad": 0.25,
+        "ogg": "soundtrack/ke_st_title_epic_layer_0.8dd698df.ogg",
+        "m4a": "soundtrack/ke_st_title_epic_layer_0.8dd698df.m4a"
+      },
+      "soundtrack/ke_st_title_layer_0.wav": {
+        "frames": 2764800,
+        "sampleRate": 48000,
+        "channels": 2,
+        "pad": 0.25,
+        "ogg": "soundtrack/ke_st_title_layer_0.f906ca5d.ogg",
+        "m4a": "soundtrack/ke_st_title_layer_0.f906ca5d.m4a"
+      },
+      "stinger/ke_stinger_race_loose.wav": {
+        "frames": 96000,
+        "sampleRate": 48000,
+        "channels": 2,
+        "pad": 0,
+        "ogg": "stinger/ke_stinger_race_loose.655a7f4c.ogg",
+        "m4a": "stinger/ke_stinger_race_loose.655a7f4c.m4a"
+      },
+      "stinger/ke_stinger_race_win.wav": {
+        "frames": 240000,
+        "sampleRate": 48000,
+        "channels": 2,
+        "pad": 0,
+        "ogg": "stinger/ke_stinger_race_win.adee7bad.ogg",
+        "m4a": "stinger/ke_stinger_race_win.adee7bad.m4a"
+      },
+      "sampler/ke_bell_sampler_c2.wav": {
+        "frames": 76800,
+        "sampleRate": 48000,
+        "channels": 2,
+        "pad": 0,
+        "ogg": "sampler/ke_bell_sampler_c2.0d037107.ogg",
+        "m4a": "sampler/ke_bell_sampler_c2.0d037107.m4a"
+      },
+      "sampler/ke_bird_sampler_c4_0.wav": {
+        "frames": 76800,
+        "sampleRate": 48000,
+        "channels": 2,
+        "pad": 0,
+        "ogg": "sampler/ke_bird_sampler_c4_0.088f27bc.ogg",
+        "m4a": "sampler/ke_bird_sampler_c4_0.088f27bc.m4a"
+      },
+      "sampler/ke_bird_sampler_c4_1.wav": {
+        "frames": 76800,
+        "sampleRate": 48000,
+        "channels": 2,
+        "pad": 0,
+        "ogg": "sampler/ke_bird_sampler_c4_1.30a1903a.ogg",
+        "m4a": "sampler/ke_bird_sampler_c4_1.30a1903a.m4a"
+      },
+      "sampler/ke_bird_sampler_c4_2.wav": {
+        "frames": 76800,
+        "sampleRate": 48000,
+        "channels": 2,
+        "pad": 0,
+        "ogg": "sampler/ke_bird_sampler_c4_2.90d41dd9.ogg",
+        "m4a": "sampler/ke_bird_sampler_c4_2.90d41dd9.m4a"
+      },
+      "sampler/ke_bird_sampler_c4_3.wav": {
+        "frames": 76800,
+        "sampleRate": 48000,
+        "channels": 2,
+        "pad": 0,
+        "ogg": "sampler/ke_bird_sampler_c4_3.6dae7c2b.ogg",
+        "m4a": "sampler/ke_bird_sampler_c4_3.6dae7c2b.m4a"
+      },
+      "sampler/ke_trumpet_sampler_c2.wav": {
+        "frames": 144000,
+        "sampleRate": 48000,
+        "channels": 2,
+        "pad": 0,
+        "ogg": "sampler/ke_trumpet_sampler_c2.a9c92933.ogg",
+        "m4a": "sampler/ke_trumpet_sampler_c2.a9c92933.m4a"
+      },
+      "sampler/ke_trumpet_sampler_c3.wav": {
+        "frames": 144000,
+        "sampleRate": 48000,
+        "channels": 2,
+        "pad": 0,
+        "ogg": "sampler/ke_trumpet_sampler_c3.5db4ea4e.ogg",
+        "m4a": "sampler/ke_trumpet_sampler_c3.5db4ea4e.m4a"
+      },
+      "sampler/ke_trumpet_sampler_c4.wav": {
+        "frames": 144000,
+        "sampleRate": 48000,
+        "channels": 2,
+        "pad": 0,
+        "ogg": "sampler/ke_trumpet_sampler_c4.2baa5db9.ogg",
+        "m4a": "sampler/ke_trumpet_sampler_c4.2baa5db9.m4a"
+      }
     }
   }
 }

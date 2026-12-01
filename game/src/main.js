@@ -44,6 +44,7 @@ import { p } from './game/player.js';
 import './game/draw.js';
 import './game/walk-hint.js';
 import './game/ui/menu.js';
+import './game/ui/boot.js';
 import './game/hens.js';
 import './scenes/garden/levels.js';
 import './game/dialog.js';

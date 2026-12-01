@@ -10,7 +10,7 @@ import { Emitter, rampParam, isIOS, joinUrl } from './util.js';
 import { encodeWav16 } from './wav.js';
 import { SceneDefinitionError } from './errors.js';
 import { setDefaultEngine, clearDefaultEngine } from './registry.js';
-import { DEFAULT_FOLDERS } from './naming.js';
+import { DEFAULT_FOLDERS, fileName } from './naming.js';
 
 export const DEFAULT_OPTIONS = {
   /** URL prefix for all audio files. */
@@ -35,6 +35,13 @@ export const DEFAULT_OPTIONS = {
   strict: false,
   /** Parallel fetch+decode jobs (limits peak memory on mobile). */
   loadConcurrency: 4,
+  /** Compressed delivery (manifest.delivery, written by a build step): 'auto' = the formats this browser can decode,
+   *  in the manifest's order, then the WAV; an array of extensions (['ogg','m4a']) to choose; false = WAV only. */
+  deliveryFormats: 'auto',
+  /** (mime) => '' | 'maybe' | 'probably'. Default: HTMLAudioElement.canPlayType (tests pass their own). */
+  canPlayType: null,
+  /** Bytes of not-yet-decoded files that prefetch() keeps in memory (more is left to the browser's HTTP cache). */
+  prefetchBudget: 32 * 1024 * 1024,
 
   /** Brickwall-ish limiter on the master bus against clipping when many sounds overlap. */
   limiter: true,
@@ -94,6 +101,14 @@ export class AudioEngine extends Emitter {
     this._pendingScene = null;
     this._duckers = new Set();
     this._cleanups = [];
+
+    this._delivery = null;        // manifest.delivery: compressed variants of the WAV files
+    this._formatList = null;      // the delivery formats this browser decodes, best first
+    this._badFormats = new Set(); // formats that failed to decode here (skipped from then on)
+    this._fileKeys = new Map();   // url -> 'soundtrack/ke_st_x_layer_0.wav' (the key in manifest.delivery.files)
+    this._prefetched = new Map(); // url -> ArrayBuffer fetched by prefetch(), not decoded yet
+    this._prefetchBytes = 0;
+    this._prefetchGen = 0;
 
     this._buildGraph();
     setDefaultEngine(this); // used by the flat sampler_* API
@@ -156,8 +171,133 @@ export class AudioEngine extends Emitter {
     const o = this.options;
     if (o.resolveUrl) return o.resolveUrl(file, kind);
     const folder = (o.folders && o.folders[kind]) || '';
-    return joinUrl(o.baseUrl, folder + file);
+    const url = joinUrl(o.baseUrl, folder + file);
+    this._fileKeys.set(url, (DEFAULT_FOLDERS[kind] || '') + file);
+    return url;
   }
+
+  // ------------------------------------------------------------------ compressed delivery
+  //
+  // manifest.delivery (written by a build step, e.g. the game's tools/audio-convert.mjs):
+  //   { formats: [{ ext: 'ogg', mime: 'audio/ogg; codecs=opus' }, { ext: 'm4a', mime: 'audio/mp4; codecs="mp4a.40.2"' }],
+  //     files: { 'soundtrack/ke_st_forest_layer_0.wav': { frames, sampleRate, channels, pad,
+  //                                                        ogg: 'soundtrack/ke_st_forest_layer_0.1a2b3c4d.ogg', m4a: … } } }
+  // The WAV names stay the ids (cache keys, validation, errors); the bytes come from the first format that decodes.
+  // frames/sampleRate/channels are the source WAV's (validated at build time). pad: seconds of the loop's own end
+  // before and of its start after the loop (soundtracks), so codec priming and padding never reach the loop seam.
+
+  /** The delivery formats tried in this browser, best first (extensions). */
+  get deliveryFormats() { return this._formats().map((f) => f.ext); }
+
+  _formats() {
+    const d = this._delivery, o = this.options;
+    if (!d || o.deliveryFormats === false) return [];
+    if (!this._formatList) {
+      const can = o.canPlayType || ((mime) => {
+        try { return typeof Audio === 'function' ? new Audio().canPlayType(mime) : ''; } catch (e) { return ''; }
+      });
+      const list = Array.isArray(d.formats) ? d.formats : [];
+      this._formatList = Array.isArray(o.deliveryFormats)
+        ? o.deliveryFormats.map((ext) => list.find((f) => f.ext === ext)).filter(Boolean)
+        : list.filter((f) => !!can(f.mime));
+    }
+    return this._formatList.filter((f) => !this._badFormats.has(f.ext));
+  }
+
+  /** Where to get the file behind a (WAV) url: the compressed variants this browser plays, then the WAV itself. */
+  _candidates(url) {
+    const d = this._delivery, key = this._fileKeys.get(url), entry = d && key && d.files && d.files[key];
+    const out = [];
+    if (entry) {
+      for (const f of this._formats()) {
+        if (entry[f.ext]) out.push({ url: joinUrl(this.options.baseUrl, entry[f.ext]), ext: f.ext, meta: entry });
+      }
+    }
+    out.push({ url, ext: 'wav', meta: null });
+    return out;
+  }
+
+  /** A delivery format failed to decode here: use the next one from now on. */
+  _formatFailed(ext) {
+    if (this._badFormats.has(ext)) return;
+    this._badFormats.add(ext);
+    this.emit('formatfallback', { format: ext, next: this.deliveryFormats[0] || 'wav' });
+  }
+
+  /** fetch, using the bytes prefetch() already holds for this url */
+  async _fetchBytes(url) {
+    const pre = this._prefetched.get(url);
+    if (pre) {
+      this._prefetched.delete(url);
+      this._prefetchBytes -= pre.byteLength;
+      return { ok: true, status: 200, data: pre };
+    }
+    const res = await this._fetch(url);
+    if (!res.ok) return { ok: false, status: res.status, data: null };
+    return { ok: true, status: res.status, data: await res.arrayBuffer() };
+  }
+
+  /**
+   * The (WAV) urls a manifest scene needs: soundtrack layers, FX, stingers and its sampler's samples.
+   * @param {string} name  scene name in the manifest
+   * @returns {string[]}
+   */
+  sceneFiles(name) {
+    const def = this._def(name), urls = [];
+    let layers = def.layers ?? 1;
+    if (typeof layers === 'number') layers = Array.from({ length: layers }, (_, i) => i);
+    for (const i of layers) urls.push(this.resolveUrl(fileName.soundtrack(name, i), 'soundtrack'));
+    for (const n of def.fx || []) urls.push(this.resolveUrl(fileName.fx(name, n), 'fx'));
+    for (const n of def.stingers || []) urls.push(this.resolveUrl(fileName.stinger(name, n), 'stinger'));
+    const instrument = typeof def.sampler === 'string' ? def.sampler : def.sampler && def.sampler.instrument;
+    const entry = instrument && this.manifest?.samplers?.[instrument];
+    const zones = Array.isArray(entry) ? entry.map((n) => ({ file: fileName.sampler(instrument, n) })) : (entry && entry.zones) || [];
+    for (const z of zones) for (const f of z.files || [z.file]) if (f) urls.push(this.resolveUrl(f, 'sampler'));
+    return [...new Set(urls)];
+  }
+
+  /**
+   * Download scenes' files in the background without decoding them (decoded audio is large; the compressed bytes
+   * are small), so a later preload()/enter() only has to decode. One file at a time, so it never competes much with
+   * a scene that is loading. Bytes beyond options.prefetchBudget are left to the browser's HTTP cache.
+   * A new call (or cancelPrefetch()) stops the previous one.
+   * @param {string|string[]} names  manifest scene names, most likely first
+   * @returns {Promise<{files: number, bytes: number}>}
+   */
+  async prefetch(names) {
+    const gen = ++this._prefetchGen;
+    let files = 0, bytes = 0;
+    for (const name of [].concat(names || [])) {
+      if (!this.manifest?.scenes?.[name]) continue;
+      for (const url of this.sceneFiles(name)) {
+        if (gen !== this._prefetchGen) return { files, bytes };
+        if (this.cache.entries.has(url)) continue;            // decoded or decoding already
+        const c = this._candidates(url)[0];
+        if (this._prefetched.has(c.url)) continue;
+        try {
+          const res = await this._fetch(c.url);
+          if (!res.ok) continue;
+          const data = await res.arrayBuffer();
+          files++; bytes += data.byteLength;
+          if (gen !== this._prefetchGen || this.cache.entries.has(url)) continue;
+          if (this._prefetchBytes + data.byteLength <= this.options.prefetchBudget) {
+            this._prefetched.set(c.url, data);
+            this._prefetchBytes += data.byteLength;
+          }
+        } catch (e) { /* offline or blocked: the scene will try again when it loads */ }
+      }
+    }
+    return { files, bytes };
+  }
+
+  /** Stop a running prefetch() and (with drop) free the bytes it holds. */
+  cancelPrefetch({ drop = false } = {}) {
+    this._prefetchGen++;
+    if (drop) { this._prefetched.clear(); this._prefetchBytes = 0; }
+  }
+
+  /** Bytes and files prefetch() holds right now. */
+  get prefetched() { return { files: this._prefetched.size, bytes: this._prefetchBytes }; }
 
   _fetch(url) {
     const f = this.options.fetch || globalThis.fetch.bind(globalThis);
@@ -176,6 +316,8 @@ export class AudioEngine extends Emitter {
       throw new SceneDefinitionError('manifest needs a "scenes" object');
     }
     this.manifest = manifest;
+    this._delivery = manifest.delivery && typeof manifest.delivery.files === 'object' ? manifest.delivery : null;
+    this._formatList = null;
     return this;
   }
 

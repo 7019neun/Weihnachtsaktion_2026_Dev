@@ -76,7 +76,9 @@ export class Soundtrack extends SceneComponent {
     if (!issues.length) issues.push(...checkLayers(this.layers, maxLoopSeconds));
     if (issues.length) return this._reject(issues);
 
-    this.duration = this.layers[0].buffer.duration;
+    // compressed delivery: the loop is the source WAV's length, inside the decoded (padded) buffer
+    const i0 = this.layers[0].info;
+    this.duration = i0 && i0.compressed ? i0.duration : this.layers[0].buffer.duration;
     this.ready = true;
   }
 
@@ -149,8 +151,14 @@ export class Soundtrack extends SceneComponent {
       const src = ctx.createBufferSource();
       src.buffer = l.buffer;
       src.loop = true;
+      let offset = 0;
+      if (l.info && l.info.compressed) {           // exact loop points: the codec's priming/padding stays outside
+        offset = l.info.pad || 0;
+        src.loopStart = offset;
+        src.loopEnd = offset + this.duration;
+      }
       src.connect(gain);
-      src.start(t0);
+      src.start(t0, offset);
       return { src, gain };
     });
     this._session = { out, voices, t0 };

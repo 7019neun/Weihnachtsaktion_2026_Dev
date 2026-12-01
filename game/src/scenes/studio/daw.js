@@ -9,6 +9,7 @@ import { ovOpen } from '../../game/player.js';
 import { changeMap } from '../../game/world.js';
 import { beep, chirp, clack, thump, tick, trumpetNote } from '../../engine/audio/sounds.js';
 import { focusSoon, onOverlayEscape, setOv } from '../../game/ui/overlays.js';
+import { gameAudio } from '../../engine/audio/audio.js';
 
 /* the studio and its little DAW */
 const TRACKS = [
@@ -19,8 +20,23 @@ const BELL_N = [523.25, 659.25, 783.99, 1046.5, 783.99, 659.25, 783.99, 523.25];
 const TRUMP_N = [329.63, 329.63, 329.63, 329.63, 392, 261.63, 293.66, 329.63];
 const MACH = ['k', 'h', 's', 'h', 'k', 'h', 's', 'h'];
 const BIRD_N = [[3400, 4600], [4200, 3300], [3600, 4800], [4700, 3600], [3300, 4500], [4400, 3500], [3500, 4700], [4600, 3400]];
+/* the delivered samplers play the tracks (assets/audio/sampler: bell, trumpet, bird), with the synth's note values;
+   until they are loaded, or without the audio engine, the synth plays. Machines stay synth (no sampler yet). */
+const midi = f => Math.round(69 + 12 * Math.log2(f / 440));
+const BIRD_LOW = Math.min(...BIRD_N.map(b => b[0]));
+const SAMPLED = [
+  { inst: 'bell', notes: BELL_N.map(midi), vel: 100, opts: { range: 24 } },     // C5..C6 from the bell's C4 root
+  { inst: 'trumpet', notes: TRUMP_N.map(midi), vel: 105 },                    // E4 G4 C4 D4: the trumpet's C4 zone
+  null,
+  // the synth bird sweeps around 3.3-4.8 kHz; the bird sampler plays its recordings at C4 with the same contour
+  // (semitones above the lowest chirp), and its 4 recordings take turns
+  { inst: 'bird', notes: BIRD_N.map(b => 60 + Math.round(12 * Math.log2(b[0] / BIRD_LOW))), vel: 100 },
+];
+function loadSamplers() { for (const s of SAMPLED) if (s) gameAudio.loadInstrument(s.inst, { ...s.opts, warm: s.notes }); }
+function sampled(ti, si) { const s = SAMPLED[ti]; return !!s && !!gameAudio.playNote(s.inst, s.notes[si], s.vel); }
 const daw = { grid: [0, 1, 2, 3].map(() => new Array(8).fill(false)), playing: false, step: -1, timer: null, busy: false, built: false };
 function dawHit(ti, si) {
+  if (snd && sampled(ti, si)) return;
   if (ti === 0) bell(BELL_N[si], 0.09);
   else if (ti === 1) trumpetNote(TRUMP_N[si], 0.26, 0, 0.07);
   else if (ti === 2) { const m = MACH[si]; if (m === 'k') thump(0, 0.14); else if (m === 's') { clack(0, 0.12); beep(0, 0.025); } else tick(0, 0.08); }
@@ -56,9 +72,10 @@ function dawPlay() { if (daw.playing) { dawStop(); return; } daw.playing = true;
 function dawStop() { daw.playing = false; daw.step = -1; if (daw.timer) clearInterval(daw.timer); daw.timer = null; dawRefresh(); }
 let jingleT = [];
 function stopJingle() { jingleT.forEach(clearTimeout); jingleT = []; }
-function playJingle(grid) { if (!grid) return; stopJingle(); for (let si = 0; si < 8; si++) jingleT.push(setTimeout(() => grid.forEach((row, ti) => { if (row[si]) dawHit(ti, si); }), si * 300)); }
+function playJingle(grid) { if (!grid) return; stopJingle(); loadSamplers(); for (let si = 0; si < 8; si++) jingleT.push(setTimeout(() => grid.forEach((row, ti) => { if (row[si]) dawHit(ti, si); }), si * 300)); }
 function openDaw() {
   if (ovOpen) return; if (!daw.built) buildDaw();
+  loadSamplers();      // (once; they stay loaded for the jingle at the end)
   $('dup').hidden = true; daw.busy = false; $('dawov').hidden = false; setOv('daw'); dawRefresh(); focusSoon(document.querySelector('#dawgrid .stp'));
 }
 function closeDaw() { dawStop(); $('dawov').hidden = true; setOv(null); setPrev(performance.now()); }
@@ -79,4 +96,4 @@ function finishStudio() {
 
 onOverlayEscape('daw', () => { if (!daw.busy) closeDaw(); });
 
-export { closeDaw, daw, dawPlay, dawRefresh, finishStudio, openDaw, playJingle, startExport };
+export { SAMPLED, closeDaw, daw, dawPlay, dawRefresh, finishStudio, openDaw, playJingle, startExport };

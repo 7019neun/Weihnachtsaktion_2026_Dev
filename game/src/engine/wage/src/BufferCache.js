@@ -36,16 +36,36 @@ export class BufferCache {
 
   get size() { return this.entries.size; }
 
+  /** The compressed delivery variants first (when the manifest has them), then the WAV. */
   async _load(url) {
+    const cands = this.engine._candidates(url);
+    for (const c of cands) {
+      if (c.ext === 'wav') return this._loadWav(url);
+      try {
+        const r = await this.engine._fetchBytes(c.url);
+        if (!r.ok) continue;                                         // not deployed: try the next one
+        let buffer;
+        try { buffer = await decodeAudio(this.engine.ctx, r.data); } catch (e) { this.engine._formatFailed(c.ext); continue; }
+        const m = c.meta;
+        // the source WAV's numbers (checked at build time); the buffer itself may be longer (pad, codec padding)
+        const info = { compressed: true, format: c.ext, url: c.url, sampleRate: m.sampleRate, channels: m.channels,
+          bitsPerSample: 16, audioFormat: 1, frames: m.frames, duration: m.frames / m.sampleRate, pad: m.pad || 0 };
+        return { buffer, info };
+      } catch (e) { /* network error: next candidate */ }
+    }
+    return this._loadWav(url);
+  }
+
+  async _loadWav(url) {
     const { strictFormat } = this.engine.options;
     let res;
     try {
-      res = await this.engine._fetch(url);
+      res = await this.engine._fetchBytes(url);
     } catch (e) {
       throw new AudioLoadError(url, e.message || String(e));
     }
     if (!res.ok) throw new AudioLoadError(url, `HTTP ${res.status}`);
-    const data = await res.arrayBuffer();
+    const data = res.data;
 
     // Header must be read before decoding: decodeAudioData detaches the ArrayBuffer.
     let info = null;

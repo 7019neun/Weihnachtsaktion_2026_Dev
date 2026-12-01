@@ -29,7 +29,7 @@ const wageStatus = { state: 'off', note: '' };
 function createWageBackend(audio, { synthBus = null } = {}) {
   const mix = Object.fromEntries(BUSES.map(b => [b, 1]));
   let enabled = true, menuPaused = false, awayPaused = false, musicDuck = 1;
-  let requested = null, override = null, playing = null, loading = null;
+  let requested = null, override = null, playing = null, loading = null, prefetchWish = null, loadingSince = 0;
   const listeners = new Set();
   const notify = () => { for (const fn of listeners) { try { fn(); } catch (e) {} } };
 
@@ -52,16 +52,47 @@ function createWageBackend(audio, { synthBus = null } = {}) {
     playing = id;
     const fade = opts.crossfade != null ? opts.crossfade : 1;
     if (delivered(id)) {
-      loading = id;
+      loading = id; loadingSince = performance.now();
       audio.enter(id, { crossfade: fade, layers: id === requested ? opts.layers : undefined })
         .catch(e => { try { console.warn('[audio] scene', id, e); } catch (x) {} })
-        .then(() => { if (loading === id) loading = null; notify(); });
+        .then(() => { if (loading === id) loading = null; notify(); runPrefetch(); });
     } else {
       const s = audio.activeScene;            // no delivery for this id: let the current music fade out
       if (s) { s.stop({ fade }); audio.unload(s, { stop: false }); }
       loading = null;
     }
     notify();
+  }
+
+  /* instruments: a delivered sampler as its own engine scene without music ('instrument_<name>'), so it plays
+     whatever scene the game is in and survives scene changes (the active scene's own sampler does not) */
+  const instruments = new Map();
+  const instScene = name => 'instrument_' + name;
+  /* opts: sampler options over the description's (e.g. range); opts.warm: notes to resample right after loading
+     (otherwise each note is resampled on its first use; all notes of a wide range would cost a lot of memory) */
+  function loadInstrument(name, { warm, ...opts } = {}) {
+    if (!(audio.manifest && audio.manifest.samplers && audio.manifest.samplers[name])) return Promise.resolve(null);
+    let p = instruments.get(name);
+    if (!p) {
+      p = audio.preload({ name: instScene(name), layers: [], fx: [], stingers: [], sampler: { instrument: name, ...opts } })
+        .then(s => {
+          if (!s.sampler.ready) return null;
+          if (warm && warm.length) { try { s.sampler.sampler.prerender([...new Set(warm)]); } catch (e) {} }
+          return s;
+        })
+        .catch(e => { instruments.delete(name); try { console.warn('[audio] instrument', name, e && e.message); } catch (x) {} return null; });
+      instruments.set(name, p);
+    }
+    return p;
+  }
+
+  /* background downloads wait until the scene that is loading is done, so they never slow it down */
+  function runPrefetch() {
+    if (loading || !prefetchWish) return;
+    const all = Object.keys((audio.manifest && audio.manifest.scenes) || {});
+    const list = [...new Set(prefetchWish.flatMap(n => n === '*' ? all : [n]))].filter(delivered);
+    prefetchWish = null;
+    audio.prefetch(list).catch(() => {});
   }
 
   /** @type {import('./audio.js').AudioBackend & {dev: object}} */
@@ -79,6 +110,16 @@ function createWageBackend(audio, { synthBus = null } = {}) {
       return s.sampler.noteOn(note, velocity, when);
     },
     noteOff(note) { const s = scene(); if (s) s.sampler.noteOff(note); },
+    loadInstrument,
+    playNote(name, note, velocity, opts) {
+      const s = audio.scenes.get(instScene(name));
+      if (!s || !s.sampler.ready) return null;
+      const when = opts && opts.delay ? audio.ctx.currentTime + opts.delay : undefined;
+      return s.sampler.noteOn(note, velocity, when);
+    },
+    unloadInstrument(name) { if (!instruments.delete(name)) return; const s = audio.scenes.get(instScene(name)); if (s) { s.sampler.allNotesOff(); audio.unload(s); } },
+    /** download the files of these scenes (most likely next first; '*' = every delivered scene) without decoding */
+    prefetch(scenes) { prefetchWish = [].concat(scenes || []); runPrefetch(); },
     /* does the scene that plays have a loaded sampler? */
     hasSampler() { const s = scene(), sm = s && s.sampler && s.sampler.sampler; try { return !!(sm && sm.describe().length); } catch (e) { return false; } },
     /* the music bus times level (1 = no ducking), on top of the mixer and the menu pause */
@@ -102,6 +143,11 @@ function createWageBackend(audio, { synthBus = null } = {}) {
       get override() { return override; },
       get playing() { return playing; },
       get loading() { return loading; },
+      /** ms since the scene that is loading started loading (0 = nothing loading) */
+      get loadingFor() { return loading ? performance.now() - loadingSince : 0; },
+      get prefetched() { return audio.prefetched; },
+      get formats() { return audio.deliveryFormats; },
+      get instruments() { return [...instruments.keys()]; },
       get menuPaused() { return menuPaused; },
       get musicDuck() { return musicDuck; },
       get delivered() { return Object.keys((audio.manifest && audio.manifest.scenes) || {}).sort(); },

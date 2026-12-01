@@ -60,6 +60,21 @@ let devPanel = null;
    is ducked so the melody stands out; it comes back when the recording ends (or is cut off) */
 const SAMPLER_DUCK = 0.1, DUCK_IN = 0.4, DUCK_OUT = 1.5;   // music x0.1, fade down 0.4 s, back up 1.5 s
 let ducked = false;
+
+/* after a scene's audio is loaded, its likely next scenes are downloaded in the background (then all the others):
+   compressed they are small, and the switch then only has to decode. Not decoded ahead: that would cost memory. */
+const NEXT = {
+  title: ['garden'],
+  garden: ['forest', 'office', 'race'],
+  map: ['forest', 'office', 'race', 'garden'],
+};
+let lastScene, lastBackend;
+function prefetchNext(scene) {
+  const b = gameAudio.backend;                      // (again once the engine has started)
+  if (scene === lastScene && b === lastBackend) return;
+  lastScene = scene; lastBackend = b;
+  gameAudio.prefetch([...(NEXT[scene] || []), '*']);
+}
 function duckForSampler() {
   const want = !!(story.recording && story.recording.sampler);
   if (want === ducked) return;
@@ -72,6 +87,7 @@ function syncAudio(away) {
   const scene = audioScene();
   gameAudio.sync({ scene, layers: audioLayers(scene), paused: !!kind, pauseKind: kind, enabled: snd });
   duckForSampler();
+  prefetchNext(scene);
 }
 
-export { LAYERS, MAP_AUDIO, SAMPLER_DUCK, SHARED, audioLayers, audioScene, syncAudio, upTo };
+export { LAYERS, MAP_AUDIO, NEXT, SAMPLER_DUCK, SHARED, audioLayers, audioScene, syncAudio, upTo };

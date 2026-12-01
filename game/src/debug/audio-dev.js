@@ -101,7 +101,8 @@ function refresh() {
   const tempo = s && s.def && s.def.bpm ? ` · ${s.def.bpm} bpm` : '';
   const pos = st && st.playing ? ` · ${st.position.toFixed(1)} / ${st.duration.toFixed(1)} s` : '';
   const want = gameAudio.layers && !d.override ? ` · ${tr(L.layers).toLowerCase()} ${gameAudio.layers.join(' ')}` : '';
-  status.textContent = `${tr(L.game)}: ${reqText} · ${tr(L.plays)}: ${play}${want}${tempo}${pos} · ${d.audio.ctx.state}`;
+  const fm = (d.formats && d.formats.length ? d.formats.join('/') : 'wav'), pf = d.prefetched && d.prefetched.files ? ` · prefetched ${d.prefetched.files} (${(d.prefetched.bytes / 1048576).toFixed(1)} MB)` : '';
+  status.textContent = `${tr(L.game)}: ${reqText} · ${tr(L.plays)}: ${play}${want}${tempo}${pos} · ${d.audio.ctx.state} · ${fm}${pf}`;
   for (const b of layers.querySelectorAll('[data-layer]')) b.classList.toggle('on', !!(st && st.isLayerOn(Number(b.dataset.layer))));
 }
 

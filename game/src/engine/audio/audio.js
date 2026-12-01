@@ -23,6 +23,10 @@
  * @property {(enabled: boolean) => any} setEnabled                     the sound switch in the menu
  * @property {() => boolean} hasSampler                                  the current scene has a loaded sampler
  * @property {(level: number, fade?: number) => any} duckMusic          music bus x level (1 = back to normal)
+ * @property {(scenes: string[]) => any} prefetch                       download these scenes' files in the background ('*' = all)
+ * @property {(instrument: string, opts?: object) => Promise<any>} loadInstrument   a delivered sampler outside the scene (KE Studio)
+ * @property {(instrument: string, note: number|string, velocity?: number, opts?: {delay?: number}) => any} playNote   -> voice or null
+ * @property {(instrument: string) => any} unloadInstrument
  * @property {(bus: string, value: number) => any} setVolume             'master' | 'music' | 'fx' | 'stinger' | 'sampler'
  */
 
@@ -30,7 +34,7 @@
 const NULL_BACKEND = {
   name: 'none',
   enterScene() {}, fx() { return null; }, stinger() { return null; }, setLayers() {}, setLayer() {},
-  noteOn() { return null; }, noteOff() {}, allNotesOff() {}, hasSampler() { return false; }, duckMusic() {}, setPaused() {}, setEnabled() {}, setVolume() {},
+  noteOn() { return null; }, noteOff() {}, allNotesOff() {}, hasSampler() { return false; }, duckMusic() {}, prefetch() {}, loadInstrument() { return Promise.resolve(null); }, playNote() { return null; }, unloadInstrument() {}, setPaused() {}, setEnabled() {}, setVolume() {},
 };
 
 let backend = NULL_BACKEND;
@@ -87,6 +91,12 @@ const gameAudio = {
   allNotesOff() { return guard('allNotesOff', () => backend.allNotesOff()); },
   hasSampler() { return guard('hasSampler', () => !!(backend.hasSampler && backend.hasSampler()), false); },
   duckMusic(level, fade) { return guard('duckMusic', () => backend.duckMusic && backend.duckMusic(level, fade)); },
+  prefetch(scenes) { return guard('prefetch', () => backend.prefetch && backend.prefetch(scenes)); },
+  /* samplers that play whatever the scene is (the KE Studio's tracks): load first, then playNote (null = not loaded:
+     keep a synth fallback). They stay loaded until unloadInstrument. */
+  loadInstrument(name, opts) { return guard('loadInstrument', () => (backend.loadInstrument ? backend.loadInstrument(name, opts) : null), null) || Promise.resolve(null); },
+  playNote(name, note, velocity, opts) { return guard('playNote', () => (backend.playNote ? backend.playNote(name, note, velocity, opts) : null), null); },
+  unloadInstrument(name) { return guard('unloadInstrument', () => backend.unloadInstrument && backend.unloadInstrument(name)); },
   setVolume(bus, value) { return guard('setVolume', () => backend.setVolume(bus, value)); },
 };
 

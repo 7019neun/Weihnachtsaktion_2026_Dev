@@ -98,3 +98,15 @@ body.tc .title .mhint { display: block; }
 .rec .dot { width: 12px; height: 12px; border-radius: 0; background: #e8404a; animation: blink 1s steps(2) infinite; }
 .rec .mt { width: 120px; height: 10px; border: 0; border-radius: 0; box-shadow: var(--oll); margin: var(--px); overflow: hidden; background: #19151f; }
 .rec .mt i { display: block; height: 100%; width: 0; background: #e8707c; }
+
+/* the start screen (src/game/ui/boot.js) over the title screen, and the "loading music" badge */
+.boot { z-index: 12; cursor: default; }
+.boot.ready { cursor: pointer; }
+.boot .bload { display: grid; justify-items: center; gap: 8px; font-size: 21px; letter-spacing: .06em; color: #fff6e6; }
+.boot.ready .bload { display: none; }
+.boot .bbar { position: relative; display: block; width: 180px; height: 8px; background: rgba(255, 246, 230, .18); box-shadow: var(--ol); overflow: hidden; }
+.boot .bbar i { position: absolute; top: 0; bottom: 0; width: 40%; background: #ffd25a; animation: bootbar 1.1s ease-in-out infinite alternate; }
+@keyframes bootbar { from { left: 0; } to { left: 60%; } }
+@media (prefers-reduced-motion: reduce) { .boot .bbar i { animation: none; left: 30%; } }
+.aload { position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 9; cursor: default; pointer-events: none; font-size: 18px; }
+.aload[hidden] { display: none; }

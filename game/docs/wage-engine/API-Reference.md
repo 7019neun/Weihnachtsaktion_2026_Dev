@@ -27,6 +27,9 @@ new AudioEngine(options?)
 | `strictFormat` | `true` | reject anything that isn't 16-bit PCM WAV |
 | `strict` | `false` | `preload`/`enter` reject with `SceneLoadError` on any problem |
 | `loadConcurrency` | `4` | parallel fetch + decode jobs |
+| `deliveryFormats` | `'auto'` | compressed copies from `manifest.delivery`: `'auto'` = the formats this browser decodes (manifest order), an array of extensions (`['ogg', 'm4a']`), or `false` = WAV only. Always falls back to the next format and the WAV. |
+| `canPlayType` | `HTMLAudioElement.canPlayType` | `(mime) => '' \| 'maybe' \| 'probably'` (tests) |
+| `prefetchBudget` | `32 MB` | bytes `prefetch()` keeps in memory; more is left to the HTTP cache |
 | `limiter` | `true` | limiter on the master bus |
 | `autoUnlock` | `true` | resume audio on the first click/tap/key (and after iOS interruptions) |
 | `suspendWhenHidden` | `true` | suspend while the tab is hidden |
@@ -52,13 +55,16 @@ new AudioEngine(options?)
 | `unlock()` | `Promise` | resume audio manually; call inside a user-gesture handler |
 | `autoUnlock(target = document)` | | listen for gestures on another element |
 | `resolveUrl(fileName, kind)` | `string` | |
+| `sceneFiles(name)` | `string[]` | the (WAV) urls a manifest scene needs |
+| `prefetch(names)` | `Promise<{files, bytes}>` | download scenes' files without decoding, one at a time; a new call replaces the running one |
+| `cancelPrefetch({ drop = false })` | | stop it (and free the bytes it holds) |
 | `on(event, fn)` / `off(event, fn)` | unsubscribe fn | |
 | `dispose()` | | unload everything and close the context |
 
 ### Properties
 
 `ctx` (AudioContext) · `buses` (`{ master, music, fx, stinger, sampler }` GainNodes) · `cache` · `manifest` ·
-`scenes` (Map) · `activeScene` · `state` (context state) · `unlocked` · `paused`
+`scenes` (Map) · `activeScene` · `state` (context state) · `unlocked` · `paused` · `deliveryFormats` (the formats tried here, best first) · `prefetched` (`{ files, bytes }`)
 
 ### Events
 
@@ -67,6 +73,21 @@ new AudioEngine(options?)
 | `'error'` | `{ scene, error }`. If nobody listens, errors are logged with `console.warn`. |
 | `'scenechange'` | `{ from, to }` |
 | `'statechange'` | `'suspended' \| 'running' \| 'interrupted' \| 'closed'` |
+| `'formatfallback'` | `{ format, next }`: a delivery format did not decode in this browser |
+
+### Compressed delivery (`manifest.delivery`)
+
+Written by a build step (the game's `tools/audio-convert.mjs`); the WAV file names stay the ids:
+
+```json
+"delivery": { "formats": [{ "ext": "ogg", "mime": "audio/ogg; codecs=opus" }, { "ext": "m4a", "mime": "audio/mp4; codecs=\"mp4a.40.2\"" }],
+  "files": { "soundtrack/ke_st_forest_layer_0.wav": { "frames": 2304000, "sampleRate": 48000, "channels": 2, "pad": 0.25,
+    "ogg": "soundtrack/ke_st_forest_layer_0.c4371ede.ogg", "m4a": "soundtrack/ke_st_forest_layer_0.c4371ede.m4a" } } }
+```
+
+`frames`/`sampleRate`/`channels` are the source WAV's (it was validated at build time). `pad` (soundtracks): seconds of
+the loop's end before it and of its start after it in the encoded file; the soundtrack loops exactly from `pad` to
+`pad + frames / sampleRate`, so codec priming and padding stay outside the loop.
 
 ---
 

@@ -83,6 +83,80 @@ To give a walking scene a different id (for example a spring version of the gard
 A scene without delivered files is fine: the engine reports a missing scene as an `error` event and stays silent,
 and the game keeps running.
 
+## KE Studio: the samplers as instruments
+
+The studio's DAW (`src/scenes/studio/daw.js`) plays its tracks with the delivered samplers, whatever audio scene is
+on. Each sampler is loaded as its own engine scene without music (`instrument_<name>`), so it stays loaded through
+scene changes until `gameAudio.unloadInstrument(name)`.
+
+| Track | Sampler | Notes (the synth's) |
+|---|---|---|
+| Bells | `bell` (`range: 24`: C5..C6 from its C4 root) | C5 E5 G5 C6 G5 E5 G5 C5 |
+| Trumpet | `trumpet` | E4 E4 E4 E4 G4 C4 D4 E4 |
+| Machines | none yet: synth | |
+| Bird | `bird` (round robin) | the synth's chirp contour as semitones above C4: C#4 E4 D4 F#4 C4 F4 C#4 F#4 |
+
+They load when the DAW opens (only the notes above are resampled ahead). Until then, or without the engine, the synth
+plays: `gameAudio.playNote(instrument, note, velocity)` returns `null` when it can't play, the same pattern as
+`noteOn`. To change a track's notes, edit `SAMPLED` in `daw.js`.
+
+## Loading: formats, start screen, prefetch, caching
+
+The delivered WAVs are large (16-bit stereo, 48 kHz: about 190 KB per second; all scenes together about 130 MB).
+Four things keep the waiting short, also on a phone over Wi-Fi:
+
+**1. Compressed copies (`npm run build`, `tools/audio-convert.mjs`).** The build converts every WAV in `assets/audio`
+into Opus (`.ogg`, about 11 times smaller) and AAC (`.m4a`, about 8 times smaller) in `dist/audio`, and adds a
+`delivery` section to `dist/audio/manifest.json`. The engine plays the first format the browser can decode (Opus in
+Chrome, Firefox, Edge, Android and Safari 17+; AAC everywhere else). If a file does not decode, it uses the next format
+and finally the WAV, which stays in `dist/audio` as the last fallback.
+- Soundtrack loops stay sample-exact: each file is encoded with 0.25 s of the loop's own end before it and of its
+  start after it, and the engine loops exactly over the WAV's samples in between. The codec's own silence at the start
+  and end never reaches the loop point.
+- ffmpeg does the converting: `npm install` puts one in (`ffmpeg-static`). Instead you can use `FFMPEG_PATH=/path/to/ffmpeg`
+  or an `ffmpeg` on the PATH. Without ffmpeg, the build ships the WAVs only, as before.
+- Only new or changed WAVs are encoded (the cache is in `node_modules/.cache/audio-convert`), so the first build takes
+  a few seconds and the next ones don't.
+- `npm run build:wav` (or `AUDIO_CONVERT=0`) skips the conversion. To try a format, open the game with
+  `deliveryFormats` set in `startWage` (`src/engine/audio/wage-backend.js`), e.g. `['m4a']`.
+- The developer menu's status line shows which formats this browser uses (`dev.formats`).
+
+**2. Start screen (`src/game/ui/boot.js`).** Shown over the title screen until the title music has loaded, then
+"Start". The tap or key that closes it also unlocks audio, which browsers only allow after a user gesture, so the title
+music starts at once. After 8 s "Start" appears anyway, and the music joins when it is there. Automated tests skip the
+start screen (`navigator.webdriver`), and so does `#noboot` in the URL.
+
+**3. Prefetch (`NEXT` in `src/game/audio.js`).** Once a scene's audio is loaded, the files of the scenes the player
+probably goes to next download in the background, then those of all other scenes. They are only downloaded, not
+decoded: decoded audio takes about 4 times the WAV's size in memory, so decoding everything up front could crash
+mobile browsers.
+- Up to 32 MB of compressed files stay in memory (`prefetchBudget`); anything more is left to the browser's cache.
+- Switching scenes then only has to decode, which is quick.
+- If a scene still takes longer than 1.2 s, a small "Loading music …" badge shows until it plays.
+
+**4. Caching (`tools/cache-headers.mjs`).** One rule set for the dev server and for production:
+
+| Files | Cache-Control | Why |
+|---|---|---|
+| `audio/**/*.<hash>.ogg` / `.m4a` | `public, max-age=31536000, immutable` | the name changes when the content does: keep it forever |
+| `audio/**/*.wav` | `public, max-age=86400, must-revalidate` | the fallback |
+| everything else (`index.html`, `manifest.json`) | `no-cache` | always revalidated (cheap `304` when unchanged), so a new build shows up at once |
+
+- `npm run dev` / `npm run serve` send these headers, answer `304` to unchanged files, and gzip text (`index.html`
+  goes from about 1.2 MB to 0.4 MB).
+- The build writes the rules as `dist/_headers` (Netlify, Cloudflare Pages) and `dist/.htaccess` (Apache).
+- For nginx:
+
+  ```nginx
+  location ~* "\.[0-9a-f]{8}\.(ogg|m4a)$" { add_header Cache-Control "public, max-age=31536000, immutable"; }
+  location ~* "\.wav$"                     { add_header Cache-Control "public, max-age=86400, must-revalidate"; }
+  location /                               { add_header Cache-Control "no-cache"; }
+  types { audio/ogg ogg; audio/mp4 m4a; audio/wav wav; }
+  ```
+
+Testing from another device: `npm run dev` serves on all network interfaces, so a phone can open
+`http://<your computer's IP>:8080/`.
+
 ## Next steps
 
 1. **Deliveries.** Sound design puts 16-bit WAVs and their JSON descriptions into `assets/audio/…` (24-bit masters:
