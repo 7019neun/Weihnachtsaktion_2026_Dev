@@ -1,0 +1,202 @@
+{
+  "version": 2,
+  "generated": "2026-12-01T17:51:45.904Z",
+  "scenes": {
+    "forest": {
+      "layers": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "fx": [],
+      "stingers": [],
+      "loopSeconds": 48,
+      "bpm": 80,
+      "bars": 16,
+      "beatsPerBar": 4,
+      "sampler": "bird",
+      "layerInfo": [
+        {
+          "layer": 0,
+          "name": "base"
+        },
+        {
+          "layer": 1,
+          "name": "pads"
+        },
+        {
+          "layer": 2,
+          "name": "keys"
+        },
+        {
+          "layer": 3,
+          "name": "brass"
+        }
+      ]
+    },
+    "garden": {
+      "layers": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "fx": [],
+      "stingers": [],
+      "loopSeconds": 57.6,
+      "bpm": 100,
+      "bars": 32,
+      "beatsPerBar": 4,
+      "key": "Eb major",
+      "layerInfo": [
+        {
+          "layer": 0,
+          "name": "base"
+        },
+        {
+          "layer": 1,
+          "name": "pads"
+        },
+        {
+          "layer": 2,
+          "name": "keys"
+        },
+        {
+          "layer": 3,
+          "name": "brass"
+        }
+      ]
+    },
+    "office": {
+      "layers": [
+        0
+      ],
+      "fx": [],
+      "stingers": [],
+      "loopSeconds": 57.6,
+      "bpm": 80,
+      "bars": 16,
+      "beatsPerBar": 4,
+      "layerInfo": [
+        {
+          "layer": 0,
+          "name": "base"
+        }
+      ]
+    },
+    "race": {
+      "layers": [
+        0
+      ],
+      "fx": [],
+      "stingers": [
+        "loose",
+        "win"
+      ],
+      "loopSeconds": 58,
+      "bpm": 180,
+      "bars": 32,
+      "beatsPerBar": 7,
+      "key": "Eb major",
+      "layerInfo": [
+        {
+          "layer": 0,
+          "name": "base"
+        }
+      ]
+    },
+    "title": {
+      "layers": [
+        0
+      ],
+      "fx": [],
+      "stingers": [],
+      "loopSeconds": 57.6,
+      "bpm": 80,
+      "bars": 16,
+      "beatsPerBar": 4,
+      "layerInfo": [
+        {
+          "layer": 0,
+          "name": "base"
+        }
+      ]
+    },
+    "title_epic": {
+      "layers": [
+        0
+      ],
+      "fx": [],
+      "stingers": [],
+      "loopSeconds": 72,
+      "bpm": 80,
+      "bars": 16,
+      "beatsPerBar": 4,
+      "layerInfo": [
+        {
+          "layer": 0,
+          "name": "base"
+        }
+      ]
+    }
+  },
+  "samplers": {
+    "bell": {
+      "options": {
+        "release": 0.25
+      },
+      "zones": [
+        {
+          "file": "ke_bell_sampler_c2.wav",
+          "name": "bell_low",
+          "rootNote": 60
+        }
+      ]
+    },
+    "bird": {
+      "options": {
+        "release": 0.25,
+        "range": 12
+      },
+      "zones": [
+        {
+          "files": [
+            "ke_bird_sampler_c4_0.wav",
+            "ke_bird_sampler_c4_1.wav",
+            "ke_bird_sampler_c4_2.wav",
+            "ke_bird_sampler_c4_3.wav"
+          ],
+          "name": "bird",
+          "rootNote": 60
+        }
+      ]
+    },
+    "trumpet": {
+      "options": {
+        "release": 0.25
+      },
+      "zones": [
+        {
+          "file": "ke_trumpet_sampler_c2.wav",
+          "name": "trumpet_low",
+          "rootNote": 60,
+          "keyLow": 52,
+          "tune": -7
+        },
+        {
+          "file": "ke_trumpet_sampler_c3.wav",
+          "name": "trumpet_mid",
+          "rootNote": 72,
+          "tune": -7
+        },
+        {
+          "file": "ke_trumpet_sampler_c4.wav",
+          "name": "trumpet_high",
+          "rootNote": 84,
+          "tune": -7
+        }
+      ]
+    }
+  }
+}

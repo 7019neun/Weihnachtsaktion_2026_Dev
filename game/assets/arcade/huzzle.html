@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KE_Huzzle</title>
+<style>
+:root{
+  --wall:#2F4148; --foam:#36505A; --wall-ink:#EEF3F4; --wall-dim:#A9BCC2;
+  --desk:#8A5F3F; --desk-edge:#6A4630; --desk-ink:#FBF0E4;
+  --paper:#F5F3EE; --ink:#1E2547; --ink-soft:#8C90A6; --staff-ink:#1F7F6C;
+  --error:#C8372D; --amber:#F2B33D; --led:#12181B; --led-low:#FF6B5E;
+  --board:#E7DDC9; --board-ink:#2A2620; --board-dim:#6B6253;
+  --t-jingle:#C98A16; --t-ad:#3F72AE; --t-brand:#83479B;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --wall:#1B272C; --foam:#223239; --wall-ink:#E3EBED; --wall-dim:#8EA2A8;
+    --desk:#5A3D29; --desk-edge:#45301F; --desk-ink:#F3E6D8;
+    --paper:#E2DFD6; --ink:#1A2040; --ink-soft:#7F8399; --staff-ink:#1B6F5E;
+    --board:#CFC5B1; --board-ink:#25211B; --board-dim:#5E5647;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --wall:#1B272C; --foam:#223239; --wall-ink:#E3EBED; --wall-dim:#8EA2A8;
+  --desk:#5A3D29; --desk-edge:#45301F; --desk-ink:#F3E6D8;
+  --paper:#E2DFD6; --ink:#1A2040; --ink-soft:#7F8399; --staff-ink:#1B6F5E;
+  --board:#CFC5B1; --board-ink:#25211B; --board-dim:#5E5647;
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html,body{height:100%;margin:0}
+body{background:var(--desk);color:var(--desk-ink);font-family:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:15px;line-height:1.45}
+button{font:inherit;cursor:pointer}
+button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.room{min-height:100%;display:grid;grid-template-rows:auto 1fr}
+
+/* Wall: computer monitor flanked by studio speakers */
+.wall{background-color:var(--wall);background-image:repeating-linear-gradient(90deg,var(--foam) 0 18px,var(--wall) 18px 36px);display:flex;justify-content:center;align-items:flex-end;gap:clamp(16px,4vw,56px);padding:22px 24px 0;border-bottom:12px solid var(--desk-edge)}
+.spk{position:relative;flex:none;width:112px;height:178px;margin-bottom:12px;background:#2A2D30;border:2px solid #17191B;border-radius:24px}
+.spk .tw{position:absolute;left:50%;top:22px;width:36px;height:36px;margin-left:-18px;border-radius:50%;background:#131518;border:5px solid #3B3F44}
+.spk .wf{position:absolute;left:50%;bottom:26px;width:82px;height:82px;margin-left:-41px;border-radius:50%;background:#131518;border:7px solid #3B3F44;box-shadow:inset 0 0 0 15px #1D2023}
+.spk .led{position:absolute;left:50%;bottom:10px;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:#5BE37D}
+.mon{display:flex;flex-direction:column;align-items:center;width:min(620px,100%)}
+.screen{width:100%;background:var(--led);border:11px solid #22262A;border-radius:12px;color:#E9EFF1;padding:10px 18px 14px}
+.titlebar{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid #2C363A;padding-bottom:8px;margin-bottom:10px}
+.appname{font-family:"Gochi Hand","Comic Sans MS",cursive;font-size:26px;line-height:1;color:#E9EFF1}
+.tbtns{display:flex;gap:8px}
+.screen-main{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap}
+.bal{font-size:38px;font-weight:600;color:var(--amber);font-variant-numeric:tabular-nums;line-height:1.1}
+.bal.low{color:var(--led-low)}
+.drain{font-size:13px;color:#9FB0B5;font-variant-numeric:tabular-nums}
+.stats{display:flex;gap:20px}
+.stat b{display:block;font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;color:#8FA0A6}
+.wbtn{background:transparent;color:#E9EFF1;border:1.5px solid #4A575C;border-radius:6px;padding:4px 10px;font-size:13px}
+.neck{width:44px;height:22px;background:#22262A}
+.foot{width:160px;height:10px;background:#22262A;border-radius:6px 6px 0 0}
+
+/* Desk */
+.desk{display:grid;grid-template-columns:260px minmax(0,1fr) 250px;gap:24px;padding:24px;position:relative;min-height:0}
+h2{font-size:15px;font-weight:600;margin:0 0 8px}
+.board{background:var(--board);color:var(--board-ink);border-radius:8px;padding:16px;align-self:stretch;box-shadow:0 4px 0 var(--desk-edge)}
+.board ul{list-style:none;margin:0;padding:0}
+.emp{border-top:1px solid rgba(0,0,0,.13);padding:10px 6px;border-radius:6px;transition:background .15s}
+.emp-top{display:flex;align-items:center;gap:10px}
+.av{width:32px;height:32px;border-radius:50%;background:var(--staff-ink);color:#fff;display:grid;place-items:center;font-weight:600;font-size:14px;flex:none}
+.vacant .av{background:transparent;color:var(--board-dim);border:1.5px dashed var(--board-dim)}
+.emp-info{flex:1;min-width:0}
+.emp-name{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.emp-sub{font-size:12px;color:var(--board-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini{background:var(--board-ink);color:var(--board);border:0;border-radius:6px;padding:5px 9px;font-size:12px;font-weight:500;white-space:nowrap}
+.mini:disabled{opacity:.4;cursor:not-allowed}
+.mini.done{background:#2E9E5B;color:#fff}
+.emp.ready{background:rgba(46,158,91,.16)}
+.emp.ready .bar i{background:#2E9E5B}
+.bar{height:6px;background:rgba(0,0,0,.13);border-radius:3px;overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;background:var(--staff-ink);transition:width .3s}
+body.dragging .emp.idle{background:rgba(31,127,108,.12);outline:2px dashed var(--staff-ink);outline-offset:-2px}
+.emp.over{background:rgba(31,127,108,.3)!important}
+
+.center{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:16px;min-width:0;position:relative;padding-top:0}
+.sheet{background:var(--paper);color:var(--ink);width:100%;max-width:780px;border-radius:4px;padding:20px 24px 16px;box-shadow:0 6px 0 rgba(0,0,0,.2)}
+.sheet.shake{animation:shake .32s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.sheet-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.client{font-family:"Gochi Hand","Comic Sans MS",cursive;font-size:28px;line-height:1.1}
+.meta{font-size:13px;color:var(--ink-soft)}
+.grip{cursor:grab;border:1.5px dashed var(--ink-soft);border-radius:6px;padding:6px 10px;font-size:12px;color:var(--ink);touch-action:none;user-select:none;white-space:nowrap;background:transparent}
+.staffline{position:relative;height:150px;overflow:hidden;margin:6px 0;-webkit-mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent)}
+.line{position:absolute;left:0;right:0;top:74px;height:2px;background:var(--ink);opacity:.75;transition:background .1s}
+.sheet.err .line{background:var(--error);opacity:1}
+.cursor{position:absolute;left:50%;top:14px;bottom:14px;width:52px;transform:translateX(-50%);background:rgba(242,179,61,.22);border-radius:10px}
+.track{position:absolute;left:0;top:0;height:100%;transition:transform .14s ease-out}
+.note{position:absolute;top:23px;width:40px;height:64px;color:var(--ink);transform-origin:16px 52px;transition:color .1s}
+.note svg{display:block;overflow:visible}
+.note.you{color:var(--ink-soft)}
+.note.staff{color:var(--staff-ink)}
+.note .halo{fill:none}
+.note.cur .halo{fill:var(--amber);opacity:.45}
+.sheet-foot{display:flex;justify-content:space-between;gap:12px;font-size:13px;color:var(--ink-soft)}
+.flobadge{color:var(--error);font-weight:500}
+.empty{height:236px;display:grid;place-items:center;text-align:center;color:var(--ink-soft);padding:0 20px}
+.empty p{margin:0;max-width:34ch}
+.empty strong{display:block;font-family:"Gochi Hand","Comic Sans MS",cursive;font-size:26px;color:var(--ink);font-weight:400;margin-bottom:4px}
+
+.pad{display:none;grid-template-columns:repeat(3,60px);grid-template-rows:repeat(2,60px);gap:8px}
+.pad button{background:var(--paper);color:var(--ink);border:0;border-radius:10px;font-size:24px;box-shadow:0 3px 0 rgba(0,0,0,.25);touch-action:manipulation}
+.pad button:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.25)}
+@media (pointer:coarse){.pad{display:grid}}
+
+.pile{width:100%;max-width:780px}
+.pile-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.pile h2{color:var(--desk-ink);margin:0}
+.pile .hint{font-size:12px;color:var(--desk-ink);opacity:.75;margin:0}
+#stack{display:flex;gap:12px;flex-wrap:wrap}
+#stack .card{flex:1 1 180px}
+.card{background:var(--paper);color:var(--ink);border-radius:4px;padding:12px 14px;cursor:grab;touch-action:none;user-select:none;box-shadow:0 3px 0 rgba(0,0,0,.22);transition:transform .12s}
+.card:hover{transform:translateY(-3px)}
+.c-name{font-family:"Gochi Hand","Comic Sans MS",cursive;font-size:22px;line-height:1.1;margin-top:4px}
+.c-meta{font-size:13px;color:var(--ink-soft)}
+.tag{display:inline-block;font-size:11px;font-weight:600;color:#fff;border-radius:4px;padding:2px 7px}
+.t-jingle{background:var(--t-jingle)}.t-ad{background:var(--t-ad)}.t-brand{background:var(--t-brand)}
+.from-staff{font-size:12px;color:var(--staff-ink);font-weight:500}
+.tray-empty{font-size:13px;color:var(--desk-ink);opacity:.7;border:1.5px dashed rgba(251,240,228,.4);border-radius:6px;padding:12px;text-align:center}
+
+.toasts{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;z-index:6;pointer-events:none;width:max-content;max-width:90%}
+.toast{background:var(--led);color:#F1F4F5;font-size:14px;padding:7px 14px;border-radius:999px;transition:opacity .4s}
+.toast.money{color:var(--amber)}
+.toast.bad{color:var(--led-low)}
+
+.flo{align-self:start;display:flex;flex-direction:column;align-items:center;gap:6px}
+.flo svg{display:block;animation:nod 1.8s ease-in-out infinite}
+@keyframes nod{0%,100%{transform:translateY(0)}50%{transform:translateY(3px)}}
+.flo.talk svg{animation:none}
+#floArm{opacity:0;transform:translateY(26px);transform-box:fill-box;transition:opacity .2s,transform .25s}
+.flo.talk #floArm{opacity:1;transform:translateY(0);animation:pump .45s ease-in-out .3s 3}
+@keyframes pump{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.h-up,.h-down{display:none}
+.flo.up .h-up,.flo.down .h-down{display:inline}
+.bubble{visibility:hidden;opacity:0;transform:translateY(8px);transition:opacity .2s,transform .2s;position:relative;background:#fff;color:#1E2547;border-radius:16px;padding:10px 14px;width:100%;max-width:230px;min-height:88px;font-family:"Gochi Hand","Comic Sans MS",cursive;font-size:21px;line-height:1.15;border:3px solid #1E2547}
+.bubble::after{content:"";position:absolute;left:50%;bottom:-12px;margin-left:-10px;border:10px solid transparent;border-top-color:#1E2547;border-bottom:0}
+.flo.talk .bubble{visibility:visible;opacity:1;transform:none}
+.flo.down .bubble{border-color:var(--error)}
+.flo.down .bubble::after{border-top-color:var(--error)}
+.flo.chat .bubble{visibility:visible;opacity:1;transform:none}
+body.dragging-card .sheet{outline:3px dashed var(--amber);outline-offset:4px}
+.sheet.over{outline-style:solid!important;background:#FFF8E6}
+.wage{font-weight:400;font-size:11px;color:var(--board-dim);margin-left:6px}
+.tipopt{display:flex;gap:8px;align-items:center;margin:0 0 20px;font-size:14px;color:var(--ink-soft);cursor:pointer}
+.bubble small{display:block;font-family:"Instrument Sans",system-ui,sans-serif;font-size:12px;color:#6B6F85;margin-bottom:2px}
+.plaque{background:var(--board);color:var(--board-ink);border-radius:6px;padding:8px 16px;text-align:center;box-shadow:0 3px 0 var(--desk-edge);margin-top:-4px;min-width:180px}
+.plaque b{display:block;font-family:"Gochi Hand","Comic Sans MS",cursive;font-size:24px;font-weight:400;line-height:1}
+.plaque span{font-size:12px;color:var(--board-dim)}
+.flo.watching .plaque span{color:var(--error);font-weight:500}
+
+.ghost{position:fixed;z-index:30;pointer-events:none;background:var(--paper);color:var(--ink);padding:8px 12px;border-radius:4px;font-family:"Gochi Hand","Comic Sans MS",cursive;font-size:18px;box-shadow:0 8px 16px rgba(0,0,0,.3);transform:translate(-50%,-50%)}
+
+.overlay{position:fixed;inset:0;background:rgba(15,20,23,.74);display:grid;place-items:center;z-index:20;padding:20px}
+.overlay[hidden]{display:none}
+.panel{background:var(--paper);color:var(--ink);border-radius:10px;padding:30px 32px;max-width:540px;width:100%;box-shadow:0 10px 0 rgba(0,0,0,.25)}
+.panel h1{font-family:"Gochi Hand","Comic Sans MS",cursive;font-weight:400;font-size:48px;line-height:1;margin:0 0 6px}
+.panel .lead{margin:0 0 16px;color:var(--ink-soft)}
+.panel ul{margin:0 0 22px;padding-left:20px}
+.panel li{margin-bottom:6px}
+.panel .big{display:flex;gap:28px;margin:6px 0 22px}
+.panel .big b{display:block;font-size:26px;font-variant-numeric:tabular-nums}
+.panel .big span{font-size:13px;color:var(--ink-soft)}
+.primary{background:var(--ink);color:var(--paper);border:0;border-radius:8px;padding:12px 22px;font-size:16px;font-weight:600}
+
+@media (max-width:960px){
+  .spk{display:none}
+  .screen-main{justify-content:center;text-align:center}
+  .desk{grid-template-columns:1fr}
+  .board{order:3}
+  .flo{order:2}
+  .center{order:1}
+  .flo svg{width:130px;height:auto}
+}
+@media (prefers-reduced-motion: reduce){
+  *{transition:none!important;animation:none!important}
+}
+.arc-intro{margin:0 0 20px;font-size:16px;line-height:1.55}.arc-p10{margin:0 0 10px}p.arc-p0{margin:0}.panel.arc-narrow{max-width:360px;text-align:center}
+</style>
+</head>
+<body>
+<div class="room">
+  <header class="wall">
+    <div class="spk" aria-hidden="true"><i class="tw"></i><i class="wf"></i><i class="led"></i></div>
+    <div class="mon">
+      <div class="screen">
+        <div class="titlebar">
+          <span class="appname">KE_Huzzle</span>
+          <div class="tbtns">
+            <button class="wbtn" id="pauseBtn">Pause</button>
+            <button class="wbtn" id="muteBtn" aria-pressed="false">Sound on</button>
+          </div>
+        </div>
+        <div class="screen-main">
+          <div>
+            <div class="bal" id="bal">$500</div>
+            <div class="drain" id="drain">−$4.00 per second</div>
+          </div>
+          <div class="stats">
+            <div class="stat"><b id="sTime">0:00</b><span>Open for</span></div>
+            <div class="stat"><b id="sDone">0</b><span>Contracts</span></div>
+            <div class="stat"><b id="sRun">2:05</b><span>Runway</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="neck"></div><div class="foot"></div>
+    </div>
+    <div class="spk" aria-hidden="true"><i class="tw"></i><i class="wf"></i><i class="led"></i></div>
+  </header>
+
+  <main class="desk">
+    <aside class="board" aria-label="Staff">
+      <h2>Staff</h2>
+      <ul id="staff"></ul>
+    </aside>
+
+    <section class="center">
+      <div class="toasts" id="toasts" aria-live="polite"></div>
+      <div class="pile">
+        <div class="pile-head"><h2>New contracts</h2><p class="hint">Drag onto your desk to open, or onto a staff member to assign.</p></div>
+        <div id="stack"></div>
+      </div>
+      <div class="sheet" id="sheet"></div>
+      <div class="pad" id="pad" aria-label="Arrow keys">
+        <span></span><button data-dir="0" aria-label="Up">↑</button><span></span>
+        <button data-dir="3" aria-label="Left">←</button><button data-dir="2" aria-label="Down">↓</button><button data-dir="1" aria-label="Right">→</button>
+      </div>
+    </section>
+
+    <aside class="flo" id="flo" aria-label="Flo">
+      <div class="bubble" id="bubble" aria-live="assertive"><small>Flo</small><span id="floLine"></span></div>
+      <svg width="170" height="234" viewBox="-12 -8 164 226" aria-hidden="true">
+          <path d="M14 170 C16 128 34 112 60 112 C86 112 104 128 106 170 Z" fill="#3A4B7A"/>
+          <path d="M48 112 L60 132 L72 112 Z" fill="#F5F3EE"/>
+          <path d="M22 66 C20 30 38 16 60 16 C82 16 100 30 98 66 L100 102 C92 108 82 106 78 100 L42 100 C38 106 28 108 20 102 Z" fill="#7A4B2A"/>
+          <rect x="52" y="92" width="16" height="22" rx="5" fill="#E2A97E"/>
+          <ellipse cx="60" cy="64" rx="30" ry="34" fill="#E8B48A"/>
+          <path d="M30 58 C30 34 44 24 60 24 C76 24 90 34 90 58 C82 50 72 46 60 47 C48 46 38 50 30 58 Z" fill="#6B3F22"/>
+          <circle cx="48" cy="66" r="9" fill="none" stroke="#1E2547" stroke-width="3"/>
+          <circle cx="73" cy="66" r="9" fill="none" stroke="#1E2547" stroke-width="3"/>
+          <line x1="57" y1="66" x2="64" y2="66" stroke="#1E2547" stroke-width="3"/>
+          <circle cx="48" cy="67" r="2.5" fill="#1E2547"/><circle cx="73" cy="67" r="2.5" fill="#1E2547"/>
+          <path id="floMouth" d="M50 84 Q60 92 70 84" fill="none" stroke="#7A3B2C" stroke-width="3" stroke-linecap="round"/>
+          <path d="M24 62 C20 30 38 12 60 12 C82 12 100 30 96 62" fill="none" stroke="#1E2547" stroke-width="5"/>
+          <rect x="14" y="54" width="14" height="24" rx="5" fill="#1E2547"/><rect x="92" y="54" width="14" height="24" rx="5" fill="#1E2547"/>
+          <g class="piano">
+            <rect x="2" y="170" width="7" height="42" fill="#202226"/><rect x="129" y="170" width="7" height="42" fill="#202226"/>
+            <rect x="-8" y="128" width="156" height="12" rx="3" fill="#202226"/>
+            <rect x="-6" y="138" width="152" height="16" fill="#F7F5F0" stroke="#202226" stroke-width="2"/>
+            <path d="M3.5 138V154M13 138V154M22.5 138V154M32 138V154M41.5 138V154M51 138V154M60.5 138V154M70 138V154M79.5 138V154M89 138V154M98.5 138V154M108 138V154M117.5 138V154M127 138V154M136.5 138V154" stroke="#202226" stroke-width="1"/>
+            <g fill="#202226"><rect x="0.5" y="138" width="6" height="10"/><rect x="10" y="138" width="6" height="10"/><rect x="29" y="138" width="6" height="10"/><rect x="38.5" y="138" width="6" height="10"/><rect x="48" y="138" width="6" height="10"/><rect x="67" y="138" width="6" height="10"/><rect x="76.5" y="138" width="6" height="10"/><rect x="95.5" y="138" width="6" height="10"/><rect x="105" y="138" width="6" height="10"/><rect x="114.5" y="138" width="6" height="10"/><rect x="133.5" y="138" width="6" height="10"/></g>
+            <rect x="-8" y="154" width="156" height="18" rx="3" fill="#202226"/>
+          </g>
+          <g id="floArm">
+            <path d="M96 130 Q122 128 133 106" fill="none" stroke="#3A4B7A" stroke-width="14" stroke-linecap="round"/>
+            <g class="h-up"><rect x="129" y="76" width="8" height="20" rx="4" fill="#E8B48A"/><rect x="123" y="91" width="22" height="19" rx="6" fill="#E8B48A"/><path d="M126 97 H142 M126 102 H142" stroke="#C98D63" stroke-width="1.5"/></g>
+            <g class="h-down"><rect x="129" y="106" width="8" height="20" rx="4" fill="#E8B48A"/><rect x="123" y="91" width="22" height="19" rx="6" fill="#E8B48A"/><path d="M126 97 H142 M126 102 H142" stroke="#C98D63" stroke-width="1.5"/></g>
+          </g>
+      </svg>
+      <div class="plaque"><b>Flo</b><span id="floNext">Checks in 3</span></div>
+    </aside>
+  </main>
+</div>
+
+<div class="overlay" id="startOv">
+  <div class="panel">
+    <h1>KE_Huzzle</h1>
+    <div class="arc-intro">
+      <p class="arc-p10">You are the manager of Klangerfinder, a small sound branding agency. To make money, you need to finish contracts fast enough to cover your expenses, like office rent and employee wages. Every now and then your boss Flo checks in on your work and gives his advice.</p>
+      <p class="arc-p10">This job takes compositional effort as well as managing contracts and employees.</p>
+      <p class="arc-p0">Management is done with the mouse, composition with the arrow keys.</p>
+    </div>
+    <label class="tipopt"><input type="checkbox" id="tipsChk" checked> Let Flo explain the basics as you play</label>
+    <button class="primary" id="startBtn">Open the studio</button>
+  </div>
+</div>
+
+<div class="overlay" id="overOv" hidden>
+  <div class="panel">
+    <h1>The studio closed</h1>
+    <p class="lead" id="overLead">The money ran out.</p>
+    <div class="big">
+      <div><b id="oTime">0:00</b><span>Open for</span></div>
+      <div><b id="oDone">0</b><span>Contracts</span></div>
+      <div><b id="oEarned">$0</b><span>Earned</span></div>
+    </div>
+    <button class="primary" id="againBtn">Start a new run</button>
+  </div>
+</div>
+
+<div class="overlay" id="pauseOv" hidden>
+  <div class="panel arc-narrow">
+    <h1>Paused</h1>
+    <p class="lead">Press P or Esc to get back to work.</p>
+    <button class="primary" id="resumeBtn">Resume</button>
+  </div>
+</div>
+
+<script>
+const CFG = {
+  startMoney: 500, baseCost: 4, salary: 2.5, raiseBase: 0.5, raiseStep: 0, hireCost: 300,
+  staffInterval: 2, returnAt: 4, floEvery: 3, floAppear: 0.5, floLike: 0.5, staffSize: 5
+};
+const TIERS = {
+  jingle: { label: 'Jingle', min: 8, max: 11, rate: 10, w: 45 },
+  ad:     { label: 'Ad spot', min: 12, max: 15, rate: 15, w: 35 },
+  brand:  { label: 'Brand score', min: 16, max: 20, rate: 22, w: 20 }
+};
+const CLIENTS = ['Brightside Dairy','Kestrel Air','Moss & Pine','Volt Cola','Harbor Bank','Pebble Phones','Lumen Cinemas','Fieldhouse Sports','Tidewater Tea','Northlight Games','Copperpot Kitchens','Atlas Insurance','Saffron Bistro','Quillfeather Books','Orbit Telecom','Juniper Spa','Rook Motors','Marigold Pet Food'];
+const STAFF_NAMES = ['Vale', 'Jonathan', 'Fabio', 'Nico', 'random employee nr5'];
+const PRAISE = ['Love the low end on this one.','Now that’s a hook. Ship it.','The client’s going to cry. Good tears.','Huh. That actually slaps.','Clean. Very clean. Carry on.'];
+const DISLIKE = ['Nope. Elevator music. Again.','Where’s the emotion? Start over.','Who mixed this, a toaster? Redo it.','I don’t feel anything. From the top.','Too safe. Scrap it and start fresh.'];
+const KEYS = { ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3, w: 0, d: 1, s: 2, a: 3, W: 0, D: 1, S: 2, A: 3 };
+const ROT = [0, 90, 180, 270];
+const SP = 58;
+const $ = s => document.querySelector(s);
+const rand = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+const money = n => '$' + Math.round(n).toLocaleString('en-US');
+const fmtTime = s => { s = Math.max(0, Math.floor(s)); const m = Math.floor(s / 60); return m + ':' + String(s % 60).padStart(2, '0'); };
+
+let S = null, nextId = 1;
+
+function newState() {
+  return {
+    money: CFG.startMoney, time: 0, earned: 0, completed: 0,
+    running: false, paused: false, lock: false,
+    active: null, stack: [], tray: [],
+    staff: Array.from({ length: CFG.staffSize }, (_, i) => ({ name: STAFF_NAMES[i], hired: false, contract: null, acc: 0, wage: CFG.salary, jobs: 0 }))
+  };
+}
+
+function makeContract() {
+  const total = Object.values(TIERS).reduce((a, t) => a + t.w, 0);
+  let r = Math.random() * total, tier = 'jingle';
+  for (const [k, t] of Object.entries(TIERS)) { if (r < t.w) { tier = k; break; } r -= t.w; }
+  const T = TIERS[tier];
+  const len = rand(T.min, T.max);
+  const code = Array.from({ length: len }, () => rand(0, 3));
+  return { id: nextId++, client: pick(CLIENTS), tier, code, who: Array(len).fill(null), done: 0, sessionStart: 0, floRolled: false };
+}
+const pay = c => c.code.length * TIERS[c.tier].rate;
+const remaining = c => c.code.length - c.done;
+const hiredCount = () => S.staff.filter(e => e.hired).length;
+const drainRate = () => CFG.baseCost + S.staff.reduce((a, e) => a + (e.hired ? e.wage : 0), 0);
+const floEligible = c => !c.floRolled && (S.completed + 1) % CFG.floEvery === 0;
+
+/* ---------- Audio ---------- */
+let ac = null, muted = false;
+const SCALE = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25, 783.99, 880.0];
+function initAudio() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (e) { ac = null; } }
+function tone(f, dur = 0.14, type = 'triangle', vol = 0.12, when = 0) {
+  if (!ac || muted) return;
+  const t = ac.currentTime + when, o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.value = f;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur + 0.03);
+}
+const DIR_PITCH = [523.25, 392.0, 261.63, 329.63]; // up C5, right G4, down C4, left E4
+const sNote = dir => tone(DIR_PITCH[dir]);
+const sError = () => { tone(150, 0.25, 'sawtooth', 0.07); tone(110, 0.3, 'sawtooth', 0.06, 0.05); };
+const sDone = () => { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0.22, 'triangle', 0.12, i * 0.07)); };
+const sFlo = like => like ? (tone(660, .15, 'sine', .12), tone(880, .25, 'sine', .12, .12)) : (tone(330, .2, 'square', .06), tone(220, .35, 'square', .06, .15));
+
+/* ---------- Toasts ---------- */
+function toast(msg, kind = '') {
+  const el = document.createElement('div');
+  el.className = 'toast ' + kind; el.textContent = msg;
+  const box = $('#toasts'); box.appendChild(el);
+  while (box.children.length > 3) box.firstChild.remove();
+  setTimeout(() => { el.style.opacity = '0'; }, 2400);
+  setTimeout(() => el.remove(), 2900);
+}
+
+/* ---------- Rendering ---------- */
+const noteSVG = '<svg viewBox="0 0 40 64" width="40" height="64"><ellipse class="halo" cx="16" cy="52" rx="16" ry="13"/><ellipse cx="16" cy="52" rx="9.5" ry="6.8" transform="rotate(-20 16 52)" fill="currentColor"/><line x1="24.6" y1="50" x2="24.6" y2="7" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M24.6 7 C26 17 36 19 33 31" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg>';
+
+function renderSheet() {
+  const sh = $('#sheet'), c = S.active;
+  if (!c) {
+    sh.dataset.cid = '';
+    sh.innerHTML = '<div class="empty"><p><strong>Desk is clear</strong>Drag a contract here to open it, or onto a staff member to get them working.</p></div>';
+    return;
+  }
+  if (sh.dataset.cid !== String(c.id)) {
+    sh.dataset.cid = c.id;
+    const T = TIERS[c.tier];
+    sh.innerHTML = `
+      <div class="sheet-head">
+        <div><span class="tag t-${c.tier}">${T.label}</span><div class="client">${c.client}</div><div class="meta" id="meta"></div></div>
+        <button class="grip" data-drag data-src="active" data-id="${c.id}" title="Drag onto a staff member to hand off">Drag to hand off</button>
+      </div>
+      <div class="staffline" id="staffline"><div class="cursor"></div><div class="line"></div><div class="track" id="track">
+        ${c.code.map((d, i) => `<div class="note" data-l="${i * SP - 16}" data-r="${ROT[d]}">${noteSVG}</div>`).join('')}
+      </div></div>
+      <div class="sheet-foot"><span id="prog"></span></div>`;
+    sh.querySelectorAll('.note[data-l]').forEach(n => { n.style.left = n.dataset.l + 'px'; n.style.transform = 'rotate(' + n.dataset.r + 'deg)'; });
+  }
+  updateTrack();
+}
+
+function updateTrack() {
+  const c = S.active; if (!c) return;
+  const notes = $('#track').children;
+  for (let i = 0; i < notes.length; i++) {
+    notes[i].className = 'note' + (i < c.done ? (c.who[i] === 'staff' ? ' staff' : ' you') : i === c.done ? ' cur' : '');
+  }
+  const w = $('#staffline').clientWidth;
+  $('#track').style.transform = `translateX(${w / 2 - c.done * SP + 4}px)`;
+  const staffTyped = c.who.filter(x => x === 'staff').length;
+  $('#meta').textContent = `${c.code.length} notes, pays ${money(pay(c))}` + (staffTyped ? `, ${staffTyped} typed by staff` : '');
+  $('#prog').textContent = `${c.done} of ${c.code.length} notes`;
+}
+
+function cardHTML(c, src) {
+  const T = TIERS[c.tier];
+  const meta = src === 'tray' ? `${remaining(c)} notes left, pays ${money(pay(c))}` : `${c.code.length} notes, pays ${money(pay(c))}`;
+  return `<div class="card" data-drag data-src="${src}" data-id="${c.id}" tabindex="0" role="button" aria-label="Open ${c.client}, ${T.label}">
+    <span class="tag t-${c.tier}">${T.label}</span>${src === 'tray' ? ' <span class="from-staff">from staff</span>' : ''}
+    <div class="c-name">${c.client}</div><div class="c-meta">${meta}</div></div>`;
+}
+function renderStack() { $('#stack').innerHTML = S.stack.map(c => cardHTML(c, 'stack')).join(''); }
+function renderTray() {}
+
+function renderStaff() {
+  $('#staff').innerHTML = S.staff.map((e, i) => {
+    if (!e.hired) return `<li class="emp vacant"><div class="emp-top"><span class="av">+</span><div class="emp-info"><div class="emp-name">${e.name}</div><div class="emp-sub">Not hired yet, $${CFG.salary.toFixed(2)} per second</div></div><button class="mini" data-hire="${i}" ${S.money < CFG.hireCost ? 'disabled' : ''}>Hire ${money(CFG.hireCost)}</button></div></li>`;
+    const c = e.contract;
+    if (!c) return `<li class="emp idle" data-emp="${i}"><div class="emp-top"><span class="av">${e.name[0].toUpperCase()}</span><div class="emp-info"><div class="emp-name">${e.name}<span class="wage">$${e.wage.toFixed(2)}/s, ${e.jobs} done</span></div><div class="emp-sub">Idle. Drag a contract here.</div></div></div></li>`;
+    const pct = Math.round(c.done / (c.code.length - CFG.returnAt) * 100);
+    const ready = remaining(c) <= CFG.returnAt;
+    return `<li class="emp busy${ready ? ' ready' : ''}" data-emp="${i}"><div class="emp-top"><span class="av">${e.name[0].toUpperCase()}</span><div class="emp-info"><div class="emp-name">${e.name}<span class="wage">$${e.wage.toFixed(2)}/s, ${e.jobs} done</span></div><div class="emp-sub">${ready ? `${c.client} is ready for you` : `${c.client}, ${remaining(c)} notes left`}</div></div>${ready ? `<button class="mini done" data-recall="${i}">Finished</button>` : `<button class="mini" data-recall="${i}">Recall</button>`}</div><div class="bar"><i data-w="${Math.min(100, pct)}"></i></div></li>`;
+  }).join('');
+  $('#staff').querySelectorAll('[data-w]').forEach(n => { n.style.width = n.dataset.w + '%'; });
+}
+
+function renderHUD() {
+  const d = drainRate();
+  const b = $('#bal'); b.textContent = money(Math.max(0, S.money));
+  const runway = S.money / d;
+  b.classList.toggle('low', runway < 30);
+  $('#drain').textContent = `−$${d.toFixed(2)} per second`;
+  $('#sTime').textContent = fmtTime(S.time);
+  $('#sDone').textContent = S.completed;
+  $('#sRun').textContent = fmtTime(runway);
+  const nextFlo = Math.floor(S.completed / CFG.floEvery) * CFG.floEvery + CFG.floEvery;
+  const isFloContract = !!S.active && (S.completed + 1) % CFG.floEvery === 0;
+  const watching = isFloContract && !S.active.floRolled;
+  $('#floNext').textContent = isFloContract ? (watching ? 'Listening in on this one…' : 'Done listening to this one') : `Checks in ${nextFlo - S.completed}`;
+  $('#flo').classList.toggle('watching', watching);
+  if (S.running) {
+    if (S.active) tip('open', 'Type the notes with the arrow keys. The stem points the way. One wrong note and your part starts over.');
+    if (S.money >= CFG.hireCost && hiredCount() === 0 && S.completed > 0) tip('canhire', 'You can afford some help now. Hire someone on the left.');
+    if (watching) tip('watch', 'I’m listening to this one. No pressure.');
+    if (runway < 30) tip('tight', 'Money’s getting tight. Pick up the pace!');
+  }
+  document.querySelectorAll('[data-hire]').forEach(btn => { btn.disabled = S.money < CFG.hireCost; });
+}
+
+function renderAll() { renderSheet(); renderStack(); renderTray(); renderStaff(); renderHUD(); }
+
+/* ---------- Actions ---------- */
+function findContract(src, id) {
+  if (src === 'stack') return S.stack.find(c => c.id === id);
+  if (src === 'tray') return S.tray.find(c => c.id === id);
+  if (src === 'active') return S.active && S.active.id === id ? S.active : null;
+  return null;
+}
+function takeFrom(c) {
+  const si = S.stack.indexOf(c);
+  if (si >= 0) S.stack.splice(si, 1, makeContract());
+  const ti = S.tray.indexOf(c);
+  if (ti >= 0) S.tray.splice(ti, 1);
+  if (S.active === c) S.active = null;
+}
+
+function openContract(c) {
+  if (S.active) {
+    toast('Finish or hand off the open contract first.', 'bad');
+    const sh = $('#sheet'); sh.classList.remove('shake'); void sh.offsetWidth; sh.classList.add('shake');
+    return;
+  }
+  takeFrom(c);
+  S.active = c; c.sessionStart = c.done;
+  renderAll();
+}
+
+function delegate(c, i) {
+  const e = S.staff[i];
+  if (!e || !e.hired) return;
+  if (e.contract) { toast(`${e.name} is busy.`, 'bad'); return; }
+  if (remaining(c) <= CFG.returnAt) { toast(`Only ${remaining(c)} notes left. Finish this one yourself.`, 'bad'); return; }
+  takeFrom(c);
+  e.contract = c; e.acc = 0;
+  toast(`${e.name} is on ${c.client}.`);
+  renderAll();
+}
+
+function recall(i) {
+  const e = S.staff[i], c = e && e.contract;
+  if (!c) return;
+  if (S.active) {
+    toast('Finish or hand off the open contract first.', 'bad');
+    const sh = $('#sheet'); sh.classList.remove('shake'); void sh.offsetWidth; sh.classList.add('shake');
+    return;
+  }
+  const ready = remaining(c) <= CFG.returnAt;
+  e.contract = null;
+  S.active = c; c.sessionStart = c.done;
+  toast(ready ? `Collected ${c.client} from ${e.name}. ${remaining(c)} notes left.` : `Recalled ${c.client}. ${remaining(c)} notes left.`);
+  renderAll();
+}
+
+function hire(i) {
+  const e = S.staff[i];
+  if (!e || e.hired || S.money < CFG.hireCost) return;
+  S.money -= CFG.hireCost; e.hired = true;
+  toast(`Hired ${e.name}. Running costs are now $${drainRate().toFixed(2)} per second.`);
+  tip('hired', 'Now drag a contract onto them. They’re slow, but they work while you do.');
+  renderAll();
+}
+
+function press(dir) {
+  if (!S || !S.running || S.paused || S.lock || !S.active) return;
+  const c = S.active;
+  if (c.code[c.done] === dir) {
+    c.who[c.done] = 'you';
+    sNote(dir, c.done);
+    c.done++;
+    if (c.done >= c.code.length) return complete(c);
+    if (remaining(c) === 2) floCheck(c);
+    updateTrack();
+  } else {
+    sError();
+    const lost = c.done - c.sessionStart;
+    for (let i = c.sessionStart; i < c.done; i++) c.who[i] = null;
+    c.done = c.sessionStart;
+    const sh = $('#sheet');
+    sh.classList.remove('shake', 'err'); void sh.offsetWidth; sh.classList.add('shake', 'err');
+    setTimeout(() => sh.classList.remove('err'), 300);
+    if (lost > 0) toast(`Wrong note. Lost ${lost} note${lost === 1 ? '' : 's'} of your work.`, 'bad');
+    updateTrack();
+  }
+}
+
+function complete(c) {
+  const p = pay(c);
+  S.money += p; S.earned += p; S.completed++;
+  S.active = null;
+  sDone();
+  toast(`+${money(p)} from ${c.client}`, 'money');
+  tip('done1', 'Money in! But the rent never stops. Keep the contracts flowing.');
+  renderAll();
+}
+
+const IDLE_LINES = [
+  'Longer contracts pay more per note.',
+  'Hand the long ones to staff, keep the short ones for yourself.',
+  'Staff never finish a contract. The last notes are always yours.',
+  'Every hire raises the bills. Choose wisely.',
+  'I check in on every third contract. Just so you know.',
+  'Every contract a staff member finishes earns them a 50 cent raise.',
+  'A wrong note only costs your own progress, not your staff’s.',
+  'Rent is due every second. Literally.'
+];
+let floQ = [], floCur = null, floTimer = null, tipsOn = true, tipsSeen = new Set(), idleIn = 45;
+const FLO_SHOW_MS = 10000;
+function floSay(text) { floQ.push(text); pumpFlo(); }
+function showChat() {
+  $('#floLine').textContent = floCur;
+  $('#flo').classList.add('chat');
+  clearTimeout(floTimer);
+  floTimer = setTimeout(closeChat, FLO_SHOW_MS);
+}
+function pumpFlo() {
+  if (floCur || !S || !S.running || S.lock || !floQ.length) return;
+  floCur = floQ.shift();
+  showChat();
+}
+function closeChat() {
+  if (!floCur || S.lock) return;
+  floCur = null;
+  $('#flo').classList.remove('chat');
+  setTimeout(pumpFlo, 250);
+}
+function stopChat() { clearTimeout(floTimer); $('#flo').classList.remove('chat'); }
+function tip(key, text) { if (!tipsOn || tipsSeen.has(key)) return; tipsSeen.add(key); floSay(text); }
+
+function floCheck(c) {
+  if (!floEligible(c)) return;
+  c.floRolled = true;
+  if (Math.random() >= CFG.floAppear) return;
+  const likes = Math.random() < CFG.floLike;
+  S.lock = true;
+  stopChat();
+  $('#floLine').textContent = likes ? pick(PRAISE) : pick(DISLIKE);
+  $('#flo').classList.add('talk', likes ? 'up' : 'down');
+  sFlo(likes);
+  updateTrack();
+  setTimeout(() => {
+    $('#flo').classList.remove('talk', 'up', 'down');
+    if (!likes && S.active === c) {
+      c.done = 0; c.sessionStart = 0; c.who.fill(null);
+      for (let i = c.code.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [c.code[i], c.code[j]] = [c.code[j], c.code[i]];
+      }
+      $('#sheet').dataset.cid = '';
+      renderSheet();
+      toast('Flo scrapped it and reshuffled the notes. Start over.', 'bad');
+    }
+    S.lock = false;
+    if (S.active === c) updateTrack();
+    if (floCur) showChat();
+    if (!likes) tip('reject', 'Don’t take it personally. Okay, maybe a little personally.');
+    pumpFlo();
+  }, 2000);
+}
+
+function gameOver() {
+  S.running = false; S.money = 0;
+  renderHUD();
+  let best = 0;
+  try { best = Number(localStorage.getItem('studio-notes-best-time')) || 0; } catch (e) {}
+  const isBest = S.time > best;
+  if (isBest) { try { localStorage.setItem('studio-notes-best-time', String(Math.floor(S.time))); } catch (e) {} }
+  $('#oTime').textContent = fmtTime(S.time);
+  $('#oDone').textContent = S.completed;
+  $('#oEarned').textContent = money(S.earned);
+  $('#overLead').textContent = isBest ? 'The money ran out, but that’s your longest run yet.' : `The money ran out. Your longest run is ${fmtTime(best)}.`;
+  $('#overOv').hidden = false;
+  $('#againBtn').focus();
+}
+
+function start() {
+  S = newState();
+  for (let i = 0; i < 3; i++) S.stack.push(makeContract());
+  S.running = true;
+  $('#startOv').hidden = true; $('#overOv').hidden = true; $('#pauseOv').hidden = true;
+  $('#flo').classList.remove('talk', 'up', 'down');
+  tipsOn = $('#tipsChk').checked;
+  try { localStorage.setItem('kehuzzle-tips', tipsOn ? '1' : '0'); } catch (e) {}
+  floQ = []; floCur = null; stopChat(); idleIn = 45;
+  $('#sheet').dataset.cid = '';
+  initAudio();
+  renderAll();
+  tip('start', 'Welcome to Klangerfinder! Drag a contract from the top onto your desk to open it.');
+}
+
+function setPaused(p) {
+  if (!S || !S.running) return;
+  S.paused = p;
+  $('#pauseOv').hidden = !p;
+  $('#pauseBtn').textContent = p ? 'Resume' : 'Pause';
+  if (p) $('#resumeBtn').focus();
+}
+
+/* ---------- Loop ---------- */
+let last = performance.now();
+function loop(t) {
+  const dt = Math.min(0.1, (t - last) / 1000); last = t;
+  if (S && S.running && !S.paused) {
+    S.time += dt;
+    S.money -= drainRate() * dt;
+    let staffChanged = false, trayChanged = false;
+    S.staff.forEach(e => {
+      if (!e.hired || !e.contract || remaining(e.contract) <= CFG.returnAt) return;
+      e.acc += dt;
+      while (e.acc >= CFG.staffInterval) {
+        e.acc -= CFG.staffInterval;
+        const c = e.contract;
+        c.who[c.done] = 'staff'; c.done++; staffChanged = true;
+        if (remaining(c) <= CFG.returnAt) {
+          e.jobs++;
+          toast(`${e.name} finished their part of ${c.client}. Collect it from them.`);
+          // each finished contract adds a flat 50 cent raise (raiseStep > 0 would make raises grow)
+          e.wage = CFG.salary + CFG.raiseBase * e.jobs + CFG.raiseStep * e.jobs * (e.jobs - 1) / 2;
+          tip('ready', 'Green button means they’re done. Collect it and play the last notes yourself.');
+          break;
+        }
+      }
+    });
+    if (staffChanged) renderStaff();
+    idleIn -= dt;
+    if (idleIn <= 0) {
+      idleIn = 40 + Math.random() * 25;
+      if (!floCur && !floQ.length && !S.lock) floSay(pick(IDLE_LINES));
+    }
+    renderHUD();
+    if (S.money <= 0) gameOver();
+  }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+/* ---------- Input ---------- */
+document.addEventListener('keydown', e => {
+  if ((e.key === 'p' || e.key === 'P' || e.key === 'Escape') && S && S.running) { e.preventDefault(); setPaused(!S.paused); return; }
+  if (e.key === 'Enter' && e.target.closest && e.target.closest('.card')) {
+    const el = e.target.closest('.card'); const c = findContract(el.dataset.src, +el.dataset.id);
+    if (c && S.running && !S.paused) openContract(c);
+    return;
+  }
+  if (e.key in KEYS) {
+    if (e.key.startsWith('Arrow')) e.preventDefault();
+    if (e.repeat) return;
+    press(KEYS[e.key]);
+  }
+});
+
+document.addEventListener('click', e => {
+  const h = e.target.closest('[data-hire]'); if (h) { hire(+h.dataset.hire); return; }
+  const r = e.target.closest('[data-recall]'); if (r) { recall(+r.dataset.recall); return; }
+});
+$('#pad').addEventListener('pointerdown', e => {
+  const b = e.target.closest('[data-dir]'); if (!b) return;
+  e.preventDefault(); initAudio(); press(+b.dataset.dir);
+});
+
+let drag = null;
+document.addEventListener('pointerdown', e => {
+  const el = e.target.closest('[data-drag]');
+  if (!el || !S || !S.running || S.paused || S.lock) return;
+  drag = { src: el.dataset.src, id: +el.dataset.id, x: e.clientX, y: e.clientY, moved: false, ghost: null };
+});
+document.addEventListener('pointermove', e => {
+  if (!drag) return;
+  if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 6) {
+    const c = findContract(drag.src, drag.id);
+    if (!c) { drag = null; return; }
+    drag.moved = true;
+    drag.ghost = document.createElement('div');
+    drag.ghost.className = 'ghost'; drag.ghost.textContent = c.client;
+    document.body.appendChild(drag.ghost);
+    document.body.classList.add('dragging');
+    if (drag.src !== 'active') document.body.classList.add('dragging-card');
+  }
+  if (drag.moved) {
+    e.preventDefault();
+    drag.ghost.style.left = e.clientX + 'px'; drag.ghost.style.top = e.clientY + 'px';
+    const over = document.elementFromPoint(e.clientX, e.clientY);
+    const row = over && over.closest('[data-emp]');
+    document.querySelectorAll('.emp.over').forEach(x => x !== row && x.classList.remove('over'));
+    if (row) row.classList.add('over');
+    $('#sheet').classList.toggle('over', drag.src !== 'active' && !!(over && over.closest('#sheet')));
+  }
+});
+function endDrag(e, cancel) {
+  if (!drag) return;
+  const d = drag; drag = null;
+  document.body.classList.remove('dragging', 'dragging-card');
+  $('#sheet').classList.remove('over');
+  document.querySelectorAll('.emp.over').forEach(x => x.classList.remove('over'));
+  if (d.ghost) d.ghost.remove();
+  if (cancel) return;
+  const c = findContract(d.src, d.id);
+  if (!c) return;
+  if (!d.moved) {
+    if (d.src === 'stack') toast('Drag it onto your desk to open it, or onto a staff member to assign it.');
+    return;
+  }
+  const over = document.elementFromPoint(e.clientX, e.clientY);
+  const row = over && over.closest('[data-emp]');
+  if (row) delegate(c, +row.dataset.emp);
+  else if (d.src !== 'active' && over && over.closest('#sheet')) openContract(c);
+}
+document.addEventListener('pointerup', e => endDrag(e, false));
+document.addEventListener('pointercancel', e => endDrag(e, true));
+
+$('#startBtn').addEventListener('click', start);
+$('#againBtn').addEventListener('click', start);
+$('#resumeBtn').addEventListener('click', () => setPaused(false));
+$('#pauseBtn').addEventListener('click', e => { setPaused(!S.paused); e.currentTarget.blur(); });
+$('#muteBtn').addEventListener('click', e => {
+  muted = !muted;
+  e.currentTarget.textContent = muted ? 'Sound off' : 'Sound on';
+  e.currentTarget.setAttribute('aria-pressed', String(muted));
+  e.currentTarget.blur();
+});
+window.addEventListener('resize', () => { if (S && S.active) updateTrack(); });
+
+S = newState();
+try { if (localStorage.getItem('kehuzzle-tips') === '0') $('#tipsChk').checked = false; } catch (e) {}
+renderAll();
+$('#startBtn').focus();
+</script>
+<script>parent.postMessage({arc:'ready'},'*');['gesturestart','gesturechange','gestureend'].forEach(function(t){document.addEventListener(t,function(e){e.preventDefault()},{passive:false})});document.addEventListener('touchmove',function(e){if(e.touches.length>1)e.preventDefault()},{passive:false});document.documentElement.style.touchAction='pan-x pan-y';</script>
+</body>
+</html>

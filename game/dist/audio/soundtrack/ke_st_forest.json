@@ -1,0 +1,15 @@
+{
+  "$schema": "../../../docs/schema/ke-soundtrack.schema.json",
+  "type": "ke-soundtrack",
+  "scene": "forest",
+  "bpm": 80,
+  "bars": 16,
+  "beatsPerBar": 4,
+  "sampler": "bird",
+  "layers": [
+    { "layer": 0, "name": "base" },
+    { "layer": 1, "name": "pads" },
+    { "layer": 2, "name": "keys" },
+    { "layer": 3, "name": "brass" }
+]
+}

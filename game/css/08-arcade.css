@@ -1,0 +1,48 @@
+/* the Garagekey in the HUD and the arcade screen (part_j.js) */
+.inv { display: flex; align-items: center; gap: 6px; cursor: default; }
+.inv[hidden] { display: none; }
+.inv canvas { width: 24px; height: 14px; image-rendering: pixelated; }
+.arcc { width: min(560px, 100%); background: #2b2a4a; color: #fff6e6; border-color: #1b1a2a; }
+.arcc h2 { color: #f0d98a; }
+.arcscr { width: min(100%, calc((100vh - 580px) * 4 / 3)); min-width: 200px; margin: 0 auto; position: relative; background: #0d0c18; border: 6px solid #1b1a2a; border-radius: 14px; box-shadow: inset 0 0 0 2px #4b4a7a; overflow: hidden; }
+.arcscr canvas { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; image-rendering: pixelated; }
+.arcscr::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(0,0,0,.22) 0 1px, transparent 1px 3px); border-radius: 8px; box-shadow: inset 0 0 24px rgba(126,200,255,.18); }
+.arclist { display: grid; gap: 6px; max-height: 30vh; overflow-y: auto; overscroll-behavior: contain; padding: 2px 4px 2px 2px; } /* the game list scrolls inside the card, so Leave always stays visible */
+.arcpad { display: none; grid-template-columns: repeat(3, 1fr); gap: 6px; touch-action: none; }
+body.tc #arcov.cg .arcpad { display: grid; }
+.arcpad .mb { margin: 0; min-height: 52px; font-size: 24px; touch-action: none; }
+.arclist[hidden] { display: none; }
+.arcsoon { text-align: center; font-size: 22px; opacity: .85; margin: 2px 0; }
+.arcc .rr { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.arcc .rr .mb[hidden] { display: none; }
+.arcc .rr:has(#arcback[hidden]) { grid-template-columns: 1fr; }
+@media (min-width: 760px) { .arcpad { grid-area: l; align-self: start; } .arclist { max-height: calc(100vh - 190px); }
+ /* wide screens: the game list beside the screen, so the menu fits in height */
+  .arcc { width: min(940px, 100%); grid-template-columns: minmax(0, 1fr) 300px; grid-template-areas: "h h" "s l" "s b"; column-gap: 12px; }
+  .arcc .cardh { grid-area: h; } .arcscr { grid-area: s; width: min(100%, calc((100vh - 120px) * 4 / 3)); align-self: start; } .arclist { grid-area: l; align-self: start; } .arcc .rr { grid-area: b; grid-template-columns: 1fr; align-self: end; }
+}
+@media (pointer: coarse) and (max-height: 520px) { .arcpad { grid-area: l; align-self: start; } .arcpad .mb { min-height: 46px; } .arclist { max-height: calc(100vh - 150px); }
+ .arcgame span { display: none; } .arcgame b { font-size: 21px; } .arclist { gap: 5px; } .arcc { width: min(640px, 100%); grid-template-columns: minmax(0, 1fr) 190px; grid-template-areas: "h h" "s l" "s b"; } .arcc .cardh { grid-area: h; } .arcscr { grid-area: s; width: min(100%, calc((100vh - 90px) * 4 / 3)); } .arclist { grid-area: l; align-self: start; } .arcc .rr { grid-area: b; grid-template-columns: 1fr; align-self: end; } }
+.arcgame { display: grid; gap: 2px; text-align: left; }
+.arcgame b { font-size: 24px; } .arcgame span { font-size: 18px; opacity: .8; line-height: 1.2; }
+.arcplay { position: fixed; inset: 0; z-index: 30; background: #0d0c18; display: flex; flex-direction: column; }
+.arcplay[hidden] { display: none; }
+.arcbar { flex: 0 0 auto; display: flex; align-items: center; gap: 12px; padding: max(6px, env(safe-area-inset-top, 0px)) max(10px, env(safe-area-inset-right, 0px)) 6px max(10px, env(safe-area-inset-left, 0px)); background: #2b2a4a; color: #fff6e6; border-bottom: 2px solid #1b1a2a; }
+.arcbar .chip { font-size: 19px; padding: 2px 10px 3px; }
+.arcpn { font-size: 20px; letter-spacing: .06em; opacity: .85; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.arcfbox { position: relative; flex: 1 1 auto; }
+.arcframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #fff; }
+/* CRT look (Nov 10): scanlines, darker edges, a soft glow, a faint flicker; on the arcade screen and over every game played in the arcade.
+   The layer lets taps and clicks through (pointer-events: none). */
+.crt, .arcscr::after { pointer-events: none; }
+.crt { position: absolute; inset: 0; z-index: 2;
+  background: repeating-linear-gradient(0deg, rgba(0,0,0,.20) 0 1px, transparent 1px 3px), radial-gradient(ellipse at center, transparent 58%, rgba(0,0,0,.45) 100%);
+  box-shadow: inset 0 0 60px rgba(126,200,255,.10), inset 0 0 6px rgba(0,0,0,.6); animation: crtflick 4s infinite steps(1); }
+.arcscr::after { background: repeating-linear-gradient(0deg, rgba(0,0,0,.24) 0 1px, transparent 1px 3px), radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.5) 100%) !important; animation: crtflick 4s infinite steps(1); }
+@keyframes crtflick { 0%, 100% { opacity: 1; } 47% { opacity: .92; } 48% { opacity: 1; } 81% { opacity: .95; } 82% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .crt, .arcscr::after { animation: none; } }
+.arcfail { position: absolute; inset: 0; z-index: 1; display: flex; align-items: center; justify-content: center; text-align: center; padding: 24px; font-size: 24px; color: #fff6e6; background: #0d0c18; }
+.arcfail[hidden] { display: none; }
+body.inarc .rotate { display: none !important; }
+.endc .rr.erow { display: flex; justify-content: center; }
+.endc .etime { font-size: clamp(19px, 4.4vw, 24px); letter-spacing: .06em; text-transform: uppercase; color: #3a7a55; margin-top: -2px; }
