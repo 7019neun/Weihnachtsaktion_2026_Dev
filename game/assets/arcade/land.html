@@ -1,0 +1,579 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Klangerfinder Land</title>
+<style>
+:root{
+  --ink:#000;--paper:#fff;--grey:#7a7a7a;--line:#d6d6d6;--red:#D2001E;
+  --sans:Univers,"Helvetica Neue",Helvetica,Arial,sans-serif;
+  --ocr:"OCR A Std","OCR A Extended","OCR A",OCRA,"IBM Plex Mono",Menlo,Consolas,"Courier New",monospace;
+  --s:1;--pad:28px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--paper);color:var(--ink);font-family:var(--sans);display:grid;grid-template-rows:auto 1fr auto;min-height:100dvh;-webkit-font-smoothing:antialiased}
+
+.top{display:flex;gap:40px;padding:22px 32px 0;font-size:12px;letter-spacing:.06em}
+.top span{display:flex;align-items:center;gap:10px}
+.top span::before{content:"";width:1px;height:14px;background:var(--ink)}
+.top b{font-weight:700}
+.top i{font-style:normal;color:var(--grey)}
+
+main{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:48px;align-items:center;padding:16px 32px;max-width:1440px;width:100%;margin:0 auto}
+h1{font-weight:400;font-size:clamp(52px,8vw,124px);line-height:.98;letter-spacing:-.025em}
+.lead{max-width:30em;margin-top:28px;font-size:18px;line-height:1.42;color:#333}
+.keys{margin-top:36px;max-width:430px;border-top:1px solid var(--ink);font-family:var(--ocr);font-size:13px}
+.keys div{display:flex;justify-content:space-between;gap:20px;padding:8px 0;border-bottom:1px solid var(--line)}
+.keys dd{color:var(--grey)}
+
+.gb{background:var(--ink);padding:var(--pad) var(--pad) 26px;border-radius:0 0 64px 0;width:calc(160px*var(--s) + 2*var(--pad));touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{display:block;width:calc(160px*var(--s));height:calc(144px*var(--s));image-rendering:pixelated;background:var(--paper)}
+.plate{display:flex;justify-content:space-between;align-items:center;color:var(--paper);font-family:var(--ocr);font-size:11px;letter-spacing:.08em;padding:12px 0 18px}
+.led{display:flex;align-items:center;gap:8px}
+.led::before{content:"";width:7px;height:7px;background:var(--red)}
+.pad{display:grid;grid-template-columns:1fr auto;align-items:center}
+.dpad{display:grid;grid-template-columns:repeat(3,42px);grid-template-rows:repeat(3,42px);width:126px}
+button{appearance:none;background:none;color:var(--paper);border:1px solid var(--paper);font-family:var(--ocr);font-size:13px;cursor:pointer;touch-action:none}
+button.on,button:active{background:var(--paper);color:var(--ink)}
+.dpad .l{grid-area:2/1}.dpad .u{grid-area:1/2}.dpad .r{grid-area:2/3}.dpad .d{grid-area:3/2}
+.dpad i{grid-area:2/2;border-top:1px solid var(--paper);border-bottom:1px solid var(--paper)}
+.ab{display:flex;gap:14px;transform:rotate(-20deg)}
+.ab button{width:62px;height:62px;border-radius:50%}
+.ab button:first-child{transform:translateY(14px)}
+.sys{display:flex;justify-content:center;gap:12px;margin-top:22px}
+.sys button{font-size:10px;letter-spacing:.08em;padding:6px 12px}
+
+footer{display:flex;justify-content:space-between;align-items:flex-end;padding:0 32px 20px}
+footer svg{width:46px;height:auto;display:block}
+footer small{font-family:var(--ocr);font-size:11px;color:var(--grey)}
+
+@media (max-width:920px){
+  main{grid-template-columns:1fr;justify-items:center;gap:32px;padding:16px}
+  .device{order:-1}
+  .copy{width:100%}
+  .top{padding:16px 16px 0;gap:20px}
+  footer{padding:0 16px 16px}
+  :root{--pad:16px}
+  .keys{max-width:none}
+}
+</style>
+</head>
+<body>
+<header class="top"><span><b>KLANGERFINDER</b></span><span><i>SKIZZE / GAME BOY PLATTFORMER</i></span></header>
+
+<main>
+  <section class="copy">
+    <h1>Finde<br>den Klang.</h1>
+    <p class="lead">Jeder Pfeil ist ein Ton. Je mehr du sammelst, desto mehr Spuren kommen dazu, bis aus der Stille ein Track wird. Das Rauschen steht dir im Weg.</p>
+    <dl class="keys">
+      <div><dt>← →</dt><dd>LAUFEN</dd></div>
+      <div><dt>LEERTASTE / A</dt><dd>SPRINGEN</dd></div>
+      <div><dt>SHIFT / B</dt><dd>RENNEN</dd></div>
+      <div><dt>ENTER</dt><dd>START</dd></div>
+      <div><dt>M</dt><dd>TON AN / AUS</dd></div>
+    </dl>
+  </section>
+
+  <section class="device">
+    <div class="gb">
+      <canvas id="c" width="160" height="144" aria-label="Spielfeld Klangerfinder Land"></canvas>
+      <div class="plate"><span class="led">SOUND</span><span>KLANGERFINDER LAND</span></div>
+      <div class="pad">
+        <div class="dpad">
+          <button class="u" data-k="jump" aria-label="Springen">↑</button>
+          <button class="l" data-k="left" aria-label="Links">←</button><i></i>
+          <button class="r" data-k="right" aria-label="Rechts">→</button>
+          <button class="d" aria-label="Unten">↓</button>
+        </div>
+        <div class="ab">
+          <button data-k="run" aria-label="Rennen">B</button>
+          <button data-k="jump" aria-label="Springen">A</button>
+        </div>
+      </div>
+      <div class="sys">
+        <button data-a="mute">SELECT</button>
+        <button data-a="start">START</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <svg viewBox="0 0 70 42" fill="none" stroke="#000" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-label="Klangerfinder Zeichen, nachgezeichnet">
+    <path d="M4 4 26 26M26 9V26H9M4 38H26"/><path d="M42 4V38M64 4 42 22 64 38"/>
+  </svg>
+  <small>LOGO NACHGEZEICHNET / SKIZZE</small>
+</footer>
+
+<script>
+/* ---------- Grundlagen ---------- */
+const cv=document.getElementById('c'),x=cv.getContext('2d');
+const W=160,H=144,T=8,LW=212,LH=18;
+const INK='#000',PAPER='#fff',RED='#D2001E';
+const px=(c,a,b,w=1,h=1)=>{x.fillStyle=c;x.fillRect(a|0,b|0,w,h)};
+
+/* 5x7-Bitmapfont, spaltenweise, Bit 0 = oben */
+const F={A:'7E11 11 11 7E',B:'7F 49 49 49 36',C:'3E 41 41 41 22',D:'7F 41 41 22 1C',E:'7F 49 49 49 41',F:'7F 09 09 09 01',G:'3E 41 49 49 7A',H:'7F 08 08 08 7F',I:'00 41 7F 41 00',J:'20 40 41 3F 01',K:'7F 08 14 22 41',L:'7F 40 40 40 40',M:'7F 02 0C 02 7F',N:'7F 04 08 10 7F',O:'3E 41 41 41 3E',P:'7F 09 09 09 06',Q:'3E 41 51 21 5E',R:'7F 09 19 29 46',S:'46 49 49 49 31',T:'01 01 7F 01 01',U:'3F 40 40 40 3F',V:'1F 20 40 20 1F',W:'3F 40 38 40 3F',X:'63 14 08 14 63',Y:'07 08 70 08 07',Z:'61 51 49 45 43','0':'3E 51 49 45 3E','1':'00 42 7F 40 00','2':'42 61 51 49 46','3':'21 41 45 4B 31','4':'18 14 12 7F 10','5':'27 45 45 45 39','6':'3C 4A 49 49 30','7':'01 71 09 05 03','8':'36 49 49 49 36','9':'06 49 49 29 1E','-':'08 08 08 08 08','.':'00 60 60 00 00','!':'00 00 5F 00 00',':':'00 36 36 00 00','/':'20 10 08 04 02','+':'08 08 3E 08 08','Ö':'3D 42 42 42 3D','Ü':'3D 40 40 40 3D','Ä':'7D 12 11 12 7D'};
+for(const c in F)F[c]=F[c].replace('7E11','7E 11').split(' ').map(h=>parseInt(h,16));
+function text(s,a,b,sc=1,c=INK,ctx=x){
+  ctx.fillStyle=c;
+  for(const ch of s){
+    const g=F[ch];
+    if(g)g.forEach((col,i)=>{for(let r=0;r<7;r++)if(col>>r&1)ctx.fillRect(a+i*sc,b+r*sc,sc,sc)});
+    a+=6*sc;
+  }
+}
+
+/* Sprites: # schwarz, w weiß, r rot, b schwarz (Auge) */
+const ARROW=['#......','.#....#','..#...#','...#..#','....#.#','.....##','..#####'];
+const base=['..####..','.######.','.##wwbw.','.##wwww.','..####..','.######.','#.####.#','..####..'];
+const legs={stand:['.##..##.','.##..##.'],a:['.##.##..','##...##.'],b:['..###...','..##....'],air:['##...##.','#.....#.']};
+const armsUp=base.slice();armsUp[5]='#.####.#';armsUp[6]='.######.';
+const mk=(top,l)=>top.concat(legs[l]);
+const phonesOn=r=>{r=r.slice();r[0]='..rrrr..';r[1]='.r####r.';r[2]='.rrwwbw.';r[3]='.rrwwww.';return r};
+const HERO={stand:mk(base,'stand'),a:mk(base,'a'),b:mk(base,'b'),air:mk(armsUp,'air')};
+const HEROP={};for(const k in HERO)HEROP[k]=phonesOn(HERO[k]);
+const PHONES=['..rrrr..','.r....r.','r......r','r......r','rr....rr','rr....rr'];
+
+function sprite(rows,a,b,flip=false,halo=true){
+  a|=0;b|=0;const w=rows[0].length;
+  if(halo){x.fillStyle=PAPER;rows.forEach((r,j)=>{for(let i=0;i<w;i++)if(r[i]!=='.')x.fillRect(a+(flip?w-1-i:i)-1,b+j-1,3,3)})}
+  rows.forEach((r,j)=>{for(let i=0;i<w;i++){const c=r[i];if(c==='.')continue;
+    x.fillStyle=c==='w'?PAPER:c==='r'?RED:INK;x.fillRect(a+(flip?w-1-i:i),b+j,1,1)}});
+}
+const arrow=(a,b,c=INK)=>ARROW.forEach((r,j)=>{for(let i=0;i<7;i++)if(r[i]==='#')px(c,a+i,b+j)});
+
+/* Hintergrund: große Type, gerastert statt grau */
+const bgW=560,bg=document.createElement('canvas');bg.width=bgW;bg.height=50;
+(()=>{const m=document.createElement('canvas');m.width=bgW;m.height=50;const c=m.getContext('2d');
+  text('KLANGERFINDER',4,4,6,'#000',c);
+  const d=c.getImageData(0,0,bgW,50),o=bg.getContext('2d');o.fillStyle='#000';
+  for(let j=0;j<50;j++)for(let i=0;i<bgW;i++)
+    if(d.data[(j*bgW+i)*4+3]>0&&j%2===0&&(i+(j>>1))%3===0)o.fillRect(i,j,1,1);
+})();
+
+/* ---------- Eingabe ---------- */
+const k={left:false,right:false,jump:false,run:false};
+let prevJump=false;
+const keymap={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'jump',KeyW:'jump',Space:'jump',KeyZ:'jump',KeyK:'jump',ShiftLeft:'run',ShiftRight:'run',KeyX:'run',KeyJ:'run'};
+const btns=[...document.querySelectorAll('button[data-k]')];
+const light=()=>btns.forEach(b=>b.classList.toggle('on',!!k[b.dataset.k]));
+addEventListener('keydown',e=>{
+  audioOn();
+  if(e.code==='KeyM'&&!e.repeat)toggleMute();
+  if(e.code==='Enter'&&!e.repeat)pressStart();
+  const m=keymap[e.code];
+  if(m){k[m]=true;light();e.preventDefault()}
+  else if(e.code==='ArrowDown')e.preventDefault();
+});
+addEventListener('keyup',e=>{const m=keymap[e.code];if(m){k[m]=false;light()}});
+addEventListener('blur',()=>{for(const m in k)k[m]=false;light()});
+btns.forEach(b=>{const m=b.dataset.k;
+  b.addEventListener('pointerdown',e=>{e.preventDefault();audioOn();b.setPointerCapture(e.pointerId);k[m]=true;light()});
+  ['pointerup','pointercancel','lostpointercapture'].forEach(n=>b.addEventListener(n,()=>{k[m]=false;light()}));
+});
+document.querySelector('[data-a=start]').addEventListener('click',()=>{audioOn();pressStart()});
+document.querySelector('[data-a=mute]').addEventListener('click',()=>{audioOn();toggleMute()});
+
+/* ---------- Ton ---------- */
+let ac=null,master=null,noiseBuf=null,muted=false,musicOn=false,step=0,nextT=0;
+const hz=m=>440*2**((m-69)/12);
+function audioOn(){
+  if(ac){if(ac.state==='suspended')ac.resume();return}
+  const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
+  ac=new C();master=ac.createGain();master.gain.value=muted?0:.32;master.connect(ac.destination);
+  noiseBuf=ac.createBuffer(1,ac.sampleRate*.5,ac.sampleRate);
+  const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+}
+function tone(f,t,dur,type='square',vol=.12,slide=0){
+  if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();
+  o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+dur);
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0008,t+dur);
+  o.connect(g);g.connect(master);o.start(t);o.stop(t+dur+.02);
+}
+function noise(t,dur,vol){
+  if(!ac)return;const s=ac.createBufferSource(),g=ac.createGain(),h=ac.createBiquadFilter();
+  s.buffer=noiseBuf;h.type='highpass';h.frequency.value=3500;
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0008,t+dur);
+  s.connect(h);h.connect(g);g.connect(master);s.start(t);s.stop(t+dur+.02);
+}
+const sfx={
+  jump(){if(ac)tone(280,ac.currentTime,.14,'square',.08,620)},
+  bump(){if(ac)tone(130,ac.currentTime,.07,'square',.1)},
+  stomp(){if(ac){noise(ac.currentTime,.12,.22);tone(220,ac.currentTime,.1,'square',.08,70)}},
+  spring(){if(ac)tone(150,ac.currentTime,.3,'triangle',.22,900)},
+  power(){if(ac)[69,73,76,81].forEach((m,i)=>tone(hz(m),ac.currentTime+i*.06,.12))},
+  hurt(){if(ac)tone(500,ac.currentTime,.25,'square',.1,90)},
+  die(){if(ac)[76,72,69,64,57].forEach((m,i)=>tone(hz(m),ac.currentTime+i*.11,.14))},
+  win(){if(ac)[69,72,76,81,84,88].forEach((m,i)=>tone(hz(m),ac.currentTime+i*.09,.28))},
+};
+const PENTA=[69,72,74,76,79,81,84,86,88];
+function setMute(v){muted=v;if(master)master.gain.value=muted?0:.32}
+function toggleMute(){setMute(!muted)}
+
+/* Spuren: Bass, Rhythmus, Arpeggio, Lead */
+const LAYER=[0,6,14,24],ROOT=[45,41,48,43],MINOR=[1,0,0,0];
+const R=-1,LEAD=[76,R,R,72,R,R,69,R,72,R,76,R,79,R,R,R,77,R,R,72,R,R,69,R,72,R,77,R,81,R,R,R,79,R,R,76,R,R,72,R,76,R,79,R,84,R,R,R,83,R,R,79,R,R,74,R,79,R,83,R,79,R,74,R];
+const layers=()=>state==='end'||state==='win'?4:LAYER.filter(v=>tones>=v).length;
+function schedule(){
+  if(!ac||!musicOn)return;
+  const spb=.1136;
+  if(nextT<ac.currentTime)nextT=ac.currentTime+.05;
+  while(nextT<ac.currentTime+.15){
+    const s=step%16,bar=(step>>4)%4,root=ROOT[bar],L=layers();
+    if([0,3,6,8,11,14].includes(s))tone(hz(root+(s===6||s===14?12:0)),nextT,.16,'triangle',.3);
+    if(L>1){if(s%2===0)noise(nextT,.03,.05);if(s===4||s===12)noise(nextT,.11,.15)}
+    if(L>2){const ch=[0,MINOR[bar]?3:4,7,12];tone(hz(root+24+ch[s%4]),nextT,.09,'square',.035)}
+    if(L>3){const n=LEAD[step%64];if(n>0)tone(hz(n),nextT,.3,'square',.07)}
+    step++;nextT+=spb;
+  }
+}
+setInterval(schedule,25);
+
+/* ---------- Level ---------- */
+const EMPTY=0,GROUND=1,BRICK=2,KBLOCK=3,USED=4,SPEAKER=5,STONE=6;
+let g,items,foes,mobs,speakers,bumps,bits,pops,contents;
+const POLE=200*T+3,CHECK=94*T;
+
+function buildLevel(){
+  g=Array.from({length:LH},()=>new Uint8Array(LW));
+  items=[];foes=[];mobs=[];speakers=[];bumps=[];bits=[];pops=[];contents={};
+  const ground=(a,b)=>{for(let i=a;i<=b;i++)g[16][i]=g[17][i]=GROUND};
+  const row=(a,b,y,v=BRICK)=>{for(let i=a;i<=b;i++)g[y][i]=v};
+  const arrows=(a,b,y)=>{for(let i=a;i<=b;i++)items.push({x:i*T,y:y*T,got:false})};
+  const K=(a,y,c='tone')=>{g[y][a]=KBLOCK;contents[a+','+y]=c};
+  const speaker=(a,y=14)=>{for(let j=0;j<2;j++)for(let i=0;i<2;i++)g[y+j][a+i]=SPEAKER;speakers.push({x:a*T,y:y*T,p:0})};
+  const stairs=(a,n)=>{for(let i=0;i<n;i++)for(let j=0;j<=i;j++)g[15-j][a+i]=STONE};
+  const noiseFoe=a=>foes.push({t:'noise',x:a*T,y:14.9*T,w:8,h:8,vx:-.35,vy:0,dead:0,seen:false});
+  const fb=(a,y)=>foes.push({t:'fb',x0:a*T,y0:y*T,x:a*T,y:y*T,w:9,h:6,ph:a,dead:0});
+
+  /* Teil 1: leise anfangen */
+  ground(0,36);
+  arrows(8,11,14);K(13,12);
+  row(17,21,12);K(19,12,'phones');arrows(17,21,10);
+  noiseFoe(24);speaker(28);arrows(28,29,6);arrows(28,29,8);noiseFoe(33);
+
+  /* Teil 2: Treppe, erste Lücken */
+  ground(40,53);stairs(45,4);arrows(40,43,14);
+  ground(57,84);row(62,66,12);arrows(62,66,10);
+  noiseFoe(64);row(70,74,9);arrows(70,74,7);K(72,4,'phones');fb(68,9);noiseFoe(74);
+  speaker(77);
+
+  /* Teil 3: großer Sprung */
+  arrows(85,90,9);
+  ground(91,130);
+  noiseFoe(101);noiseFoe(105);noiseFoe(109);arrows(99,104,13);
+  row(112,122,11);K(117,11);arrows(113,121,14);noiseFoe(119);arrows(113,121,9);
+
+  /* Teil 4: Inseln */
+  ground(134,141);arrows(135,138,14);fb(143,9);
+  ground(145,152);arrows(146,149,14);fb(154,9);
+
+  /* Teil 5: Ziel */
+  ground(156,211);noiseFoe(162);noiseFoe(168);noiseFoe(174);
+  row(164,167,12);K(170,12);row(171,174,12);arrows(164,167,10);arrows(171,174,10);
+  stairs(186,8);
+}
+
+/* ---------- Spielzustand ---------- */
+let state='title',t=0,cam=0,tones=0,lives=3,time=300,hero,startX=2*T,winT=0,deadT=0,banner=null,lastLayer=1;
+
+function startLevel(){
+  buildLevel();
+  hero={x:startX,y:15.5*T-2,w:6,h:10,vx:0,vy:0,face:1,ground:false,coyote:0,buf:0,phones:false,inv:0,spring:false};
+  hero.y=startX===2*T?6*T:13*T;
+  cam=Math.max(0,hero.x-64);time=300;state='play';
+}
+function newGame(){tones=0;lives=3;startX=2*T;lastLayer=1;step=0;musicOn=true;banner=null;startLevel()}
+function pressStart(){if(state==='title'||state==='over'||state==='end')newGame()}
+
+function solid(tx,ty){if(ty<0||ty>=LH)return 0;if(tx<0||tx>=LW)return 9;return g[ty][tx]}
+function hitBox(a,b,w,h){
+  const x0=Math.floor(a/T),x1=Math.floor((a+w-.01)/T),y0=Math.floor(b/T),y1=Math.floor((b+h-.01)/T);
+  for(let j=y0;j<=y1;j++)for(let i=x0;i<=x1;i++)if(solid(i,j))return{tx:i,ty:j};
+  return null;
+}
+function move(e){
+  e.wall=false;e.ground=false;e.ceil=null;
+  e.x+=e.vx;let c=hitBox(e.x,e.y,e.w,e.h);
+  if(c){e.x=e.vx>0?c.tx*T-e.w:(c.tx+1)*T;e.vx=0;e.wall=true}
+  e.y+=e.vy;c=hitBox(e.x,e.y,e.w,e.h);
+  if(c){
+    if(e.vy>0){e.y=c.ty*T-e.h;e.ground=true;e.land=c}
+    else{e.y=(c.ty+1)*T;e.ceil=c}
+    e.vy=0;
+  }
+}
+function collect(){
+  tones++;
+  if(ac)tone(hz(PENTA[tones%PENTA.length]),ac.currentTime,.22,'square',.09);
+  const L=LAYER.filter(v=>tones>=v).length;
+  if(L>lastLayer){lastLayer=L;banner={s:'SPUR '+L+'/4',t:100}}
+}
+function hitBlock(c){
+  const v=g[c.ty][c.tx];
+  if(v===BRICK){
+    if(hero.phones){
+      g[c.ty][c.tx]=EMPTY;sfx.stomp();
+      [[-.8,-2.4],[.8,-2.4],[-.5,-1.3],[.5,-1.3]].forEach(([a,b])=>bits.push({x:c.tx*T+3,y:c.ty*T+3,vx:a,vy:b}));
+    }else{bumps.push({x:c.tx,y:c.ty,t:8});sfx.bump()}
+  }else if(v===KBLOCK){
+    g[c.ty][c.tx]=USED;bumps.push({x:c.tx,y:c.ty,t:8});
+    if(contents[c.tx+','+c.ty]==='phones'){mobs.push({x:c.tx*T,y:c.ty*T-6,w:8,h:6,vx:.5,vy:-1});sfx.power()}
+    else{collect();pops.push({s:'+1',x:c.tx*T-2,y:c.ty*T-8,t:30})}
+  }else sfx.bump();
+}
+function die(){
+  if(state!=='play')return;
+  state='dying';deadT=0;hero.vy=-3.2;hero.vx=0;hero.phones=false;musicOn=false;sfx.die();
+}
+function hurt(){
+  if(hero.inv>0)return;
+  if(hero.phones){hero.phones=false;hero.inv=90;sfx.hurt()}else die();
+}
+
+function stepHero(){
+  const h=hero,dir=(k.right?1:0)-(k.left?1:0),max=k.run?1.75:1.05,acc=h.ground?.07:.05;
+  if(dir){
+    h.face=dir;
+    if(h.vx*dir<max)h.vx=Math.min(h.vx*dir+acc,max)*dir;
+    else h.vx=Math.max(max,h.vx*dir-.06)*dir;
+  }else{h.vx*=h.ground?.84:.98;if(Math.abs(h.vx)<.03)h.vx=0}
+  if(k.jump&&!prevJump)h.buf=8;
+  h.buf=Math.max(0,h.buf-1);
+  h.coyote=h.ground?6:Math.max(0,h.coyote-1);
+  if(h.buf&&h.coyote){h.vy=-3.1-Math.abs(h.vx)*.12;h.buf=0;h.coyote=0;sfx.jump()}
+  if(h.vy>=0)h.spring=false;
+  h.vy=Math.min(3.6,h.vy+(h.vy<0&&(k.jump||h.spring)?.11:.22));
+  move(h);
+  if(h.x<cam){h.x=cam;h.vx=Math.max(0,h.vx)}
+  if(h.ceil){
+    const mid=Math.floor((h.x+h.w/2)/T),c=solid(mid,h.ceil.ty)?{tx:mid,ty:h.ceil.ty}:h.ceil;
+    hitBlock(c);
+  }
+  if(h.ground&&h.land&&g[h.land.ty][h.land.tx]===SPEAKER){
+    h.vy=-4.6;h.spring=true;h.ground=false;sfx.spring();
+    const s=speakers.find(q=>h.x+3>=q.x-2&&h.x+3<=q.x+18);if(s)s.p=16;
+  }
+  if(h.y>H+24)die();
+  if(h.inv>0)h.inv--;
+  cam=Math.min(LW*T-W,Math.max(cam,h.x-64));
+  if(startX<CHECK&&h.x>CHECK&&h.ground){startX=CHECK;pops.push({s:'CHECKPOINT',x:h.x-24,y:h.y-14,t:50})}
+  if(h.x+h.w>=POLE){state='win';winT=0;h.x=POLE-5;h.vx=h.vy=0;sfx.win()}
+}
+
+function stepWorld(){
+  items.forEach(a=>{
+    if(!a.got&&hero.x<a.x+7&&hero.x+hero.w>a.x&&hero.y<a.y+7&&hero.y+hero.h>a.y){a.got=true;collect()}
+  });
+  mobs=mobs.filter(m=>{
+    m.vy=Math.min(3,m.vy+.14);const v=m.vx;move(m);if(m.wall)m.vx=-v;
+    if(hero.x<m.x+m.w&&hero.x+hero.w>m.x&&hero.y<m.y+m.h&&hero.y+hero.h>m.y){hero.phones=true;sfx.power();pops.push({s:'PHONES',x:m.x-10,y:m.y-10,t:40});return false}
+    return m.y<H+20;
+  });
+  foes.forEach(f=>{
+    if(f.dead){f.dead--;return}
+    if(f.gone)return;
+    if(f.t==='noise'){
+      if(!f.seen){if(f.x-cam<W+16)f.seen=true;else return}
+      f.vy=Math.min(3,f.vy+.2);const v=f.vx;move(f);
+      if(f.wall)f.vx=-v;
+      else if(f.ground){const ax=Math.floor((f.x+(f.vx>0?f.w:-1))/T),ay=Math.floor((f.y+f.h+1)/T);if(!solid(ax,ay))f.vx=-f.vx}
+      if(f.y>H+20)f.gone=true;
+    }else{
+      f.ph+=.03;f.x=f.x0+Math.sin(f.ph*.6)*16;f.y=f.y0+Math.sin(f.ph*1.7)*12;
+    }
+    if(hero.x<f.x+f.w&&hero.x+hero.w>f.x&&hero.y<f.y+f.h&&hero.y+hero.h>f.y){
+      if(hero.vy>0&&hero.y+hero.h-f.y<7){
+        f.dead=24;f.gone=true;hero.vy=k.jump?-3.2:-2.2;hero.spring=k.jump;sfx.stomp();
+        pops.push({s:'MUTE',x:f.x-8,y:f.y-10,t:36});
+      }else hurt();
+    }
+  });
+  speakers.forEach(s=>{if(s.p>0)s.p--});
+  bumps=bumps.filter(b=>--b.t>0);
+  bits=bits.filter(b=>{b.x+=b.vx;b.y+=b.vy;b.vy+=.16;return b.y<H+8});
+  pops=pops.filter(p=>{p.y-=.35;return --p.t>0});
+  if(banner&&--banner.t<=0)banner=null;
+}
+
+function tick(){
+  t++;
+  if(state==='title'||state==='over'||state==='end'){
+    if(k.jump&&!prevJump)pressStart();
+  }else if(state==='play'){
+    stepHero();
+    if(state==='play'){stepWorld();if(t%40===0&&--time<=0)die()}
+  }else if(state==='dying'){
+    hero.vy+=.16;hero.y+=hero.vy;
+    if(++deadT>110){
+      if(--lives<0){state='over'}
+      else{musicOn=true;startLevel()}
+    }
+  }else if(state==='win'){
+    musicOn=true;winT++;
+    if(hero.y+hero.h<16*T)hero.y=Math.min(16*T-hero.h,hero.y+1.3);
+    else{hero.x+=.8;hero.face=1}
+    if(winT>210)state='end';
+  }
+  prevJump=k.jump;
+}
+
+/* ---------- Zeichnen ---------- */
+function drawBg(){
+  px(PAPER,0,0,W,H);
+  const o=-((cam*.4)%bgW);
+  x.drawImage(bg,o|0,26);x.drawImage(bg,(o+bgW)|0,26);
+  /* Die Sinuslinie wächst mit den gefundenen Spuren */
+  const L=lastLayer-1,amp=L*3.2;
+  for(let i=0;i<W;i+=2){
+    px(INK,i,82+Math.sin((i+cam*.6)/9+t/14)*amp);
+  }
+}
+function drawTile(v,tx,ty,a,b){
+  if(v===GROUND){
+    px(INK,a,b,T,T);
+    if(!solid(tx,ty-1))for(let i=0;i<T;i+=2)px(PAPER,a+i+(tx&1),b+2);
+    else if((tx*7+ty*5)%5===0)px(PAPER,a+(tx*3)%6+1,b+4);
+  }else if(v===BRICK){
+    px(PAPER,a,b,T,T);px(INK,a,b,T,1);px(INK,a,b+4,T,1);px(INK,a,b,1,4);px(INK,a+4,b+4,1,4);px(INK,a,b+7,T,1);px(INK,a+7,b,1,T);
+  }else if(v===KBLOCK){
+    px(INK,a,b,T,T);
+    const on=(t>>4)&1;
+    [[1,1],[2,2],[3,3],[4,4],[5,5],[5,2],[5,3],[5,4],[3,5],[4,5]].forEach(([i,j])=>px(PAPER,a+i+on,b+j+on));
+  }else if(v===USED||v===STONE){
+    px(INK,a,b,T,T);px(PAPER,a+1,b+1,6,6);
+    if(v===STONE)px(INK,a+3,b+3,2,2);
+  }
+}
+function drawSpeaker(s){
+  const a=s.x-cam|0,b=s.y;
+  px(INK,a,b,16,16);
+  const r=5.4+(s.p>0?(s.p%4<2?1.4:0):0);
+  for(let j=0;j<16;j++)for(let i=0;i<16;i++){
+    const d=Math.hypot(i-7.5,j-7.5);
+    if((d<r+.7&&d>r-.7)||d<1.8)px(PAPER,a+i,b+j);
+  }
+}
+function drawNoise(f){
+  const a=f.x-cam|0,b=f.y|0;
+  if(f.dead){for(let i=0;i<8;i++)if(Math.random()>.35)px(INK,a+i,b+6,1,2);return}
+  px(PAPER,a-1,b-1,10,10);
+  for(let j=0;j<7;j++)for(let i=0;i<8;i++){
+    if((j===0||j===6)&&(i<1||i>6))continue;
+    if(Math.random()<.72)px(INK,a+i,b+j);
+  }
+  const fr=t>>3&1,e=f.vx>0?4:1;
+  px(PAPER,a+e,b+2,3,3);px(INK,a+e+(f.vx>0?2:0),b+3);
+  px(INK,a+1+fr,b+7,2,1);px(INK,a+5-fr,b+7,2,1);
+}
+function drawFb(f){
+  const a=f.x-cam|0,b=f.y|0;
+  if(f.dead)return;
+  px(PAPER,a-1,b-3,12,12);
+  for(let i=0;i<10;i++){const y=Math.sin(i*.9+t*.25)*2.6;px(INK,a+i,b+3+y,1,2)}
+}
+function drawPole(){
+  const a=POLE-cam|0;if(a<-30||a>W+30)return;
+  px(INK,a,4*T,2,12*T);
+  arrow(a+4,4*T+1,RED);
+  text('K',a+13,4*T+1,1,INK);
+}
+function hud(){
+  px(PAPER,0,0,W,10);
+  const n=String(tones).padStart(3,'0');
+  [[2,'TON '+n],[52,'LEBEN '+Math.max(lives,0)],[104,'ZEIT '+String(Math.max(time,0)).padStart(3,'0')]]
+    .forEach(([a,s])=>{px(INK,a,1,1,8);text(s,a+3,2)});
+}
+function heroFrame(){
+  const h=hero,set=h.phones?HEROP:HERO;
+  if(state==='dying'||!h.ground&&state==='play')return set.air;
+  if(state==='win'&&h.y+h.h>=16*T)return (t>>2&1)?set.a:set.b;
+  if(Math.abs(h.vx)>.1)return (t>>(k.run?1:2)&2)?set.a:set.b;
+  return set.stand;
+}
+function scene(){
+  drawBg();
+  const c0=Math.floor(cam/T),c1=c0+W/T+1;
+  for(let ty=0;ty<LH;ty++)for(let tx=c0;tx<=c1&&tx<LW;tx++){
+    const v=g[ty][tx];if(!v||v===SPEAKER)continue;
+    const bp=bumps.find(q=>q.x===tx&&q.y===ty);
+    drawTile(v,tx,ty,tx*T-cam|0,ty*T-(bp?Math.sin(bp.t/8*Math.PI)*3|0:0));
+  }
+  speakers.forEach(s=>{if(s.x-cam>-20&&s.x-cam<W+20)drawSpeaker(s)});
+  /* Checkpoint: nur ein Strich mit Label, wie die Ticks oben */
+  const ck=CHECK-cam|0;if(ck>-8&&ck<W){px(INK,ck,12*T,1,4*T);px(startX===CHECK?RED:INK,ck+1,12*T,5,3)}
+  drawPole();
+  const by=Math.sin(t/10)*1.2;
+  items.forEach(a=>{if(!a.got&&a.x-cam>-8&&a.x-cam<W)arrow(a.x-cam|0,a.y+by|0)});
+  mobs.forEach(m=>sprite(PHONES,m.x-cam,m.y));
+  foes.forEach(f=>{
+    if(f.gone&&!f.dead)return;
+    if(f.x-cam<-12||f.x-cam>W+12)return;
+    f.t==='noise'?drawNoise(f):drawFb(f);
+  });
+  bits.forEach(b=>px(INK,b.x-cam,b.y,3,3));
+  if(!(hero.inv>0&&t>>2&1))sprite(heroFrame(),hero.x-cam-1,hero.y,hero.face<0);
+  pops.forEach(p=>{px(PAPER,p.x-cam-1,p.y-1,p.s.length*6+1,9);text(p.s,p.x-cam|0,p.y|0)});
+  if(banner&&banner.t>>3&1|banner.t>60){px(INK,48,16,64,13);text(banner.s,56,19,1,PAPER)}
+  hud();
+}
+function title(){
+  px(PAPER,0,0,W,H);
+  px(INK,8,14,1,10);text('WELT 1-1',12,16);
+  arrow(145,16,RED);
+  text('KLANG',8,34,4);
+  text('ERFINDER',8,68,2,INK);
+  text('LAND',8,88,2,INK);
+  px(INK,8,110,144,1);
+  if(t>>5&1)text('START DRÜCKEN',8,119);
+  sprite(HEROP.stand,142,116);
+  text('SKIZZE 2026',8,131);
+}
+function over(){
+  px(INK,0,0,W,H);
+  text('STILLE.',8,50,3,PAPER);
+  text('TÖNE '+String(tones).padStart(3,'0'),8,86,1,PAPER);
+  if(t>>5&1)text('START: NOCHMAL',8,120,1,PAPER);
+}
+function end(){
+  px(PAPER,0,0,W,H);
+  px(INK,8,14,1,10);text('WELT 1-1 GESCHAFFT',12,16);
+  text('KLANG',8,34,4);
+  text('GEFUNDEN',8,68,2);
+  px(INK,8,92,144,1);
+  text('TÖNE',8,99);text(String(tones).padStart(3,'0'),134,99);
+  text('SPUREN',8,109);text('4/4',134,109);
+  arrow(145,16,RED);
+  if(t>>5&1)text('START: NOCHMAL',8,127);
+}
+function draw(){
+  if(state==='title')title();
+  else if(state==='over')over();
+  else if(state==='end')end();
+  else scene();
+}
+
+/* ---------- Loop & Layout ---------- */
+let last=0,acc=0;
+function loop(n){
+  acc=Math.min(acc+(n-last),100);last=n;
+  while(acc>=1000/60){tick();acc-=1000/60}
+  draw();requestAnimationFrame(loop);
+}
+function fit(){
+  const wide=innerWidth>920,pad=wide?56:32;
+  const w=wide?Math.min(innerWidth*.56,700)-pad:innerWidth-32-pad;
+  const h=wide?innerHeight-330:Math.max(innerHeight-340,288);
+  let s=Math.min(w/160,h/144);
+  s=s>=2?Math.floor(s):Math.max(1,s);
+  document.documentElement.style.setProperty('--s',s);
+}
+addEventListener('resize',fit);fit();
+buildLevel();requestAnimationFrame(loop);
+</script>
+<script>parent.postMessage({arc:'ready'},'*');['gesturestart','gesturechange','gestureend'].forEach(function(t){document.addEventListener(t,function(e){e.preventDefault()},{passive:false})});document.addEventListener('touchmove',function(e){if(e.touches.length>1)e.preventDefault()},{passive:false});document.documentElement.style.touchAction='pan-x pan-y';</script>
+</body>
+</html>

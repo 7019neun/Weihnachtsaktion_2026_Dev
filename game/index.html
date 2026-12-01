@@ -1,0 +1,155 @@
+<title>KEGameWA26</title>
+<!-- build:css -->
+<div class="ui">
+  <div id="inv" class="chip inv" hidden><canvas id="invk" width="12" height="7" aria-hidden="true"></canvas><span data-i="iKey">Garagekey</span></div>
+  <div id="inv2" class="chip inv" hidden><canvas id="invc" width="12" height="7" aria-hidden="true"></canvas><span data-i="iCar">Car key</span></div>
+  <button id="menu" class="chip" type="button" aria-haspopup="dialog" aria-label="Menu"><span aria-hidden="true">&#9776;</span> <span data-i="menu">Menu</span></button>
+</div>
+<div id="achT" class="acht" role="status" aria-live="polite" hidden></div>
+<div id="mp" class="mp" hidden>
+  <div class="mc" role="dialog" aria-modal="true" aria-labelledby="mt">
+    <h2 id="mt" class="mtt" data-i="menu">Menu</h2>
+    <button id="snd" class="mb" type="button"></button>
+    <button id="lang" class="mb" type="button"></button>
+    <button id="mmap" class="mb" type="button" data-i="mMap" hidden></button>
+    <button id="machb" class="mb" type="button" data-i="achT" hidden>Achievements</button>
+    <button id="mdev" class="mb" type="button" hidden></button>
+    <button id="fs" class="mb" type="button" data-i="mFs"></button>
+    <button id="rst" class="mb" type="button" data-i="mRestart"></button>
+    <div id="rc" class="rc" hidden><div class="rq" data-i="rAsk"></div><div class="rr"><button id="ryes" class="mb warn" type="button" data-i="rYes"></button><button id="rno" class="mb" type="button" data-i="rNo"></button></div></div>
+    <button id="mres" class="mb prim" type="button" data-i="mResume"></button>
+  </div>
+</div>
+
+<div id="ap" class="mp" hidden>
+  <div class="mc achc" role="dialog" aria-modal="true" aria-labelledby="apt">
+    <h2 id="apt" class="mtt" data-i="achT">Achievements</h2>
+    <ul id="machl" class="machl"></ul>
+    <button id="aback" class="mb prim" type="button" data-i="achBack">Back</button>
+  </div>
+</div>
+<div id="dp" class="mp" hidden>
+  <div class="mc" role="dialog" aria-modal="true" aria-labelledby="dpt">
+    <h2 id="dpt" class="mtt"></h2>
+    <p id="derr" class="derr" hidden></p>
+    <div id="dlist" class="dlist"></div>
+    <button id="dback" class="mb prim" type="button"></button>
+  </div>
+</div>
+
+<div id="rec" class="rec" hidden><span class="dot"></span><span id="rect">REC</span><span class="mt"><i id="recb"></i></span></div>
+<div id="title" class="ov title">
+  <div class="snow" id="snow" aria-hidden="true"></div>
+  <div class="box" id="tmain">
+    <canvas id="tlogo" class="kflogo tlogo" width="28" height="16" role="img" aria-label="Klangerfinder"></canvas>
+    <canvas id="thc" width="40" height="30" aria-hidden="true"></canvas>
+    <div><h1 data-i="tTitle">Santa Needs Help</h1><div class="tsub" data-i="tSub">A Klangerfinder Christmas adventure</div></div>
+    <div class="btns">
+      <button id="tplay" class="mb prim" type="button" data-i="tPlay">Play</button>
+      <button id="thow" class="mb" type="button" data-i="tHow">Instructions</button>
+    </div>
+    <p class="mhint" data-i="tMob"></p>
+    <div class="tfoot"><button id="tlang" class="chip" type="button"></button><button id="tsnd" class="chip" type="button"></button></div>
+  </div>
+  <div class="box" id="thelp" hidden>
+    <div class="card">
+      <div class="cardh"><h2 data-i="tHow">Instructions</h2></div>
+      <p data-i="tGoal"></p>
+      <div class="keys">
+        <div class="kr"><div><span class="kb"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> <kbd>&larr;&uarr;&darr;&rarr;</kbd></span><span class="tcb"><kbd data-i="kStick">Joystick</kbd></span></div><div class="kd"><b data-i="kWalk"></b><span class="kbn" data-i="kWalkN"></span></div></div>
+        <div class="kr"><div><kbd>ENTER</kbd></div><div class="kd"><b data-i="kUse"></b><span data-i="kUseN"></span></div></div>
+        <div class="kr"><div><span class="kb"><kbd>SPACE</kbd></span><span class="tcb"><kbd data-i="bJump"></kbd></span></div><div class="kd"><b data-i="kJump"></b><span data-i="kJumpN"></span></div></div>
+        <div class="kr"><div><span class="kb"><kbd>SHIFT</kbd></span><span class="tcb"><kbd data-i="kStickRun">Joystick to the edge</kbd></span></div><div class="kd"><b data-i="kSprint"></b><span data-i="kSprintN"></span></div></div>
+        <div class="kr"><div><span class="kb"><kbd>CMD</kbd> / <kbd>C</kbd></span><span class="tcb"><kbd data-i="bDuck"></kbd></span></div><div class="kd"><b data-i="kDuck"></b><span data-i="kDuckN"></span></div></div>
+        <div class="kr"><div><span class="kb"><kbd>ESC</kbd></span><span class="tcb"><kbd>&#9776;</kbd></span></div><div class="kd"><b data-i="menu"></b><span data-i="kMenuN"></span></div></div>
+      </div>
+      <div class="rr"><button id="tback" class="mb" type="button" data-i="tBack">Back</button><button id="tplay2" class="mb prim" type="button" data-i="tPlay">Play</button></div>
+    </div>
+  </div>
+</div>
+<div id="mapov" class="ov" hidden>
+  <div class="card mapc" role="dialog" aria-modal="true" aria-labelledby="mapt">
+    <div class="cardh"><h2 id="mapt" data-i="mapT">Map</h2><span class="pill" id="mapn"></span></div>
+    <div class="mapbody" id="mapbody"><canvas id="mapcv" width="192" height="116"></canvas></div>
+    <p id="maphint"></p>
+    <div class="mapbtns"><button id="mapgo" class="mb prim" type="button" disabled></button><button id="mapx" class="mb" type="button" data-i="mClose">Close</button></div>
+  </div>
+</div>
+<div id="dawov" class="ov" hidden>
+  <div class="card dawc" role="dialog" aria-modal="true" aria-labelledby="dawt">
+    <div class="cardh"><h2 id="dawt" data-i="dawT">KE Studio</h2><span class="pill" id="dawn"></span></div>
+    <p id="dawh"></p>
+    <div class="daw-grid" id="dawgrid"></div>
+    <div class="daw-bar">
+      <button id="dplay" class="mb" type="button"></button>
+      <button id="dclear" class="mb" type="button" data-i="dClear">Clear</button>
+      <span class="sp"></span>
+      <button id="dclose" class="mb" type="button" data-i="mClose">Close</button>
+      <button id="dexp" class="mb prim" type="button" data-i="dExp" disabled>Export</button>
+    </div>
+    <div class="upl" id="dup" hidden><p id="dupt"></p><div class="upbar"><i id="dupb"></i></div><button id="dgo" class="mb prim" type="button" data-i="dGo" hidden>Continue</button></div>
+  </div>
+</div>
+<div id="arcov" class="ov arcov" hidden>
+  <div class="card arcc" role="dialog" aria-modal="true" aria-labelledby="arct">
+    <div class="cardh"><h2 id="arct" data-i="arcT">Arcade</h2></div>
+    <div class="arcscr"><canvas id="arcv" width="192" height="144"></canvas></div>
+    <div id="arclist" class="arclist"></div>
+    <div id="arcpad" class="arcpad" aria-hidden="true">
+      <button class="mb" type="button" data-ak="b">B</button><button class="mb" type="button" data-ak="up">&#9650;</button><button class="mb prim" type="button" data-ak="a">A</button>
+      <button class="mb" type="button" data-ak="left">&#9664;</button><button class="mb" type="button" data-ak="down">&#9660;</button><button class="mb" type="button" data-ak="right">&#9654;</button>
+    </div>
+    <div class="rr"><button id="arcback" class="mb" type="button" data-i="arcBack" hidden>Back to the menu</button><button id="arcx" class="mb prim" type="button" data-i="arcLeave">Leave</button></div>
+  </div>
+</div>
+<div id="arcplay" class="arcplay" hidden>
+  <div class="arcbar"><button id="arcquit" class="chip" type="button"><span aria-hidden="true">&#9664;</span> <span data-i="arcQuit">Back to the arcade</span></button><span id="arcpn" class="arcpn"></span></div>
+  <div id="arcfbox" class="arcfbox"><div class="crt" aria-hidden="true"></div><div id="arcfail" class="arcfail" hidden data-i="arcFail"></div></div>
+</div>
+<div id="rscore" class="ov endc rscore" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="rsT">
+    <div class="the rsT" id="rsT" data-i="rsT">Finish!</div>
+    <div class="rsMain"><span data-i="rsYour">Your time</span> <b id="rsTime">0:00.0</b> <em id="rsNew" data-i="rsNew" hidden>New best!</em></div>
+    <div class="rsSub"><span data-i="rsCrL">Crashes</span> <b id="rsCr">0</b> · <span data-i="rsScL">Wall scrapes</span> <b id="rsSc">0</b></div>
+    <div class="rsH" data-i="rsBest">Best times</div>
+    <ol id="rsList" class="rsList"></ol>
+    <div class="rr erow"><button id="rsGo" class="mb" type="button" data-i="rsGo">Continue</button></div>
+  </div>
+</div>
+<div id="endc" class="ov endc" hidden>
+  <div class="card" role="dialog" aria-modal="true">
+    <div class="big" data-i="eText"></div>
+    <div class="etime" id="etime" hidden></div>
+    <div class="the" data-i="eEnd">The End</div>
+    <canvas id="elogo" class="kflogo elogo" width="28" height="16" role="img" aria-label="Klangerfinder"></canvas>
+    <div class="rr erow"><button id="ekeep" class="mb" type="button" data-i="eKeep">Keep exploring</button></div>
+  </div>
+</div>
+<div id="quest" class="quest" hidden><div class="qt" id="qt"></div><div class="qh" id="qh"></div><div class="qs" id="qs"></div><div class="qp" id="qp"></div></div>
+<div class="frame" id="frame">
+  <canvas id="game" width="320" height="180" role="img" aria-label="A top-down pixel garden in greyscale with an office, a chicken pen and a front gate."></canvas>
+  <div id="prompt" class="prompt" hidden></div>
+  <div id="think" class="think" hidden><span id="tt"></span><i class="o1"></i><i class="o2"></i></div>
+  <div id="toast" class="toast" hidden></div>
+  <div id="walkhint" class="walkhint" hidden><span class="kb" data-i="hWalkKb"></span><span class="tc" data-i="hWalkTc"></span></div>
+  <div id="dlg" class="dlg" hidden><div class="dn" id="dn"></div><p class="dt"><span id="d1"></span><span id="d2" class="rest"></span></p><div class="dh" id="dh"></div><i class="o1"></i><i class="o2"></i></div>
+  <p id="sr" class="sr" aria-live="polite"></p>
+</div>
+<div id="rotate" class="rotate" role="alert"><div class="ico" aria-hidden="true"></div><div data-i="rRot"></div><div class="rs" data-i="rSnd"></div></div>
+<div class="touch" id="touch">
+  <div class="stick" id="stick" aria-label="Joystick"><div class="sbase"></div><div class="sknob" id="sknob"></div></div>
+  <div class="dpad"><div class="rzone" id="rzone" aria-hidden="true"></div>
+    <button class="pad up" type="button" data-k="up" aria-label="Up">&#9650;</button>
+    <button class="pad left" type="button" data-k="left" aria-label="Left">&#9664;</button>
+    <button class="pad right" type="button" data-k="right" aria-label="Right">&#9654;</button>
+    <button class="pad down" type="button" data-k="down" aria-label="Down">&#9660;</button>
+  </div>
+  <div class="acts">
+    <button class="pad" type="button" data-k="use">ENTER</button>
+    <button class="pad" type="button" data-k="sprint" data-i="bSprint"></button>
+    <button class="pad" type="button" data-k="jump" data-i="bJump"></button>
+    <button class="pad" type="button" data-k="duck" data-i="bDuck"></button>
+  </div>
+</div>
+
+<!-- build:js -->

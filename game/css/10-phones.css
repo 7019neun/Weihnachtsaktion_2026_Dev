@@ -1,0 +1,51 @@
+/* phones: keep the 1.5x text but give it room */
+.title, .ov { overflow-y: auto; }
+.ov { align-items: flex-start; }
+.title { justify-content: flex-start; }
+@media (max-width: 600px) {
+  .quest { max-width: calc(100vw - 130px); padding: 5px 10px 6px; }
+  .quest .qh { font-size: 21px; } .quest .qs { font-size: 17px; }
+  .dlg { max-width: min(calc(var(--u, 3) * 140px), calc(100% - 12px)); font-size: max(20px, calc(var(--u, 3) * 7.4px)); }
+  .keys .kr { font-size: 19px; } .keys .kd b { font-size: 19px; } .keys .kd span { font-size: 17px; } .keys kbd { font-size: 17px; }
+  .card p { font-size: 19px; } .card h2 { font-size: 25px; }
+}
+
+body.inmg .toast, body.inmg .walkhint { top: min(36vh, 40%); }
+body.inrose .toast { top: auto; bottom: 2vh; }
+body.inrace .toast { top: 9vh; }
+/* phones: the game is played sideways. In portrait a full-screen note asks to turn the phone. */
+.rotate { display: none; position: fixed; inset: 0; z-index: 40; background: #1c1623; color: #fff6e6; flex-direction: column; align-items: center; justify-content: center; gap: 26px; text-align: center; padding: 24px; font-size: 32px; line-height: 1.2; letter-spacing: .04em; }
+.rotate .ico { width: 56px; height: 92px; border: 5px solid #fff6e6; border-radius: 10px; position: relative; animation: turnphone 2.6s ease-in-out infinite; }
+.rotate .ico::after { content: ""; position: absolute; left: 50%; bottom: 5px; width: 14px; height: 4px; margin-left: -7px; background: #fff6e6; border-radius: 2px; }
+@keyframes turnphone { 0%, 20% { transform: rotate(0deg); } 60%, 100% { transform: rotate(-90deg); } }
+@media (pointer: coarse) and (orientation: portrait) and (max-width: 700px) { .rotate { display: flex; } }
+@media (prefers-reduced-motion: reduce) { .rotate .ico { animation: none; transform: rotate(-90deg); } }
+
+/* phones held sideways: short screen, so everything gets a bit smaller and tighter */
+@media (pointer: coarse) and (max-height: 520px) {
+  .ui { top: max(6px, env(safe-area-inset-top, 0px)); }
+  .chip { font-size: 18px; padding: 2px 8px 3px; }
+  .quest { max-width: min(300px, 38vw); padding: 4px 9px 5px; }
+  .quest .qt { font-size: 14px; margin-bottom: 2px; } .quest .qh { font-size: 20px; } .quest .qs { font-size: 16px; } .quest .qp { margin-top: 3px; }
+  .touch { bottom: max(4vh, calc(env(safe-area-inset-bottom, 0px) + 12px)); left: max(2.5vw, calc(env(safe-area-inset-left, 0px) + 12px)); right: max(2.5vw, calc(env(safe-area-inset-right, 0px) + 12px)); }
+  .walkhint { font-size: max(22px, calc(var(--u, 3) * 8px)); top: min(24vh, 26%); }
+  .toast { font-size: max(21px, calc(var(--u, 3) * 7.5px)); }
+  .rec { top: max(6px, env(safe-area-inset-top, 0px)); }
+  .title canvas { width: 80px; height: 60px; }
+  .title h1 { font-size: 46px; } .title .tsub { font-size: 18px; }
+  .title .box { gap: 6px; padding: 4px 0; }
+  .title .btns { margin-top: 4px; gap: calc(5 * var(--px)); } .title .mb { font-size: 24px; padding: 6px 12px 5px; }
+  #thelp .rr > .mb { padding-top: calc(6px - var(--px) * .5); padding-bottom: calc(5px - var(--px) * .5); }
+  .title .tfoot { margin-top: 2px; }
+  .ov { padding: 8px; }
+  .card { padding: 8px 12px 10px; gap: 5px; } .card h2 { font-size: 24px; } .card p { font-size: 18px; line-height: 1.25; }
+  .keys .kr { font-size: 18px; } .keys .kd b { font-size: 18px; } .keys .kd span { font-size: 15px; } .keys kbd { font-size: 15px; }
+  .mc { padding: 8px 12px 10px; gap: 5px; } .mb { font-size: 20px; padding: 5px 10px 4px; } .mtt { font-size: 22px; }
+  .dlg { font-size: max(19px, calc(var(--u, 3) * 7px)); }
+  .title .card { width: min(780px, 100%); }
+  .keys { grid-template-columns: 1fr 1fr; column-gap: 18px; gap: 6px 18px; }
+  .keys .kr { grid-template-columns: 92px 1fr; gap: 6px; }
+  .mapc { width: min(780px, 100%); grid-template-columns: minmax(0, 1fr) 170px; grid-template-areas: "h h" "m t" "m b"; column-gap: 10px; align-items: start; }
+  .mapc .cardh { grid-area: h; } .mapc .mapbody { grid-area: m; width: min(100%, calc((100vh - 84px) * 1.655)); } .mapc #maphint { grid-area: t; } .mapc .mapbtns { grid-area: b; align-self: end; }
+  body:has(#rec:not([hidden])) .quest { display: none; }
+}

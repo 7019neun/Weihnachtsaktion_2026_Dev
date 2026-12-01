@@ -1,0 +1,64 @@
+// Builds the game into single HTML files (everything inlined: styles, scripts, the font, the arcade games):
+//   dist/index.html   the game
+//   dist/test.html    the same plus window.__game for the Playwright tests
+// Audio files are not inlined: assets/audio/ is copied to dist/audio/ (the audio engine fetches them over http).
+//
+//   node tools/build.mjs            build once
+//   node tools/build.mjs --watch    rebuild on every change
+//   node tools/build.mjs --watch --serve [--port=8080]   and serve dist/ over http (npm run dev)
+import * as esbuild from 'esbuild';
+import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const DIST = path.join(ROOT, 'dist');
+const watch = process.argv.includes('--watch');
+const port = Number((process.argv.find(a => a.startsWith('--port=')) || '').slice(7)) || 8080;
+
+const common = {
+  bundle: true, write: false, charset: 'utf8', logLevel: 'warning',
+  loader: { '.html': 'text', '.woff2': 'dataurl' },
+  // the audio engine lives in src/wage_engine; game code imports it as '@wage' (adjust if its entry file differs)
+  alias: { '@wage': path.join(ROOT, 'src/wage_engine/src/index.js') },
+};
+const jsOpts = entry => ({ ...common, entryPoints: [path.join(ROOT, entry)], format: 'iife', banner: { js: "'use strict';" } });
+const cssOpts = { ...common, entryPoints: [path.join(ROOT, 'css/main.css')] };
+
+// a script inside <script>: nothing in it may end the element or open an HTML comment
+const safeScript = s => s.replace(/<\/script/gi, '<\\/script').replace(/<script/gi, '\\x3Cscript').replace(/<!--/g, '\\x3C!--');
+
+function page(css, js) {
+  const tpl = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  return tpl.replace('<!-- build:css -->', () => `<style>\n${css}</style>`).replace('<!-- build:js -->', () => `<script>\n${safeScript(js)}</script>`);
+}
+
+function copyDir(from, to) {
+  if (!fs.existsSync(from)) return;
+  fs.mkdirSync(to, { recursive: true });
+  for (const e of fs.readdirSync(from, { withFileTypes: true })) {
+    if (e.name.startsWith('.')) continue;
+    const a = path.join(from, e.name), b = path.join(to, e.name);
+    e.isDirectory() ? copyDir(a, b) : fs.copyFileSync(a, b);
+  }
+}
+
+async function buildAll() {
+  const t0 = Date.now();
+  const [css, game, test] = await Promise.all([esbuild.build(cssOpts), esbuild.build(jsOpts('src/main.js')), esbuild.build(jsOpts('src/debug/test-entry.js'))]);
+  const cssText = css.outputFiles[0].text;
+  fs.mkdirSync(DIST, { recursive: true });
+  fs.writeFileSync(path.join(DIST, 'index.html'), page(cssText, game.outputFiles[0].text));
+  fs.writeFileSync(path.join(DIST, 'test.html'), page(cssText, test.outputFiles[0].text));
+  copyDir(path.join(ROOT, 'assets/audio'), path.join(DIST, 'audio'));
+  console.log(`built dist/index.html and dist/test.html in ${Date.now() - t0} ms`);
+}
+
+try { await buildAll(); } catch (e) { if (!watch) process.exit(1); }
+if (watch) {
+  let timer = null;
+  for (const dir of ['src', 'css', 'assets', 'index.html']) {
+    const p = path.join(ROOT, dir); if (!fs.existsSync(p)) continue;
+    fs.watch(p, { recursive: true }, () => { clearTimeout(timer); timer = setTimeout(() => buildAll().catch(() => {}), 80); });
+  }
+  console.log('watching src/, css/, assets/ and index.html …');
+}
+if (process.argv.includes('--serve')) (await import('./serve.mjs')).serve(port);

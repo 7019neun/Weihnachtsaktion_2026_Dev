@@ -1,0 +1,71 @@
+/* The game's audio interface. Game code talks only to gameAudio; what actually plays the sound is a backend.
+   Today the backend is a silent stand-in (NULL_BACKEND): every call is accepted and does nothing, the built-in
+   synth keeps making all sounds. The wage audio engine (src/wage_engine) becomes the backend later, without any
+   change to the game code: gameAudio.setBackend(createWageBackend(...)) — see docs/AUDIO-INTEGRATION.md.
+
+   Rules: nothing in here may break the game (every backend call is guarded), and the game may call everything
+   every frame (enterScene, setPaused and setEnabled only reach the backend when something changes). */
+
+/**
+ * The contract a backend fulfils. Scene ids, FX, stinger and layer names follow the audio delivery spec
+ * (lowercase a-z 0-9 _; files ke_st_[scene]_layer_N.wav, ke_fx_[scene]_[name].wav, ke_stinger_[scene]_[name].wav).
+ * @typedef {object} AudioBackend
+ * @property {string} name
+ * @property {(scene: string|null, opts?: object) => any} enterScene     make this scene's sounds current (null: silence)
+ * @property {(name: string, opts?: object) => any} fx                  a one-shot of the current scene -> voice or null
+ * @property {(name: string, opts?: object) => any} stinger             a win/lose jingle (ducks the music) -> voice or null
+ * @property {(layers: Array<number|string>, opts?: object) => any} setLayers   the exact mix of soundtrack layers
+ * @property {(layer: number|string, on: boolean, opts?: object) => any} setLayer
+ * @property {(note: number|string, velocity?: number) => any} noteOn   the current scene's sampler
+ * @property {(note: number|string) => any} noteOff
+ * @property {() => any} allNotesOff
+ * @property {(paused: boolean) => any} setPaused                       menu open, phone held upright, …
+ * @property {(enabled: boolean) => any} setEnabled                     the sound switch in the menu
+ * @property {(bus: string, value: number) => any} setVolume             'master' | 'music' | 'fx' | 'stinger' | 'sampler'
+ */
+
+/** @type {AudioBackend} */
+const NULL_BACKEND = {
+  name: 'none',
+  enterScene() {}, fx() { return null; }, stinger() { return null; }, setLayers() {}, setLayer() {},
+  noteOn() { return null; }, noteOff() {}, allNotesOff() {}, setPaused() {}, setEnabled() {}, setVolume() {},
+};
+
+let backend = NULL_BACKEND;
+const state = { scene: null, paused: false, enabled: true };
+const warned = new Set();
+function guard(what, fn, fallback) {
+  try { return fn(); } catch (e) { if (!warned.has(what)) { warned.add(what); try { console.warn('[audio]', what, e); } catch (x) {} } return fallback; }
+}
+
+const gameAudio = {
+  get backend() { return backend; },
+  get scene() { return state.scene; },
+  get paused() { return state.paused; },
+  get enabled() { return state.enabled; },
+
+  /** swap the backend; the new one is brought up to date (sound switch, pause, current scene) */
+  setBackend(b) {
+    backend = b || NULL_BACKEND;
+    guard('setEnabled', () => backend.setEnabled(state.enabled));
+    guard('setPaused', () => backend.setPaused(state.paused));
+    if (state.scene) guard('enterScene', () => backend.enterScene(state.scene, { crossfade: 0 }));
+  },
+
+  enterScene(scene, opts) { if (scene === state.scene) return; state.scene = scene; guard('enterScene', () => backend.enterScene(scene, opts)); },
+  setPaused(paused) { paused = !!paused; if (paused === state.paused) return; state.paused = paused; guard('setPaused', () => backend.setPaused(paused)); },
+  setEnabled(enabled) { enabled = !!enabled; if (enabled === state.enabled) return; state.enabled = enabled; guard('setEnabled', () => backend.setEnabled(enabled)); },
+  /** once per frame: the scene the game is in, whether it is paused, whether sound is on */
+  sync({ scene, paused, enabled }) { this.setEnabled(enabled); this.setPaused(paused); if (scene !== undefined) this.enterScene(scene); },
+
+  fx(name, opts) { return guard('fx', () => backend.fx(name, opts), null); },
+  stinger(name, opts) { return guard('stinger', () => backend.stinger(name, opts), null); },
+  setLayers(layers, opts) { return guard('setLayers', () => backend.setLayers(layers, opts)); },
+  setLayer(layer, on, opts) { return guard('setLayer', () => backend.setLayer(layer, on, opts)); },
+  noteOn(note, velocity) { return guard('noteOn', () => backend.noteOn(note, velocity), null); },
+  noteOff(note) { return guard('noteOff', () => backend.noteOff(note)); },
+  allNotesOff() { return guard('allNotesOff', () => backend.allNotesOff()); },
+  setVolume(bus, value) { return guard('setVolume', () => backend.setVolume(bus, value)); },
+};
+
+export { gameAudio, NULL_BACKEND };
