@@ -1,0 +1,11 @@
+/* All styles of the game, in cascade order (the order matters: later files override earlier ones). */
+@import './01-fonts.css';
+@import './02-layout.css';
+@import './03-dialogue.css';
+@import './04-menu.css';
+@import './05-quest.css';
+@import './06-touch.css';
+@import './07-overlays.css';
+@import './08-arcade.css';
+@import './09-endcard-scoreboard.css';
+@import './10-phones.css';

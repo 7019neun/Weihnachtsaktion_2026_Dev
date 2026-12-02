@@ -1,0 +1,10 @@
+{
+  "$schema": "../../../docs/schema/ke-sampler.schema.json",
+  "type": "ke-sampler",
+  "instrument": "bell",
+  "description": "Bell Sampler! Lol",
+  "release": 0.25,
+  "zones": [
+    { "file": "ke_bell_sampler_c2.wav", "name": "bell_low",  "rootNote": "C4" }
+  ]
+}

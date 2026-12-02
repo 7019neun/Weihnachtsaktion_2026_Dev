@@ -1,0 +1,12 @@
+{
+  "$schema": "../../../docs/schema/ke-soundtrack.schema.json",
+  "type": "ke-soundtrack",
+  "scene": "race",
+  "key": "Eb major",
+  "bpm": 180,
+  "bars": 32,
+  "beatsPerBar": 7,
+  "layers": [
+    { "layer": 0, "name": "base"}
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "$schema": "../../../docs/schema/ke-soundtrack.schema.json",
+  "type": "ke-soundtrack",
+  "scene": "title_epic",
+  "bpm": 80,
+  "bars": 16,
+  "beatsPerBar": 4,
+  "layers": [
+    { "layer": 0, "name": "base" }
+]
+}
