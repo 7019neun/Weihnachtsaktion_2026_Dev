@@ -1,0 +1,31 @@
+/* The one AudioContext of the game, and the bus the built-in synth plays into.
+   Everything that makes sound uses this context: the synth (synth.js, sounds.js, the race engine) today, and the
+   wage audio engine later (new AudioEngine({ context: acx() }), see docs/AUDIO-INTEGRATION.md). The synth does not
+   play straight into the speakers but into synthBus; setSynthTarget() can route it into a bus of the audio engine,
+   so the engine's master volume, pause and limiter apply to the old sounds as well. */
+
+let AC = null, synthBus = null, synthTarget = null;
+
+/* the context, created on first use (browsers only start it after a tap or key press) */
+function acx() {
+  if (!AC) {
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {} // iOS 17+: play like media, even with the silent switch on
+    try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; }
+  }
+  if (AC && AC.state === 'suspended') { try { AC.resume(); } catch (e) {} }
+  return AC;
+}
+
+/* the node the synth connects its voices to (a gain of 1 into the speakers, or into setSynthTarget's node) */
+function synthOut(a) {
+  if (!synthBus || synthBus.context !== a) { synthBus = a.createGain(); synthBus.connect(synthTarget || a.destination); }
+  return synthBus;
+}
+
+/* route the synth into another node of the same context (null: back to the speakers) */
+function setSynthTarget(node) {
+  synthTarget = node || null;
+  if (synthBus) { try { synthBus.disconnect(); } catch (e) {} synthBus.connect(synthTarget || synthBus.context.destination); }
+}
+
+export { acx, synthOut, setSynthTarget };
