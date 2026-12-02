@@ -1,0 +1,57 @@
+/* Synthesised sound effects of the current game (noise hits, sweeps, bells, trumpet, bird song, machine sounds, the jingle melody). */
+import { acx, synthOut } from './context.js';
+import { snd, tone } from './synth.js';
+import { gameAudio } from './audio.js';
+
+/* ---------- a tiny synth for the sounds you record ---------- */
+let NB = null;
+function noiseBuf(a) { if (!NB) { NB = a.createBuffer(1, a.sampleRate, a.sampleRate); const d = NB.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } return NB; }
+function noiseHit(dur, gain, freq, q, delay, type) {
+  if (!snd) return; const a = acx(); if (!a) return;
+  try {
+    const t = a.currentTime + (delay || 0), s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+    s.buffer = noiseBuf(a); f.type = type || 'bandpass'; f.frequency.value = freq; f.Q.value = q || 1;
+    g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(f); f.connect(g); g.connect(synthOut(a)); s.start(t); s.stop(t + dur + 0.02);
+  } catch (e) {}
+}
+function sweep(f0, f1, dur, type, gain, delay) {
+  if (!snd) return; const a = acx(); if (!a) return;
+  try {
+    const t = a.currentTime + (delay || 0), o = a.createOscillator(), g = a.createGain();
+    o.type = type || 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain || 0.1, t + Math.min(0.01, dur / 4)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(synthOut(a)); o.start(t); o.stop(t + dur + 0.03);
+  } catch (e) {}
+}
+function bigBell(f, gain, delay) { [[0.5, 1, 2.6], [1, 0.9, 2.3], [1.19, 0.45, 1.6], [1.56, 0.3, 1.2], [2, 0.45, 1.0], [2.51, 0.15, 0.7], [3.2, 0.08, 0.4]].forEach(([m, gn, d]) => tone(f * m, d, 'sine', gain * gn, delay)); }
+function trumpetNote(f, dur, delay, gain) {
+  if (!snd) return; const a = acx(); if (!a) return;
+  try {
+    const t = a.currentTime + (delay || 0), o = a.createOscillator(), fl = a.createBiquadFilter(), g = a.createGain(), lfo = a.createOscillator(), lg = a.createGain(), gn = gain || 0.09;
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(f, t); lfo.frequency.value = 5.2; lg.gain.value = f * 0.011; lfo.connect(lg); lg.connect(o.frequency);
+    fl.type = 'lowpass'; fl.Q.value = 2; fl.frequency.setValueAtTime(500, t); fl.frequency.exponentialRampToValueAtTime(2600, t + 0.05); fl.frequency.exponentialRampToValueAtTime(1500, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gn, t + 0.03); g.gain.setValueAtTime(gn, t + Math.max(0.04, dur - 0.06)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(fl); fl.connect(g); g.connect(synthOut(a)); o.start(t); lfo.start(t); o.stop(t + dur + 0.03); lfo.stop(t + dur + 0.03);
+  } catch (e) {}
+}
+const chirp = (f0, f1, dur, delay, gain) => sweep(f0, f1, dur, 'sine', gain || 0.05, delay);
+function birdSong(delay, gain) { const d = delay || 0; [[3400, 4600, .07, 0], [4600, 3200, .06, .1], [3600, 4800, .05, .2], [4800, 3800, .05, .27], [3000, 4200, .08, .37], [4200, 4300, .04, .47], [4400, 3400, .07, .54]].forEach(([a, b, du, t]) => chirp(a, b, du, d + t, gain || 0.045)); }
+const thump = (d, g) => { sweep(150, 45, 0.16, 'sine', g || 0.16, d); noiseHit(0.03, (g || 0.16) * 0.4, 800, 1, d); };
+const clack = (d, g) => noiseHit(0.035, g || 0.1, 2200, 2, d);
+const tick = (d, g) => noiseHit(0.02, g || 0.06, 5000, 3, d, 'highpass');
+const beep = (d, g) => { tone(1760, 0.07, 'square', g || 0.05, d); tone(2093, 0.09, 'square', g || 0.05, (d || 0) + 0.09); };
+const JB = [[329.63, .22], [329.63, .22], [329.63, .46], [329.63, .22], [329.63, .22], [329.63, .46], [329.63, .22], [392, .22], [261.63, .32], [293.66, .14], [329.63, .8]];
+
+/* a bird call: the bird sampler of the current audio scene (forest: ke_bird_sampler, 4 recordings in turn), or the
+   synth's birdSong when the scene has no bird. gain as for birdSong (0.05 = full); the sampler's level follows it. */
+const BIRD_NOTE = 'C4'; // the root note in ke_bird_sampler.json: the recordings play untransposed
+function birdCall(delay, gain) { // -> true when the sampler played it
+  if (!snd) return false;
+  const g = gain || 0.045;
+  const velocity = Math.max(1, Math.round(127 * Math.sqrt(Math.min(1, g / 0.05)))); // sampler level = (v/127)^2 = g / 0.05
+  if (gameAudio.noteOn(BIRD_NOTE, velocity, { delay: delay || 0 })) return true;
+  birdSong(delay, g); return false;
+}
+
+export { JB, beep, bigBell, birdCall, birdSong, chirp, clack, noiseHit, sweep, thump, tick, trumpetNote };

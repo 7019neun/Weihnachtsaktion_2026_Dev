@@ -1,0 +1,181 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "ke-sampler.schema.json",
+  "title": "KE sampler description (ke_[instrument]_sampler.json)",
+  "type": "object",
+  "required": [
+    "zones"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "type": {
+      "const": "ke-sampler"
+    },
+    "instrument": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$",
+      "description": "Must match the file name ke_[instrument]_sampler.json"
+    },
+    "description": {
+      "type": "string"
+    },
+    "middleC": {
+      "enum": [
+        "C4",
+        "C3"
+      ],
+      "default": "C4",
+      "description": "Name of MIDI note 60 in this file: C4 (scientific, Logic) or C3 (Ableton, Cubase, FL Studio)"
+    },
+    "pitched": {
+      "type": "boolean",
+      "default": true,
+      "description": "false: the recordings have no clear pitch (birdsong, noises); the validator skips its pitch check and rootNote is only the reference for transposing"
+    },
+    "release": {
+      "type": "number",
+      "minimum": 0,
+      "default": 0.15,
+      "description": "Fade-out after note off, seconds"
+    },
+    "attack": {
+      "type": "number",
+      "minimum": 0,
+      "default": 0.003,
+      "description": "Fade-in, seconds"
+    },
+    "velocityCurve": {
+      "type": "number",
+      "minimum": 0,
+      "default": 2,
+      "description": "gain = (velocity/127)^curve; 1 = linear, 0 = ignore velocity"
+    },
+    "maxVoices": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 16
+    },
+    "range": {
+      "type": "number",
+      "minimum": 0,
+      "default": 6,
+      "description": "Semitones playable beyond the outer root notes when keyLow/keyHigh are not set"
+    },
+    "retrigger": {
+      "type": "boolean",
+      "default": true
+    },
+    "volume": {
+      "type": "number",
+      "minimum": 0,
+      "default": 1
+    },
+    "pan": {
+      "type": "number",
+      "minimum": -1,
+      "maximum": 1
+    },
+    "zones": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "rootNote"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "file": {
+            "type": "string",
+            "pattern": "^[^/]+\\.wav$",
+            "description": "WAV file in the same folder (one recording)"
+          },
+          "files": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 4,
+            "items": {
+              "type": "string",
+              "pattern": "^[^/]+\\.wav$"
+            },
+            "description": "Round robin: 1-4 recordings of the same note (ke_x_sampler_c4_0.wav, _1, ...), played in turn"
+          },
+          "name": {
+            "type": "string"
+          },
+          "rootNote": {
+            "$ref": "#/definitions/note",
+            "description": "Pitch of the recording"
+          },
+          "keyLow": {
+            "$ref": "#/definitions/note",
+            "description": "Lowest note this sample plays (default: derived from neighbouring roots)"
+          },
+          "keyHigh": {
+            "$ref": "#/definitions/note",
+            "description": "Highest note this sample plays (default: derived from neighbouring roots)"
+          },
+          "tune": {
+            "type": "number",
+            "minimum": -1200,
+            "maximum": 1200,
+            "default": 0,
+            "description": "Correction in cents applied on playback (-7 if the recording is 7 cents sharp)"
+          },
+          "gain": {
+            "type": "number",
+            "minimum": 0,
+            "default": 1
+          },
+          "loopStart": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Sustain loop start, in samples"
+          },
+          "loopEnd": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Sustain loop end, in samples"
+          }
+        },
+        "oneOf": [
+          {
+            "required": [
+              "file"
+            ]
+          },
+          {
+            "required": [
+              "files"
+            ]
+          }
+        ]
+      }
+    },
+    "roundRobin": {
+      "enum": [
+        "cycle",
+        "random"
+      ],
+      "default": "cycle",
+      "description": "Round-robin variants ('files' with several WAVs): play them in order, or randomly (never the same twice in a row)"
+    }
+  },
+  "definitions": {
+    "note": {
+      "oneOf": [
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 127
+        },
+        {
+          "type": "string",
+          "pattern": "^[A-Ga-g](#|b)?-?[0-9]$"
+        }
+      ]
+    }
+  }
+}

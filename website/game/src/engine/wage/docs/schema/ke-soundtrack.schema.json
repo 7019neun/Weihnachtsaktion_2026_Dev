@@ -1,0 +1,31 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "ke-soundtrack.schema.json",
+  "title": "KE soundtrack description (ke_st_[scene].json)",
+  "type": "object",
+  "properties": {
+    "$schema": { "type": "string" },
+    "type": { "const": "ke-soundtrack" },
+    "scene": { "type": "string", "description": "Must match the file name ke_st_[scene].json" },
+    "description": { "type": "string" },
+    "key": { "type": "string", "description": "Musical key, informational (e.g. \"Eb major\")" },
+    "bpm": { "type": "number", "exclusiveMinimum": 0 },
+    "bars": { "type": "integer", "minimum": 1, "description": "Bars in the loop; enables quantize to 'bar' and 'beat'" },
+    "beatsPerBar": { "type": "integer", "minimum": 1, "maximum": 32, "default": 4 },
+    "volume": { "type": "number", "minimum": 0, "default": 1 },
+    "sampler": { "type": "string", "description": "Instrument this scene uses (ke_[instrument]_sampler)" },
+    "layers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["layer"],
+        "additionalProperties": false,
+        "properties": {
+          "layer": { "type": "integer", "minimum": 0, "maximum": 3 },
+          "name": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$", "description": "Usable in game code: soundtrack.setLayer('drums', true)" },
+          "volume": { "type": "number", "minimum": 0, "default": 1 }
+        }
+      }
+    }
+  }
+}

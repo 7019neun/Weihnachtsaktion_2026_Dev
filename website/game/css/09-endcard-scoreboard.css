@@ -1,0 +1,30 @@
+/* the Klangerfinder mark: crisp pixels scaled up (title screen top, end card signature) */
+.kflogo { display: block; margin: 0 auto; image-rendering: pixelated; }
+.tlogo { width: 96px; height: 48px; margin-bottom: 14px; opacity: .92; }
+.elogo { width: 64px; height: 32px; margin-top: -2px; opacity: .85; }
+@media (max-height: 520px) { .tlogo { width: 64px; height: 32px; margin-bottom: 6px; } .elogo { width: 48px; height: 24px; } }
+/* the time-trial scoreboard (drives after the ending) */
+.rscore .the.rsT { font-size: clamp(34px, 8vw, 52px); }
+.rsMain { font-size: 26px; } .rsMain b { font-size: 34px; letter-spacing: .04em; } .rsMain em { font-style: normal; color: #c4565f; margin-left: 6px; }
+.rsSub { font-size: 21px; opacity: .85; }
+.rsH { font-size: 17px; letter-spacing: .12em; text-transform: uppercase; opacity: .65; margin-top: 4px; }
+.rsList { list-style: none; margin: 0 auto; padding: 0; display: grid; gap: 2px; width: min(340px, 100%); }
+.rsList li { display: grid; grid-template-columns: 2.2em 1fr auto; gap: 10px; font-size: 21px; text-align: left; padding: 1px 8px; border-radius: 0; }
+.rsList li.me { background: rgba(196, 86, 95, .14); }
+#rsGo { width: auto; min-width: min(280px, 80%); text-align: center; background: transparent; color: #3a2a3c; border: 3px solid #3a2a3c; border-bottom-width: 5px; }
+#rsGo:hover, #rsGo:focus-visible { background: rgba(58, 42, 60, .08); }
+#ekeep { width: auto; min-width: min(280px, 80%); text-align: center; background: transparent; color: #3a2a3c; border: 3px solid #3a2a3c; border-bottom-width: 5px; }
+#ekeep:hover, #ekeep:focus-visible { background: rgba(58, 42, 60, .08); }
+.endc { z-index: 7; background: rgba(43, 34, 51, .55); }
+.endc .card { text-align: center; width: min(520px, 100%); padding: 18px 18px 18px; gap: 12px; }
+.endc .big { font-size: clamp(23px, 5.4vw, 30px); font-weight: 700; letter-spacing: .06em; line-height: 1.35; text-transform: uppercase; }
+.endc .the { font-size: clamp(42px, 10.5vw, 66px); letter-spacing: .12em; color: #c4565f; font-weight: 700; text-shadow: 0 3px 0 rgba(0,0,0,.2); }
+.endc .rr { grid-template-columns: 1fr 1fr; }
+/* first-steps hint: big plain text, no box, in the upper middle where the quest card and menu never reach */
+.walkhint { position: fixed; z-index: 4; left: 50%; top: min(24vh, 26%); transform: translateX(-50%); width: max-content; max-width: 92vw; pointer-events: none; text-align: center; color: #fff6e6; font-size: max(30px, calc(var(--u, 3) * 9.5px)); line-height: 1.2; letter-spacing: .05em; text-shadow: 0 3px 0 #2b2233, 0 -2px 0 #2b2233, 3px 0 0 #2b2233, -3px 0 0 #2b2233, 2px 2px 0 #2b2233, -2px 2px 0 #2b2233, 2px -2px 0 #2b2233, -2px -2px 0 #2b2233, 0 6px 14px rgba(0, 0, 0, .55); animation: hintin .6s ease-out both; transition: opacity .6s; }
+.walkhint[hidden] { display: none; }
+.walkhint.off { opacity: 0; }
+.walkhint .tc { display: none; }
+body.tc .walkhint .kb { display: none; } body.tc .walkhint .tc { display: inline; } body.tc .walkhint { font-size: max(26px, calc(var(--u, 3) * 9px)); }
+@keyframes hintin { from { opacity: 0; transform: translate(-50%, 10px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@media (prefers-reduced-motion: reduce) { .walkhint { animation: none; transition: none; } }

@@ -1,0 +1,22 @@
+{
+  "name": "ke-audio",
+  "version": "0.3.0",
+  "description": "Lightweight Web Audio engine for scene-based game audio: layered loop soundtracks, FX, stingers and a cubic-interpolation sampler",
+  "type": "module",
+  "main": "src/index.js",
+  "exports": "./src/index.js",
+  "files": ["src"],
+  "bin": { "ke-audio-check": "tools/ke-audio-check.mjs" },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "assets": "node tools/make-test-assets.mjs && node tools/ke-audio-check.mjs audio/assets --manifest audio/assets/manifest.json",
+    "check": "node tools/ke-audio-check.mjs audio/assets --manifest audio/assets/manifest.json",
+    "to16bit": "node tools/to16bit.mjs",
+    "demo": "npx --yes serve -l 8080 ."
+  },
+  "devDependencies": {
+    "node-web-audio-api": "^2.3.0"
+  },
+  "license": "UNLICENSED",
+  "private": true
+}

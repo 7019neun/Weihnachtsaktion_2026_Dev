@@ -1,0 +1,5 @@
+# built / installed: made again by npm ci, npm run build and npm run build:site (locally and on Netlify)
+node_modules/
+website/game/dist/
+website/_site/
+.DS_Store

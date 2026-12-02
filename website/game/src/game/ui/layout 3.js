@@ -1,0 +1,88 @@
+/* Placing speech bubbles, thoughts and prompts over the canvas; language switch; sizing; fullscreen. */
+import { $, VH, VW, ctx, cv, setVH, setVW } from '../../engine/canvas.js';
+import { actors, cur } from '../../engine/tilemap.js';
+import { RM, lang, setLang, tr } from '../../engine/i18n.js';
+import { NAMES, PROMPT, UI } from '../../data/texts.js';
+import { SCENES } from '../../data/dialogue.js';
+import { story } from '../state.js';
+import { toast, updateGoal } from '../hud.js';
+import { p } from '../player.js';
+import { view } from '../draw.js';
+import { setMenu, sndLabel } from './menu.js';
+import { MAX_CARRY, carriedList } from '../hens.js';
+import { levelHud } from '../../scenes/garden/levels.js';
+import { dlg } from '../dialog.js';
+import { leaveLabel } from '../places.js';
+import { setQuest } from '../quest.js';
+import { callPos } from '../effects.js';
+import { ipos, near } from '../interact.js';
+import { garagePromptId } from '../../scenes/garage/garage.js';
+import { extraLang } from '../extras.js';
+
+/* ---------- prompt, language and sizing ---------- */
+function headBubble(el, extraLift, who) {
+  const sc = cv.clientWidth / VW, W = cv.clientWidth;
+  const w = el.offsetWidth, h = el.offsetHeight;
+  const A = who || p, head = who ? (who.sit ? 26 : 30) : 30 + Math.max(0, p.z || 0);
+  const ax = (A.x - view.cx) * sc;
+  const x = Math.max(6, Math.min(W - w - 6, ax - w / 2));
+  const y = Math.max(9 * sc, (A.y - view.cy - head) * sc - h - sc * 7 - (extraLift || 0));
+  el.style.setProperty('--ax', Math.round(ax - x) + 'px');
+  el.style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px)';
+  return h;
+}
+function placeDlg() { if (!dlg.open) return; const l = dlg.lines[dlg.i]; let who = l && l.who ? actors.find(n => n.team === l.who) : null;
+  if (dlg.lines === SCENES.phone && !$('toast').hidden) $('toast').hidden = true; /* the 'Ari is calling' line would sit on her bubble */
+  if (l && l.who === 'ariV') { const q = callPos(); who = { x: q.x, y: q.y + 30 - 2 }; } /* Ari on the phone: the bubble points at the phone next to the player */ $('dlg').classList.toggle('office', !!(cur && cur.name === 'office') || dlg.lines === SCENES.phone); /* the compact bubble: office scenes and Ari's call */ headBubble($('dlg'), 0, who || null); }
+function placeThink() {
+  const el = $('think');
+  if (!(story.think > 0) || dlg.open || story.fadeDir !== 0) { el.hidden = true; return; }
+  el.hidden = false;
+  const lift = near ? $('prompt').offsetHeight + 12 : 0;
+  headBubble(el, lift - (RM ? 0 : Math.round(Math.sin(story.thinkT * 3) * 3)));
+  el.classList.toggle('out', story.think < 0.35);
+}
+function placePrompt() {
+  placeThink();
+  const el = $('prompt');
+  if (!near || dlg.open) { el.hidden = true; return; }
+  const sc = cv.clientWidth / VW, q = ipos(near);
+  el.hidden = false;
+  const label = near.id === 'garage' ? PROMPT[garagePromptId(near)] : near.id === 'door' ? { en: 'Enter office', de: 'Büro betreten' } : near.id === 'gate' ? (story.gateOpen ? PROMPT.gateC : PROMPT.gate) : near.id === 'pengate' ? (story.penOpen ? PROMPT.pengateC : PROMPT.pengate) : (near.id === 'hen' && near.ref.st === 'loose' && story.stage === 4) ? (carriedList().length >= MAX_CARRY ? PROMPT.full : PROMPT.pick) : near.id === 'restend' ? (p.rest.kind === 'hammock' ? PROMPT.getUp : PROMPT.standUp) : near.id === 'leave' ? leaveLabel() : PROMPT[near.id];
+  el.textContent = 'ENTER · ' + tr(label);
+  const w = el.offsetWidth, h = el.offsetHeight;
+  const x = Math.max(2, Math.min(cv.clientWidth - w - 2, (p.x - view.cx) * sc - w / 2)), y = Math.max(2, (p.y - view.cy - 30 - Math.max(0, p.z || 0)) * sc - h - sc * 2);
+  el.style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px)';
+}
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-i]').forEach(e => { e.textContent = UI[lang][e.dataset.i]; });
+  cv.setAttribute('aria-label', UI[lang].alt); $('lang').textContent = UI[lang].mLangT + ': ' + (lang === 'en' ? 'English' : 'Deutsch');
+  updateGoal(); sndLabel(); setQuest(); levelHud(); if (typeof extraLang === 'function') extraLang(); story.lvl = story.lvl; if (dlg.open) { const sh = dlg.shown / Math.max(1, dlg.full.length); const l = dlg.lines[dlg.i]; dlg.full = l[lang]; dlg.shown = dlg.full.length * sh; dlg.shownInt = -1; $('dn').textContent = l.who ? tr(NAMES[l.who]) : ''; $('dh').textContent = tr(UI).next; }
+}
+$('lang').addEventListener('click', e => { setLang(lang === 'en' ? 'de' : 'en'); try { localStorage.setItem('fp-lang', lang); } catch (x) {} applyLang(); });
+function size() {
+  const W = window.innerWidth || 800, H = window.innerHeight || 600;
+  const s = W < 600 ? Math.max(2, Math.floor(W / 190)) : Math.max(1, Math.floor(Math.min(W / 280, H / 160)));
+  setVW(Math.max(160, Math.floor(W / s))); setVH(Math.min(240, Math.max(120, Math.floor(H / s))));
+  cv.width = VW; cv.height = VH; ctx.imageSmoothingEnabled = false;
+  cv.style.width = VW * s + 'px'; cv.style.height = VH * s + 'px';
+  document.documentElement.style.setProperty('--u', String(s));
+}
+window.addEventListener('resize', size);
+/* fullscreen (Nov 10): the standard API, or Safari's webkit one (iPad). iPhones have no fullscreen for web pages: there the
+   button explains "Add to Home Screen" (the page carries web-app tags, so started from the home screen it has no browser bars). */
+const fsBtn = $('fs'), fsRoot = document.documentElement;
+const fsOK = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+const fsIPhone = !fsOK && /iPhone|iPod/.test(navigator.userAgent);
+if (navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || (!fsOK && !fsIPhone)) fsBtn.hidden = true;
+fsBtn.addEventListener('click', e => {
+  if (fsIPhone) { setMenu(false); toast(tr({ en: 'Fullscreen on iPhone: tap Share, then “Add to Home Screen”, and start the game from its icon.', de: 'Vollbild am iPhone: Teilen antippen, dann „Zum Home-Bildschirm“, und das Spiel über das Symbol starten.' }), 7); return; }
+  const lock = () => { try { screen.orientation.lock('landscape').catch(() => {}); } catch (x) {} };
+  try {
+    if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    else { const r = (fsRoot.requestFullscreen || fsRoot.webkitRequestFullscreen).call(fsRoot); if (r && r.then) r.then(lock).catch(() => {}); else lock(); }
+  } catch (x) {}
+});
+
+export { applyLang, placeDlg, placePrompt, size };

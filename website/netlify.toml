@@ -1,15 +1,34 @@
-# Klangerfinder Weihnachtsaktion 2026 · Dummy
+# Klangerfinder Weihnachtsaktion 2026
+# Netlify: base directory = website (Site configuration > Build & deploy). The game (./game, its sources) is built on
+# every deploy; game/tools/site.mjs then puts the site together in _site/: the website + game/dist (the game card links
+# game/dist/), without the game's sources, node_modules and WAV masters.
 [build]
-  publish = "."
+  publish = "_site"
+  command = "cd game && npm ci && npm run build:site"
 
+[build.environment]
+  NODE_VERSION = "22"
+  PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD = "1"   # playwright is only for the game's local tests
+
+# short addresses for the game
 [[redirects]]
-  from = "/game"
-  to = "/spiel/"
+  from = "/spiel"
+  to = "/game/dist/"
   status = 301
 
 [[redirects]]
   from = "/play"
-  to = "/spiel/"
+  to = "/game/dist/"
+  status = 301
+
+[[redirects]]
+  from = "/game"
+  to = "/game/dist/"
+  status = 301
+
+[[redirects]]
+  from = "/game/"
+  to = "/game/dist/"
   status = 301
 
 [[headers]]
@@ -23,3 +42,21 @@
   for = "/assets/*"
   [headers.values]
     Cache-Control = "public, max-age=604800"
+
+# the game's audio (rules from game/tools/cache-headers.mjs). The converted files carry a content hash in their name
+# (ke_st_forest_layer_0.c4371ede.ogg), so browsers may keep them for a year; the WAV fallbacks for a day.
+# Everything else (game/dist/index.html, game/dist/audio/manifest.json) keeps Netlify's default: revalidate on every visit.
+[[headers]]
+  for = "/game/dist/audio/*/*.ogg"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/game/dist/audio/*/*.m4a"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/game/dist/audio/*/*.wav"
+  [headers.values]
+    Cache-Control = "public, max-age=86400, must-revalidate"
