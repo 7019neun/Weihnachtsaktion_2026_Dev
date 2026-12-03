@@ -38,3 +38,7 @@
 #dp .dalay .mb { text-align: center; font-size: 19px; padding: 4px 8px 3px; }
 .dalay .mb.on { background: #c4565f; color: #fff6e6; }
 .dalay .dnone { font-size: 18px; opacity: .6; }
+
+.darow:has(.daplay) { grid-template-columns: minmax(6.5em, 9em) 1fr 3em 2.4em; }
+#dp .daplay { font-size: 16px; padding: 2px 6px; }
+.dafad .dnone { font-size: 18px; opacity: .6; }

@@ -25,7 +25,16 @@ const L = {
 const BUS_NAME = {
   master: { en: 'Master', de: 'Master' }, music: { en: 'Music', de: 'Musik' }, fx: { en: 'FX', de: 'FX' },
   stinger: { en: 'Stinger', de: 'Stinger' }, sampler: { en: 'Sampler', de: 'Sampler' }, synth: { en: 'Synth (old)', de: 'Synth (alt)' },
+  ambience: { en: 'Ambience', de: 'Atmo' },
 };
+const busName = b => (BUS_NAME[b] ? tr(BUS_NAME[b]) : b);   // (a bus without a label must not break the mixer)
+Object.assign(L, {
+  here: { en: 'This scene: ambience & FX', de: 'Diese Szene: Atmo & FX' },
+  amb: { en: 'Ambience', de: 'Atmo' },
+  noFx: { en: 'no ambience, no FX', de: 'keine Atmo, keine FX' },
+  copy: { en: 'Copy levels', de: 'Pegel kopieren' },
+  copied: { en: 'Copied: paste into src/engine/audio/levels.js', de: 'Kopiert: in src/engine/audio/levels.js einfügen' },
+});
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const dev = () => (gameAudio.backend && gameAudio.backend.dev) || null;
@@ -44,7 +53,10 @@ const layFaders = el('div', 'dafad');
 const mixHead = el('div', 'dsub');
 const faders = el('div', 'dafad');
 const reset = el('button', 'mb'); reset.type = 'button'; reset.id = 'damixreset';
-root.append(head, status, sceneRow, layHead, layers, layFaders, mixHead, faders, reset);
+const hereHead = el('div', 'dsub');
+const hereFaders = el('div', 'dafad');
+const copyBtn = el('button', 'mb'); copyBtn.type = 'button'; copyBtn.id = 'dacopy';
+root.append(head, status, sceneRow, layHead, layers, layFaders, mixHead, faders, reset, hereHead, hereFaders, copyBtn);
 $('dp').querySelector('.mc').insertBefore(root, $('dback'));
 
 function fader(label, value, onInput) {
@@ -59,14 +71,28 @@ function fader(label, value, onInput) {
 
 sel.addEventListener('change', () => { const d = dev(); if (d) d.setOverride(sel.value || null); });
 reset.addEventListener('click', () => { const d = dev(); if (d) { d.resetMix(); build(); } });
+copyBtn.addEventListener('click', () => {
+  const d = dev(); if (!d) return;
+  const text = d.levelsText();
+  try { console.log('[audio] levels for src/engine/audio/levels.js:\n' + text); } catch (e) {}
+  const done = () => { copyBtn.textContent = tr(L.copied); setTimeout(() => { copyBtn.textContent = tr(L.copy); }, 2500); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, done); else done();
+});
+/* a fader with a play button (FX): hear the sound at the level you set */
+function fxRow(label, value, onInput, onPlay) {
+  const row = fader(label, value, onInput);
+  const play = el('button', 'mb daplay', '▶'); play.type = 'button'; play.addEventListener('click', e => { e.preventDefault(); onPlay(); });
+  row.append(play);
+  return row;
+}
 
 /* full rebuild: when the panel opens, the scene changes or the engine starts */
 let builtFor = null;
 function build() {
   head.textContent = tr(L.head); sceneName.textContent = tr(L.scene); layHead.textContent = tr(L.layers);
-  mixHead.textContent = tr(L.mixer); reset.textContent = tr(L.reset);
+  mixHead.textContent = tr(L.mixer); reset.textContent = tr(L.reset); hereHead.textContent = tr(L.here); copyBtn.textContent = tr(L.copy);
   const d = dev();
-  for (const n of [sceneRow, layHead, layers, layFaders, mixHead, faders, reset]) n.hidden = !d;
+  for (const n of [sceneRow, layHead, layers, layFaders, mixHead, faders, reset, hereHead, hereFaders, copyBtn]) n.hidden = !d;
   if (!d) { builtFor = null; refresh(); return; }
 
   sel.replaceChildren(new Option(tr(L.follow), ''), ...d.delivered.map(id => new Option(id, id)));
@@ -83,7 +109,16 @@ function build() {
   layFaders.replaceChildren(...ls.map(l => fader(l.name || `layer ${l.index}`, l.volume, v => st.setLayerVolume(l.index, v))));
 
   const mix = d.mix;
-  faders.replaceChildren(...d.buses.map(b => fader(tr(BUS_NAME[b]), mix[b], v => gameAudio.setVolume(b, v))));
+  faders.replaceChildren(...d.buses.map(b => fader(busName(b), mix[b], v => gameAudio.setVolume(b, v))));
+
+  // the playing scene's atmosphere and FX, each with its own level (src/engine/audio/levels.js)
+  const rows = [];
+  if (s && s.ambience && s.ambience.enabled) rows.push(fader(tr(L.amb), s.ambience.volume, v => d.setAmbienceLevel(s.name, v)));
+  if (s && s.fx) for (const name of s.fx.sounds.keys()) {
+    const lv = (d.levels.FX[s.name] && d.levels.FX[s.name][name] != null) ? d.levels.FX[s.name][name] : 1;
+    rows.push(fxRow('FX ' + name, lv, v => d.setFxLevel(s.name, name, v), () => gameAudio.fx(name)));
+  }
+  hereFaders.replaceChildren(...(rows.length ? rows : [el('span', 'dnone', tr(L.noFx))]));
   builtFor = (d.playing || '') + '|' + (st && st.ready ? 'r' : '');
   refresh();
 }
