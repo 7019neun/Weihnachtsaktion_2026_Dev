@@ -1,0 +1,64 @@
+# Builds the game and publishes the website (with the game) on GitHub Pages, on every push to main.
+# One-time setup: repository Settings > Pages > Build and deployment > Source: "GitHub Actions".
+# The site is then at https://<owner>.github.io/<repository>/ (or a custom domain set on the same page).
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:            # "Run workflow" button in the Actions tab
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:                    # one deploy at a time; a newer push waits instead of cancelling a running deploy
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: game/package-lock.json
+
+      - name: Install (esbuild, ffmpeg-static)
+        working-directory: game
+        run: npm ci
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'   # playwright is only for the local tests
+
+      # the Opus/AAC files of earlier runs: only new or changed WAVs are encoded again (after npm ci, which empties node_modules)
+      - name: Cache converted audio
+        uses: actions/cache@v4
+        with:
+          path: game/node_modules/.cache/audio-convert
+          key: audio-convert-${{ hashFiles('game/assets/audio/**/*.wav', 'game/tools/audio-convert.mjs') }}
+          restore-keys: audio-convert-
+
+      - name: Build the game and assemble the site
+        working-directory: game
+        run: npm run build:site
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

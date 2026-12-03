@@ -145,6 +145,9 @@ mobile browsers.
 - `npm run dev` / `npm run serve` send these headers, answer `304` to unchanged files, and gzip text (`index.html`
   goes from about 1.2 MB to 0.4 MB).
 - The build writes the rules as `dist/_headers` (Netlify, Cloudflare Pages) and `dist/.htaccess` (Apache).
+- **GitHub Pages** (how the site is published: `.github/workflows/pages.yml`) ignores both files and sends
+  `Cache-Control: max-age=600` for everything. That still works: the hashed audio is cached for 10 minutes instead of a
+  year, and the engine fetches `manifest.json` with `cache: 'no-cache'`, so a new deploy's file names are seen at once.
 - For nginx:
 
   ```nginx

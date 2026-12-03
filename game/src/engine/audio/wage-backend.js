@@ -178,7 +178,9 @@ function startWage({ baseUrl = 'audio/' } = {}) {
   }
   wageStatus.state = 'loading'; wageStatus.note = baseUrl + 'manifest.json';
   // the manifest first: without one, no engine is created and the game sounds exactly as before
-  return fetch(baseUrl + 'manifest.json').then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(manifest => {
+  // no-cache: always ask the server (304 if unchanged). Hosts that cache everything for a while (GitHub Pages: 10 min)
+  // could otherwise hand out an old manifest that names audio files a new deploy has replaced.
+  return fetch(baseUrl + 'manifest.json', { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(manifest => {
     const ctx = acx();
     if (!ctx) throw new Error('no Web Audio');
     const audio = new AudioEngine({ context: ctx, baseUrl, ignoreMuteSwitch: true });

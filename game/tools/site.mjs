@@ -1,20 +1,25 @@
-// Puts the website together for publishing: website/_site/ = the website's own files + the built game.
-// The game lives inside the website (website/game/), so the website's "Spiel starten" card links to game/dist/.
-// Locally that works as it is (npm run build, then serve the website folder). For Netlify, the game's sources,
+// Puts the website together for publishing: _site/ (in the repository root) = the website's own files + the built game.
+// The game lives inside the website (game/), so the website's "Spiel starten" card links to game/dist/.
+// Locally that works as it is (npm run build, then serve the repository folder). For hosting, the game's sources,
 // node_modules and the WAV masters must not go online, so this copies only what the site needs:
-//   website/*            -> _site/            (without game/, _site/, netlify.toml)
-//   website/game/dist/*  -> _site/game/dist/  (without test.html and the _headers/.htaccess rules: Netlify reads
-//                                              the cache rules from website/netlify.toml; and without the WAVs that
-//                                              have Opus/AAC copies: every browser decodes AAC, so the ~130 MB of WAV
-//                                              fallbacks would only slow down every deploy. --with-wav keeps them)
-// Files of older builds are removed. Run by `npm run build:site` (website/netlify.toml runs it on every deploy).
+//   *              -> _site/            (without game/, _site/, .github/, netlify.toml)
+//   game/dist/*    -> _site/game/dist/  (without test.html and the _headers/.htaccess rules, and without the WAVs that
+//                                        have Opus/AAC copies: every browser decodes AAC, so the ~130 MB of WAV
+//                                        fallbacks would only slow down every deploy. --with-wav keeps them)
+// plus what static hosts without server rules (GitHub Pages) need: small redirect pages for the short addresses
+// (/spiel, /play, /game -> game/dist/), .nojekyll, and robots.txt while the site is not public (NOINDEX).
+// Files of older builds are removed. Run by `npm run build:site`; .github/workflows/pages.yml runs it on every push to main.
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 
 const GAME = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const WEB = path.resolve(GAME, '..');
 const args = process.argv.slice(2), withWav = args.includes('--with-wav');
 const OUT = path.resolve(WEB, args.find(a => !a.startsWith('--')) || '_site');
-const SKIP = new Set(['.DS_Store', '.git', '.gitignore', 'netlify.toml', 'test.html', '_headers', '.htaccess']);
+const SKIP = new Set(['.DS_Store', '.git', '.github', '.gitignore', 'node_modules', 'netlify.toml', 'test.html', '_headers', '.htaccess']);
+/* short addresses: GitHub Pages has no server redirects, so each gets a tiny page that forwards (relative, so it also
+   works under https://<user>.github.io/<repository>/) */
+const REDIRECTS = { spiel: 'game/dist/', play: 'game/dist/', game: 'game/dist/' };
+const NOINDEX = true;          // the site is still a preview: keep search engines out (false at launch)
 const copy2 = n => / 2(\.\w+)?$/.test(n);                     // Finder/iCloud copies like "index 2.html"
 
 if (!fs.existsSync(path.join(GAME, 'dist', 'index.html'))) { console.error('site: no game/dist/index.html, run npm run build first'); process.exit(1); }
@@ -44,6 +49,19 @@ function copy(from, to, skipDirs = []) {
 }
 copy(WEB, OUT, [GAME, OUT]);
 copy(path.join(GAME, 'dist'), path.join(OUT, 'game', 'dist'));
+
+function write(rel, text) {
+  const p = path.join(OUT, rel); fs.mkdirSync(path.dirname(p), { recursive: true }); keep.add(path.dirname(p)); keep.add(p);
+  if (!fs.existsSync(p) || fs.readFileSync(p, 'utf8') !== text) { fs.writeFileSync(p, text); copied++; }
+}
+for (const [from, to] of Object.entries(REDIRECTS)) {
+  const target = '../' + to;
+  write(`${from}/index.html`, `<!doctype html><meta charset="utf-8"><title>Santa braucht Hilfe</title>
+<meta name="robots" content="noindex"><link rel="canonical" href="${target}"><meta http-equiv="refresh" content="0; url=${target}">
+<script>location.replace(${JSON.stringify(target)} + location.search + location.hash)</script><a href="${target}">Zum Spiel</a>\n`);
+}
+write('.nojekyll', '');
+if (NOINDEX) write('robots.txt', 'User-agent: *\nDisallow: /\n');
 
 let removed = 0;
 (function prune(dir) {

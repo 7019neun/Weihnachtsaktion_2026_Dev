@@ -8,7 +8,8 @@ npx playwright install chromium   # once, for the tests
 npm run build        # dist/index.html: the whole game in one file (dist/test.html: the same with the test hook)
 npm run dev          # rebuild on every change, serve at http://localhost:8080/  (#dev opens the developer menu)
 npm run build:wav    # build without converting the audio to Opus/AAC (needs no ffmpeg)
-npm run build:site   # build, then assemble ../_site/ (website + game/dist, without sources) for Netlify, which runs this on every deploy
+npm run build:site   # build, then assemble ../_site/ (website + game/dist, without sources): what GitHub Pages publishes
+#                      (.github/workflows/pages.yml runs it on every push to main)
 # the website links the game as game/dist/: serve the website folder (npx serve ..) after npm run build
 npm test             # Playwright tests against dist/test.html
 ```
