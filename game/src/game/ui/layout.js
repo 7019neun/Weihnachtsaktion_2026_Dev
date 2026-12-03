@@ -62,10 +62,14 @@ function applyLang() {
 }
 $('lang').addEventListener('click', e => { setLang(lang === 'en' ? 'de' : 'en'); try { localStorage.setItem('fp-lang', lang); } catch (x) {} applyLang(); });
 
-/* Portrait (Dec 3): played like a Game Boy. The screen sits at the top, below the menu chip, and the touch controls get
-   the space under it. PORTRAIT_VW = how many game pixels wide the screen is (about): smaller = more zoomed in.
-   The scale is a whole number of DEVICE pixels per game pixel (3 on a 2x screen = 1.5 CSS px), so it stays sharp. */
-const PORTRAIT_VW = 240, TOP_BAR = 52;
+/* Portrait (Dec 3): played like a Game Boy. The screen fills the upper two thirds (below the menu chip), the universal
+   controls (#gb) the lower third. The view follows that shape: about PORTRAIT_VW game pixels wide and as tall as the
+   space allows (up to PORTRAIT_VH_MAX), so the scenes show more above and below the player instead of black bars.
+   The scale is a whole number of DEVICE pixels per game pixel (4 on a 2x screen = 2 CSS px), so it stays sharp. */
+const PORTRAIT_VW = 200, PORTRAIT_VH_MAX = 360, TOP_BAR = 52, CONTROLS = 1 / 3;
+UI.en.gbUse = 'Use'; UI.de.gbUse = 'Nutzen';
+UI.en.mPadGb = 'Controls: Game Boy'; UI.de.mPadGb = 'Steuerung: Game Boy';
+UI.en.mPadSt = 'Controls: Joystick'; UI.de.mPadSt = 'Steuerung: Joystick';
 function size() {
   const W = window.innerWidth || 800, H = window.innerHeight || 600;
   const portrait = H > W;
@@ -75,8 +79,10 @@ function size() {
     const dpr = window.devicePixelRatio || 1;
     s = Math.max(1, Math.round(W * dpr / PORTRAIT_VW)) / dpr;
     const top = TOP_BAR + (($('sat') && $('sat').offsetHeight) || 0);
-    const pr = $('tprobe'), pads = pr && pr.offsetHeight ? pr.offsetHeight + (parseFloat(getComputedStyle($('touch')).bottom) || 0) + 12 : 0; // the controls (touch mode only)
-    setVW(Math.floor(W / s)); setVH(Math.min(240, Math.max(120, Math.floor((H - top - pads) / s))));
+    const touchOn = document.body.classList.contains('tc') || document.body.classList.contains('padsforce');
+    const pads = touchOn ? Math.round(H * CONTROLS) : 0;          // the control layer: the lower third (touch mode)
+    document.documentElement.style.setProperty('--ctlh', pads + 'px');
+    setVW(Math.floor(W / s)); setVH(Math.min(PORTRAIT_VH_MAX, Math.max(120, Math.floor((H - top - pads) / s))));
     $('frame').style.top = top + 'px';
     /* room between the screen and the controls? then the quest card goes there instead of over the screen */
     const below = top + VH * s + 8, room = H - pads - below;
@@ -94,6 +100,11 @@ function size() {
 window.addEventListener('resize', size);
 /* the controls appear, vanish (touch / keyboard mode) or change size: the portrait screen gets the space above them */
 if (window.ResizeObserver && $('tprobe')) new ResizeObserver(() => size()).observe($('tprobe'));
+/* touch / keyboard mode switches the portrait controls on and off: resize the screen with them */
+if (window.MutationObserver) { let tcWas = document.body.className; new MutationObserver(() => { const c = document.body.classList.contains('tc') + '|' + document.body.classList.contains('padsforce'); if (c !== tcWas) { tcWas = c; size(); } }).observe(document.body, { attributes: true, attributeFilter: ['class'] }); }
+/* menu > Controls (portrait): the Game Boy D-pad or a joystick, remembered on this device */
+try { if (localStorage.getItem('fp-pad') === 'stick') document.body.classList.add('padstick'); } catch (e) {}
+if ($('mpad')) $('mpad').addEventListener('click', () => { const on = document.body.classList.toggle('padstick'); try { localStorage.setItem('fp-pad', on ? 'stick' : 'gb'); } catch (e) {} });
 
 /* fullscreen (Nov 10): the standard API, or Safari's webkit one (iPad). iPhones have no fullscreen for web pages: there the
    button explains "Add to Home Screen" (the page carries web-app tags, so started from the home screen it has no browser bars). */
@@ -106,7 +117,7 @@ fsBtn.addEventListener('click', e => {
 
   try {
     if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
-    else { const r = (fsRoot.requestFullscreen || fsRoot.webkitRequestFullscreen).call(fsRoot); if (r && r.then) r.then(lock).catch(() => {}); else lock(); }
+    else { const r = (fsRoot.requestFullscreen || fsRoot.webkitRequestFullscreen).call(fsRoot); if (r && r.then) r.catch(() => {}); }
   } catch (x) {}
 });
 

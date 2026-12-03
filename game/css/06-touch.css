@@ -44,3 +44,49 @@ body.tc .touch, body.padsforce .touch { display: flex; } /* padsforce: developer
 .tprobe { position: absolute; left: 0; bottom: 0; width: 1px;
           height: max(var(--st), calc(var(--ah) * 2.17), calc(var(--pd) * 3.16));
           visibility: hidden; pointer-events: none; }
+/* ---------- portrait + touch: the universal control layer (#gb) in the lower third, the same in every scene ----------
+   (Dec 3) Game Boy layout. --ctlh = its height (set by size() in game/ui/layout.js: a third of the screen). */
+.gb { display: none; position: fixed; left: 0; right: 0; bottom: 0; z-index: 4; height: var(--ctlh, 33.333vh);
+  --g: min(calc(var(--ctlh, 33vh) * .58), 38vw);           /* D-pad size */
+  --b: min(calc(var(--ctlh, 33vh) * .26), 16vw);           /* red button size */
+  padding: 0 max(18px, env(safe-area-inset-right, 0px)) max(14px, env(safe-area-inset-bottom, 0px)) max(18px, env(safe-area-inset-left, 0px));
+  grid-template-columns: auto auto; justify-content: space-between; align-items: center;
+  background: linear-gradient(#231c2b, #1c1623); border-top: 3px solid #3a2a3c; touch-action: none; -webkit-user-select: none; user-select: none; }
+body.portrait.tc .gb, body.portrait.padsforce .gb { display: grid; }
+body.portrait.tc .touch, body.portrait.padsforce .touch { display: none; }
+.gb > * { pointer-events: auto; }
+.gbdir { position: relative; margin-bottom: calc(var(--ctlh, 33vh) * .06); width: var(--g); height: var(--g); touch-action: none; }
+/* the cross */
+.gbcross { position: absolute; inset: 0; }
+.gbcross .arm, .gbcross .hub { position: absolute; background: #3d3547; box-shadow: inset 0 calc(var(--g) * -.025) 0 #2a2433; }
+.gbcross .up, .gbcross .down { left: 33.5%; width: 33%; height: 34%; }
+.gbcross .left, .gbcross .right { top: 33.5%; height: 33%; width: 34%; }
+.gbcross .up { top: 0; border-radius: 8% 8% 0 0; } .gbcross .down { bottom: 0; border-radius: 0 0 8% 8%; }
+.gbcross .left { left: 0; border-radius: 8% 0 0 8%; } .gbcross .right { right: 0; border-radius: 0 8% 8% 0; }
+.gbcross .hub { left: 33%; top: 33%; width: 34%; height: 34%; box-shadow: none; }
+.gbcross .arm::after { content: ''; position: absolute; left: 50%; top: 50%; width: 0; height: 0; margin: -6px 0 0 -6px; border: 6px solid transparent; opacity: .55; }
+.gbcross .up::after { border-bottom-color: #fff6e6; margin-top: -9px; } .gbcross .down::after { border-top-color: #fff6e6; margin-top: -3px; }
+.gbcross .left::after { border-right-color: #fff6e6; margin-left: -9px; } .gbcross .right::after { border-left-color: #fff6e6; margin-left: -3px; }
+.gbdir[data-dir~="up"] .up, .gbdir[data-dir~="down"] .down, .gbdir[data-dir~="left"] .left, .gbdir[data-dir~="right"] .right { background: #7ec8ff; }
+.gbdir.run .arm { background: #6b5f3a; } .gbdir.run[data-dir~="up"] .up, .gbdir.run[data-dir~="down"] .down, .gbdir.run[data-dir~="left"] .left, .gbdir.run[data-dir~="right"] .right { background: #f3d98a; }
+/* or the joystick (menu > Controls) */
+.gbstick { display: none; position: absolute; inset: 0; }
+.gbbase { position: absolute; inset: 8%; border-radius: 50%; border: 3px solid var(--fg); background: rgba(43, 34, 51, .45); }
+.gbknob { position: absolute; left: 32%; top: 32%; width: 36%; height: 36%; border-radius: 50%; border: 3px solid var(--fg); border-bottom-width: 5px; background: rgba(43, 34, 51, .9); }
+.gbdir.on .gbknob { background: rgba(126, 200, 255, .55); } .gbdir.run .gbknob { background: #f3d98a; } .gbdir.run .gbbase { border-color: #f3d98a; }
+body.padstick .gbcross { display: none; } body.padstick .gbstick { display: block; }
+/* SELECT and START */
+/* SELECT and START sit at the bottom centre, outside the grid, so they never push the two sides apart */
+.gbmid { position: absolute; left: 50%; bottom: max(10px, env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); display: flex; gap: 4vw; }
+.gbpill { display: grid; justify-items: center; gap: 4px; font-size: clamp(14px, 3.6vw, 20px); letter-spacing: .06em; text-transform: uppercase; color: #b9aec6; }
+.gbp { width: clamp(38px, 11vw, 64px); height: clamp(12px, 3.4vw, 18px); border: 0; border-radius: 999px; background: #4a4256; transform: rotate(-25deg); padding: 0; touch-action: none; box-shadow: none; }
+.gbp.on, .gbp:active { background: #f3d98a; }
+/* the two red buttons: B (use) lower left, A (jump) upper right, like on the Game Boy */
+.gbab { position: relative; margin-bottom: calc(var(--ctlh, 33vh) * .1); width: calc(var(--b) * 2.35); height: calc(var(--b) * 2.1); }
+.gbbtn { position: absolute; display: grid; justify-items: center; gap: 4px; font-size: clamp(14px, 3.6vw, 20px); letter-spacing: .06em; text-transform: uppercase; color: #b9aec6; }
+.gbb { left: 0; bottom: 0; } .gba { right: 0; top: 0; }
+.gbr { width: var(--b); height: var(--b); border: 0; border-radius: 50%; padding: 0; background: #c8404c; box-shadow: inset 0 calc(var(--b) * -.08) 0 #8e2a35, 0 calc(var(--b) * .05) 0 #120e16; touch-action: none; font-size: 0; }
+.gbr.on { background: #e8606a; box-shadow: inset 0 calc(var(--b) * .05) 0 #8e2a35; transform: translateY(2px); }
+/* the menu button that switches the layout: only where it matters (portrait touch) */
+#mpad { display: none; } body.portrait.tc #mpad { display: block; }
+#mpad .stonly, body.padstick #mpad .gbonly { display: none; } body.padstick #mpad .stonly { display: inline; }

@@ -29,12 +29,12 @@ document.addEventListener('dblclick', e => e.preventDefault(), { passive: false 
 document.addEventListener('selectstart', e => e.preventDefault());
 document.addEventListener('selectionchange', () => { try { const s = getSelection(); if (s && s.rangeCount && !s.isCollapsed && !(s.anchorNode && s.anchorNode.parentElement && s.anchorNode.parentElement.closest('#derr'))) s.removeAllRanges(); } catch (e) {} });
 // on the touch controls the browser gets no long press at all (no selection, magnifier or callout); pointer events still drive them
-document.querySelectorAll('#touch .pad, #stick').forEach(el => el.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); }, { passive: false }));
+document.querySelectorAll('#touch .pad, #stick, #gb .pad, #gb .gbp, #gbdir').forEach(el => el.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); }, { passive: false }));
 document.addEventListener('contextmenu', e => { if (touchMode) e.preventDefault(); });
 let padCtxNow = '';
 /* pick the keyboard or the touch wording of a hint */
 const kt = (kb, tc) => touchMode ? tc : kb;
-function padTick() { const c = touchHooks.context(); if (c === padCtxNow) return; padCtxNow = c; $('touch').dataset.ctx = c; for (const k in TC) TC[k] = false; if (typeof stickReset === 'function' && stk) stickReset(); syncPads(); }
+function padTick() { const c = touchHooks.context(); if (c === padCtxNow) return; padCtxNow = c; $('touch').dataset.ctx = c; for (const k in TC) TC[k] = false; if (typeof stickReset === 'function' && stk) stickReset(); if (typeof gbReset === 'function' && gd) gbReset(); syncPads(); }
 pads.forEach(b => {
   const k = b.dataset.k;
   b.addEventListener('pointerdown', e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (x) {} if (k === 'jump' && !TC.jump) { if (inputHooks.jump) inputHooks.jump(); if (inputHooks.dialogOpen()) onUse(); } if (k === 'use') onUse(); TC[k] = true; syncPads(); });
@@ -70,6 +70,44 @@ stickEl.addEventListener('pointerdown', e => {
 stickEl.addEventListener('pointermove', e => { if (stk && e.pointerId === stk.id) stickMove(e); });
 ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => stickEl.addEventListener(t, e => { if (stk && e.pointerId === stk.id) stickReset(); }));
 stickEl.addEventListener('contextmenu', e => e.preventDefault());
+/* ---------- portrait: the universal control layer (#gb, Game Boy layout) ----------
+   The same in every scene: no context decides what the buttons do. The D-pad (or the joystick skin) gives the four
+   directions (diagonals too), and pushing past its edge runs (sprint). The buttons are ordinary pads (data-k): B = use,
+   A = jump, SELECT = duck; START opens the menu. Mini-games read the same keys as on a keyboard. */
+const gbDirEl = $('gbdir'), gbKnobEl = $('gbknob'), GB_ON = 0.22, GB_AXIS = 0.38, GB_RUN = 1.06;
+let gd = null, gdDir = null;
+function gbReset() {
+  gd = null; gdDir = null; stickAng = null;
+  if (gbKnobEl) gbKnobEl.style.transform = '';
+  if (gbDirEl) { gbDirEl.classList.remove('on', 'run'); gbDirEl.dataset.dir = ''; }
+  for (const k of STICK_KEYS) TC[k] = false; syncPads();
+}
+function gbMove(e) {
+  const dx = e.clientX - gd.cx, dy = e.clientY - gd.cy, d = Math.hypot(dx, dy), R = gd.R, k = Math.min(d, R * 0.62) / (d || 1);
+  if (gbKnobEl) gbKnobEl.style.transform = 'translate(' + Math.round(dx * k) + 'px,' + Math.round(dy * k) + 'px)';
+  const on = d > R * GB_ON, ux = dx / (d || 1), uy = dy / (d || 1);
+  stickAng = on ? Math.atan2(dy, dx) : null;
+  TC.left = on && ux < -GB_AXIS; TC.right = on && ux > GB_AXIS; TC.up = on && uy < -GB_AXIS; TC.down = on && uy > GB_AXIS;
+  TC.sprint = on && d > R * GB_RUN;                              // pushed past the edge of the pad: run
+  gbDirEl.classList.toggle('on', on); gbDirEl.classList.toggle('run', TC.sprint);
+  gbDirEl.dataset.dir = ['up', 'down', 'left', 'right'].filter(x => TC[x]).join(' ');
+  const dir = !on ? null : Math.abs(ux) > Math.abs(uy) ? (ux < 0 ? 'left' : 'right') : (uy < 0 ? 'up' : 'down');
+  if (dir && dir !== gdDir && touchHooks.stickDir) touchHooks.stickDir(dir); gdDir = dir;
+  syncPads();
+}
+if (gbDirEl) {
+  gbDirEl.addEventListener('pointerdown', e => {
+    e.preventDefault(); try { gbDirEl.setPointerCapture(e.pointerId); } catch (x) {}
+    const r = gbDirEl.getBoundingClientRect();
+    gd = { id: e.pointerId, cx: r.left + r.width / 2, cy: r.top + r.height / 2, R: r.width / 2 }; gbMove(e);
+  });
+  gbDirEl.addEventListener('pointermove', e => { if (gd && e.pointerId === gd.id) gbMove(e); });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => gbDirEl.addEventListener(t, e => { if (gd && e.pointerId === gd.id) gbReset(); }));
+  gbDirEl.addEventListener('contextmenu', e => e.preventDefault());
+}
+const gbStart = $('gbstart');
+if (gbStart) gbStart.addEventListener('pointerdown', e => { e.preventDefault(); if (inputHooks.escape) inputHooks.escape(); });
+
 window.addEventListener('blur', () => { for (const k in KB) KB[k] = false; for (const k in TC) TC[k] = false; syncPads(); });
 
 export { kt, padCtxNow, padTick, pads, stickAng, stk, syncPads, touchHooks, touchMode };

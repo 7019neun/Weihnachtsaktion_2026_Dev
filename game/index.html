@@ -24,6 +24,7 @@
     <button id="machb" class="mb" type="button" data-i="achT" hidden>Achievements</button>
     <button id="mdev" class="mb" type="button" hidden></button>
     <button id="fs" class="mb" type="button" data-i="mFs"></button>
+    <button id="mpad" class="mb" type="button"><span class="gbonly" data-i="mPadGb">Controls: Game Boy</span><span class="stonly" data-i="mPadSt">Controls: Joystick</span></button>
     <button id="rst" class="mb" type="button" data-i="mRestart"></button>
     <div id="rc" class="rc" hidden><div class="rq" data-i="rAsk"></div><div class="rr"><button id="ryes" class="mb warn" type="button" data-i="rYes"></button><button id="rno" class="mb" type="button" data-i="rNo"></button></div></div>
     <button id="mres" class="mb prim" type="button" data-i="mResume"></button>
@@ -170,6 +171,24 @@
     <button class="pad" type="button" data-k="sprint" data-i="bSprint"></button>
     <button class="pad" type="button" data-k="jump" data-i="bJump"></button>
     <button class="pad" type="button" data-k="duck" data-i="bDuck"></button>
+  </div>
+</div>
+
+<!-- portrait (touch): the universal control layer in the lower third, the same for every scene (src/engine/touch.js).
+     Game Boy layout: the D-pad (or a joystick: menu > Controls) on the left, SELECT = duck and START = menu in the
+     middle, two red buttons on the right: B = use (talk, open, next), A = jump. Push the D-pad past its edge to run. -->
+<div class="gb" id="gb" aria-label="Controls">
+  <div class="gbdir" id="gbdir" aria-label="D-pad">
+    <div class="gbcross" aria-hidden="true"><i class="arm up"></i><i class="arm left"></i><i class="arm right"></i><i class="arm down"></i><i class="hub"></i></div>
+    <div class="gbstick" aria-hidden="true"><div class="gbbase"></div><div class="gbknob" id="gbknob"></div></div>
+  </div>
+  <div class="gbmid">
+    <div class="gbpill"><button class="pad gbp" type="button" data-k="duck" aria-label="Select"></button><span data-i="bDuck">Duck</span></div>
+    <div class="gbpill"><button class="gbp" id="gbstart" type="button" aria-label="Start"></button><span data-i="menu">Menu</span></div>
+  </div>
+  <div class="gbab">
+    <div class="gbbtn gbb"><button class="pad gbr" type="button" data-k="use" aria-label="B"></button><span data-i="gbUse">Use</span></div>
+    <div class="gbbtn gba"><button class="pad gbr" type="button" data-k="jump" aria-label="A"></button><span data-i="bJump">Jump</span></div>
   </div>
 </div>
 
