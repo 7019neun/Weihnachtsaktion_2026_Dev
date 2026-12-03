@@ -100,7 +100,7 @@ function drawFlashlight(cx, cy) {
   // the beam follows where the player moves: the joystick's exact angle on phones, the movement direction (diagonals too) on keys
   const mv = Math.hypot(p.vx || 0, p.vy || 0) > 1, want = stickAng !== null && stk ? stickAng : mv ? Math.atan2(p.vy, p.vx) : (flA ?? FL_DIR[p.dir] ?? Math.PI / 2);
   if (flA === null) flA = want; else { let d = want - flA; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; flA += d * 0.25; }
-  const on = flBeamOn(), px0 = p.x - cx, py0 = p.y - cy - 10, ca = Math.cos(flA), sa = Math.sin(flA), hx = px0 + ca * 5, hy = py0 + 1 + sa * 4, bx = hx + ca * 2, by = hy + sa * 2; // the cone comes out of the torch's lamp
+  const on = flBeamOn(), px0 = p.x - cx, py0 = p.y - (p.z || 0) - cy - 10, ca = Math.cos(flA), sa = Math.sin(flA), hx = px0 + ca * 5, hy = py0 + 1 + sa * 4, bx = hx + ca * 2, by = hy + sa * 2; // the cone comes out of the torch's lamp; it rises with the player when he jumps (p.z, Dec 3)
   // two masks: the whole lit shape and its bright core (a cone ending in a round spot, plus the circle around the player)
   const shape = (m, halo, w0, D, R) => {
     m.clearRect(0, 0, VW, VH); m.fillStyle = '#fff'; m.globalCompositeOperation = 'source-over';
