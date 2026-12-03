@@ -10,6 +10,7 @@ import { changeMap } from '../../game/world.js';
 import { beep, chirp, clack, thump, tick, trumpetNote } from '../../engine/audio/sounds.js';
 import { focusSoon, onOverlayEscape, setOv } from '../../game/ui/overlays.js';
 import { gameAudio } from '../../engine/audio/audio.js';
+import { prepareMelody, stepNotes } from '../../game/melodies.js';
 
 /* the studio and its little DAW */
 const TRACKS = [
@@ -32,11 +33,27 @@ const SAMPLED = [
   // (semitones above the lowest chirp), and its 4 recordings take turns
   { inst: 'bird', notes: BIRD_N.map(b => 60 + Math.round(12 * Math.log2(b[0] / BIRD_LOW))), vel: 100 },
 ];
-function loadSamplers() { for (const s of SAMPLED) if (s) gameAudio.loadInstrument(s.inst, { ...s.opts, warm: s.notes }); }
-function sampled(ti, si) { const s = SAMPLED[ti]; return !!s && !!gameAudio.playNote(s.inst, s.notes[si], s.vel); }
+/* audio/midi/ke_midi_studio.midi sets the note of every step (channels 1 bells, 2 trumpet, 4 bird; 10 machines:
+   36 kick, 38 snare, 42 hat), one eighth note per step; until it is loaded the values above play */
+const STUDIO_CH = [0, 1, 9, 3];
+const MACH_KIND = { kick: 'k', snare: 's', hat: 'h' };
+let fromMidi = false;
+function applyMidi() {
+  if (fromMidi) return;
+  const st = stepNotes('studio', 8); if (!st) return;
+  fromMidi = true;
+  SAMPLED.forEach((s, ti) => { const row = st[STUDIO_CH[ti]]; if (s && row) s.notes = s.notes.map((n, i) => (row[i] != null ? row[i] : n)); });
+  const m = st[STUDIO_CH[2]]; if (m) m.forEach((k, i) => { if (MACH_KIND[k]) MACH[i] = MACH_KIND[k]; });
+}
+function loadSamplers() {
+  for (const s of SAMPLED) if (s) gameAudio.loadInstrument(s.inst, { ...s.opts, warm: s.notes });
+  prepareMelody('studio');
+}
+function sampled(ti, si) { applyMidi(); const s = SAMPLED[ti]; return !!s && !!gameAudio.playNote(s.inst, s.notes[si], s.vel); }
 const daw = { grid: [0, 1, 2, 3].map(() => new Array(8).fill(false)), playing: false, step: -1, timer: null, busy: false, built: false };
 function dawHit(ti, si) {
   if (snd && sampled(ti, si)) return;
+  applyMidi();
   if (ti === 0) bell(BELL_N[si], 0.09);
   else if (ti === 1) trumpetNote(TRUMP_N[si], 0.26, 0, 0.07);
   else if (ti === 2) { const m = MACH[si]; if (m === 'k') thump(0, 0.14); else if (m === 's') { clack(0, 0.12); beep(0, 0.025); } else tick(0, 0.08); }

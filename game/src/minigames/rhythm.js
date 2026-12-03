@@ -28,19 +28,22 @@ const RH_SONGS = {
     play: (f, d) => bigBell(f / 2, 0.12, 0), miss: () => bigBell(98, 0.05, 0) },
   // the bird: a little song of chirps
   bird: { notes: [[1568, .22, 'up'], [1760, .22, 'up'], [2093, .4, 'right'], [1760, .22, 'down'], [1568, .22, 'left'], [1319, .4, 'down'], [1568, .22, 'up'], [2093, .22, 'right'], [2349, .6, 'up']],
-    // with the scene's bird sampler (the forest): the melody's G6 is the recording's own pitch (C4 in ke_bird_sampler.json),
-    // the other notes transpose by their interval (-3..+7 semitones); the soundtrack ducks to 0.1 while it plays
+    // the melody: audio/midi/ke_midi_forest.midi on the bird sampler (its G6 is the recordings' own pitch, C4 in the
+    // file: 31 semitones below f). Older fallback: the forest scene's own sampler with the same mapping.
+    // The soundtrack ducks to 0.1 while a sampler plays it.
+    melody: { scene: 'forest', shift: -31 },
     sampler: { ref: 1568, root: 60, velocity: 110, duck: 0.1 },
     play: (f, d) => { sweep(f, f * 1.25, Math.min(0.16, d * 0.7), 'sine', 0.05, 0); sweep(f * 1.25, f, 0.06, 'sine', 0.03, Math.min(0.16, d * 0.7)); }, miss: () => sweep(900, 600, 0.12, 'triangle', 0.03, 0) },
   // the station roof: the station gong, the departure board flapping, a drill on the building site
-  hbf: { notes: [[659, .45, 'left', 'gong'], [523, .45, 'right', 'gong'], [392, .7, 'down', 'gong'], [0, .22, 'up', 'flap'], [0, .22, 'up', 'flap'], [0, .45, 'down', 'drill'], [0, .45, 'down', 'drill'], [523, .45, 'left', 'gong'], [784, .8, 'right', 'gong']],
+  // the melody: audio/midi/ke_midi_station.midi, the gong on the bell sampler; flap and drill (channel 10) stay synth
+  hbf: { melody: { scene: 'station', shift: 0 }, notes: [[659, .45, 'left', 'gong'], [523, .45, 'right', 'gong'], [392, .7, 'down', 'gong'], [0, .22, 'up', 'flap'], [0, .22, 'up', 'flap'], [0, .45, 'down', 'drill'], [0, .45, 'down', 'drill'], [523, .45, 'left', 'gong'], [784, .8, 'right', 'gong']],
     play: (f, d, kind) => { if (kind === 'flap') { for (let i = 0; i < 5; i++) clack(i * 0.04, 0.07); } else if (kind === 'drill') { for (let i = 0; i < 3; i++) { thump(i * 0.07, 0.12); noiseHit(0.05, 0.05, 1800, 1, i * 0.07); } } else { tone(f, 0.9, 'triangle', 0.07); tone(f * 2, 0.5, 'sine', 0.02); } },
     miss: () => tone(196, 0.12, 'sawtooth', 0.03) }
 };
 let RH = null; // { id, song, st, kp, flash, tries, retry, done }
 function rhStart(id) {
   const S = RH_SONGS[id]; if (!S) return false;
-  const smp = !!(S.sampler && gameAudio.hasSampler());
+  const smp = !!(S.sampler && (gameAudio.hasSampler() || (S.melody && gameAudio.midi(S.melody.scene))));
   RH = { id, S, tries: 0, kp: {}, smp };
   if (smp) gameAudio.duckMusic(S.sampler.duck, 0.4);
   rhReset(); return true;
@@ -49,7 +52,7 @@ function rhStop() { if (RH && RH.smp) gameAudio.duckMusic(1, 0.8); RH = null; }
 /* a hit: the scene's sampler when the song has one and it is loaded, else the song's synth sound */
 function rhPlay(n) {
   const mel = RH.S.melody;
-  if (mel && n.f > 0 && playMelodyNote(mel.scene, n.note != null ? n.note : noteOf(n.f) + mel.shift, n.velocity, n.d)) return;
+  if (mel && n.f > 0 && playMelodyNote(mel.scene, n.note != null ? n.note : noteOf(n.f) + mel.shift, n.velocity, n.d, n.channel)) return;
   const sm = RH.S.sampler;
   if (RH.smp && n.f > 0 && gameAudio.noteOn(sm.root + Math.round(12 * Math.log2(n.f / sm.ref)), sm.velocity)) return;
   RH.S.play(n.f, n.d, n.kind);

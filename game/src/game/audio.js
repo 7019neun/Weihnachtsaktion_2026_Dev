@@ -71,7 +71,8 @@ const NEXT = {
 };
 let lastScene, lastBackend;
 /* scenes whose melody (MIDI + sampler, game/melodies.js) is loaded when the player is there */
-const MELODY_FOR = { church: 'church', church_rosewindow: 'church', market: 'market', market_run: 'market' };
+const MELODY_FOR = { church: 'church', church_rosewindow: 'church', market: 'market', market_run: 'market',
+  forest: 'forest', forest_climb: 'forest', station: 'station', station_climb: 'station', station_maze: 'station', studio: 'studio' };
 function prefetchNext(scene) {
   const b = gameAudio.backend;                      // (again once the engine has started)
   if (scene === lastScene && b === lastBackend) return;

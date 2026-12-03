@@ -102,13 +102,18 @@ plays: `gameAudio.playNote(instrument, note, velocity)` returns `null` when it c
 
 ## Melodies from MIDI: church bells, market trumpet
 
-The two rhythm games that record a melody read it from a MIDI file and play it with a delivered sampler
+The rhythm games that record a melody, and the KE Studio, read it from a MIDI file and play it with a delivered sampler
 (`src/game/melodies.js`):
 
 | Scene | File (`assets/audio/midi/`) | Sampler | Plays in |
 |---|---|---|---|
 | church | `ke_midi_church.midi` (C3..C4, the bell ringers' peal) | `bell` (`range: 24`) | the bell rope rhythm game (`src/minigames/rhythm.js`), its playback |
 | market | `ke_midi_market.midi` (Jingle Bells, C4..G4) | `trumpet` | the trumpet rhythm game in the jump and run (`src/scenes/market/jumprun.js`), its playback |
+| forest | `ke_midi_forest.midi` (the bird's song, A3..G4) | `bird` (C4 = the recordings' own pitch) | the bird rhythm game at the top of the tree, its playback |
+| station | `ke_midi_station.midi` (gong G4..G5; channel 10: 75 board flap, 76 drill) | `bell` for the gong, synth for the noises | the rhythm game on the station roof |
+| studio | `ke_midi_studio.midi` (one eighth note per step, 8 steps) | channel 1 `bell`, 2 `trumpet`, 4 `bird`; channel 10 machines (36 kick, 38 snare, 42 hat, synth) | the KE Studio DAW's note for every step, and the jingle at the end |
+
+Channel 10 (MIDI drums) never goes to a sampler: its notes pick a synth noise (`DRUMS` in `src/game/melodies.js`).
 
 - **Notes and timing** come from the file: a note's start is when its arrow must be hit, its length is how long the
   trumpet holds it (bells ring out). The arrows are not in the file: the game's own arrow list is used in turn.

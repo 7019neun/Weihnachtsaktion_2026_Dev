@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "generated": "2026-12-03T14:54:11.736Z",
+  "generated": "2026-12-03T15:24:33.987Z",
   "scenes": {
     "fight": {
       "layers": [
@@ -215,12 +215,33 @@
       "bpm": 120,
       "range": "C3-C4"
     },
+    "forest": {
+      "file": "ke_midi_forest.midi",
+      "notes": 9,
+      "seconds": 2.96,
+      "bpm": 120,
+      "range": "A3-G4"
+    },
     "market": {
       "file": "ke_midi_market.midi",
       "notes": 11,
       "seconds": 3.8,
       "bpm": 120,
       "range": "C4-G4"
+    },
+    "station": {
+      "file": "ke_midi_station.midi",
+      "notes": 9,
+      "seconds": 4.43,
+      "bpm": 120,
+      "range": "G4-G5"
+    },
+    "studio": {
+      "file": "ke_midi_studio.midi",
+      "notes": 32,
+      "seconds": 2.35,
+      "bpm": 100,
+      "range": "C2-C6"
     }
   }
 }

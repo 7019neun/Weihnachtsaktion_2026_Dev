@@ -23,7 +23,8 @@ function playSrc(id) {
   else if (id === 'drill') for (let i = 0; i < 16; i++) { thump(i * 0.17, 0.12); noiseHit(0.06, 0.05, 1800, 1, i * 0.17); }
   else if (id === 'hbf') { playSrc('ticket'); setTimeout(() => { if (story.recording && story.recording.id === 'hbf') playSrc('flap'); }, 1000); setTimeout(() => { if (story.recording && story.recording.id === 'hbf') playSrc('drill'); }, 2500); }
   else if (id === 'bird') { // the bird sampler in the forest, else the synth
-    const sampled = birdCall(0.1, 0.05); birdCall(1.9, 0.045);
+    let sampled = playMelody('forest');                       // the MIDI song (ke_midi_forest.midi) on the bird sampler
+    if (!sampled) { sampled = birdCall(0.1, 0.05); birdCall(1.9, 0.045); } // else two calls (sampler or synth)
     if (sampled && story.recording) story.recording.sampler = true; // game/audio.js ducks the soundtrack while it plays
   }
 }
