@@ -17,6 +17,7 @@ import { p } from '../../game/player.js';
 import { view } from '../../game/draw.js';
 import { advance, dlg, tickDialog } from '../../game/dialog.js';
 import { trumpetNote } from '../../engine/audio/sounds.js';
+import { melodyNotes, noteOf, playMelodyNote } from '../../game/melodies.js';
 import { drawSnow } from '../../game/effects.js';
 import { setNear } from '../../game/interact.js';
 import { MGL, MGS, MG_FIN, MG_FLAGH, MG_GRAV, MG_POLE, MG_ROOFS, MG_RUN, MG_SONG, MG_WALK, mgHash, mgLevel, setMgLevel } from './jumprun-common.js';
@@ -205,14 +206,14 @@ function mgUpdate(dt) {
   }
 }
 function mgSongStart() {
-  const m = story.mg; const sc = Math.min(3.2, MG_SLOW * Math.pow(1.35, Math.floor((m.tries || 0) / 3))); m.song = MG_SONG.map(n => ({ ...n, t: n.t * sc, d: n.d * sc, res: 0, q: 0 })); m.st = -1.5; m.hit = 0; m.flash = 0; m.retry = 0;
+  const m = story.mg; const sc = Math.min(3.2, MG_SLOW * Math.pow(1.35, Math.floor((m.tries || 0) / 3))); m.song = (melodyNotes('market', MG_SONG.map(n => n.dir)) || MG_SONG).map(n => ({ ...n, t: n.t * sc, d: n.d * sc, res: 0, q: 0 })); m.st = -1.5; m.hit = 0; m.flash = 0; m.retry = 0; // the song: audio/midi/ke_midi_market.midi, else the built-in one
   for (const k of ['left', 'up', 'down', 'right']) m.kp[k] = down(k);
 }
 function mgSongPress(k) {
   const m = story.mg; let best = null;
   for (const n of m.song) if (!n.res && Math.abs(m.st - n.t) <= 0.3 && (!best || n.t < best.t)) best = n;
   if (!best) return;
-  if (best.dir === k) { best.res = 1; best.q = Math.abs(m.st - best.t) <= 0.09 ? 2 : 1; m.hit++; m.flash = 0.25; trumpetNote(best.f, best.d * 0.92, 0, 0.085); m.notes.push({ x: m.x + 20, y: 16, vx: 8 + Math.random() * 10, vy: 16, life: 1.2, n: (Math.random() * 7) | 0 }); }
+  if (best.dir === k) { best.res = 1; best.q = Math.abs(m.st - best.t) <= 0.09 ? 2 : 1; m.hit++; m.flash = 0.25; if (!playMelodyNote('market', best.note != null ? best.note : noteOf(best.f), best.velocity, best.d * 0.92)) trumpetNote(best.f, best.d * 0.92, 0, 0.085); m.notes.push({ x: m.x + 20, y: 16, vx: 8 + Math.random() * 10, vy: 16, life: 1.2, n: (Math.random() * 7) | 0 }); }
   else { best.res = 2; trumpetNote(best.f * 0.9, 0.12, 0, 0.04); }
 }
 function mgSong(dt) {

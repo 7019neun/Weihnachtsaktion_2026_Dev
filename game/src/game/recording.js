@@ -9,14 +9,15 @@ import { heart, p } from './player.js';
 import { say } from './dialog.js';
 import { SRC, recCount, recDone } from './places.js';
 import { JB, beep, bigBell, birdCall, clack, noiseHit, thump, trumpetNote } from '../engine/audio/sounds.js';
+import { playMelody } from './melodies.js';
 import { ipos } from './interact.js';
 import { rcStart } from '../scenes/race/race.js';
 import { RH_SONGS, rhStart } from '../minigames/rhythm.js';
 import { travelMap } from './travel-map.js';
 
 function playSrc(id) {
-  if (id === 'rope') [[0, 196], [0.85, 247], [1.7, 196], [2.55, 262]].forEach(([t, f]) => bigBell(f, 0.15, t));
-  else if (id === 'trumpet') { let t = 0; JB.forEach(([f, d]) => { trumpetNote(f, d * 0.92, t, 0.085); t += d + 0.03; }); }
+  if (id === 'rope') { if (!playMelody('church')) [[0, 196], [0.85, 247], [1.7, 196], [2.55, 262]].forEach(([t, f]) => bigBell(f, 0.15, t)); } // the MIDI melody on the bell sampler, else the synth
+  else if (id === 'trumpet') { if (!playMelody('market')) { let t = 0; JB.forEach(([f, d]) => { trumpetNote(f, d * 0.92, t, 0.085); t += d + 0.03; }); } }
   else if (id === 'ticket') { beep(0, 0.05); beep(0.32, 0.05); noiseHit(0.12, 0.05, 900, 1, 1.0); }
   else if (id === 'flap') { let t = 0; for (let i = 0; i < 28; i++) { clack(t, 0.07); t += 0.11 - i * 0.0028; } }
   else if (id === 'drill') for (let i = 0; i < 16; i++) { thump(i * 0.17, 0.12); noiseHit(0.06, 0.05, 1800, 1, i * 0.17); }

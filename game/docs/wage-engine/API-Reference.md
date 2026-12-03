@@ -56,6 +56,7 @@ new AudioEngine(options?)
 | `autoUnlock(target = document)` | | listen for gestures on another element |
 | `resolveUrl(fileName, kind)` | `string` | |
 | `sceneFiles(name)` | `string[]` | the (WAV) urls a manifest scene needs |
+| `loadMidi(scene)` | `Promise<song\|null>` | `midi/ke_midi_[scene].midi`, parsed with `parseMidi` (cached; `null` if the manifest's `midi` list doesn't have it) |
 | `prefetch(names)` | `Promise<{files, bytes}>` | download scenes' files without decoding, one at a time; a new call replaces the running one |
 | `cancelPrefetch({ drop = false })` | | stop it (and free the bytes it holds) |
 | `on(event, fn)` / `off(event, fn)` | unsubscribe fn | |
@@ -196,6 +197,21 @@ Definition: `'instrument'` (zones and options from `manifest.samplers`, i.e. the
 | `noteToMidi(note, middleC = 'C4')`, `midiToName(midi)` | `'Eb3'` ↔ `51`; `middleC: 'C3'` for Ableton/Cubase naming |
 | `parseSamplerDescription(json)`, `parseSoundtrackDescription(json)` | validate descriptions → `{ description, errors, warnings }` |
 | `DEFAULT_OPTIONS` | engine defaults |
+
+## MIDI (`parseMidi`, `writeMidi`)
+
+A light interpreter for Standard MIDI Files (type 0 and 1): notes, velocities, the tempo map, the time signature and
+track names. Controllers, pitch bend, program changes and SysEx are skipped.
+
+```js
+const song = parseMidi(arrayBuffer);
+// { notes: [{ time, duration, note, velocity, channel, track }], duration, bpm, timeSignature, ppq, tracks, format }
+const bytes = writeMidi([{ time: 0, duration: 0.5, note: 60, velocity: 100 }], { bpm: 120 });   // type 0
+```
+
+Times are in seconds, following tempo changes. Note-ons with velocity 0 count as note-offs. The validator lists
+`midi/ke_midi_[scene].midi` files in `manifest.midi` (`{ file, notes, seconds, bpm, range }`) and reports files that
+don't parse or have no notes.
 
 ## Errors
 

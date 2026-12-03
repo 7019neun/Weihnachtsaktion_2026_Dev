@@ -100,6 +100,28 @@ They load when the DAW opens (only the notes above are resampled ahead). Until t
 plays: `gameAudio.playNote(instrument, note, velocity)` returns `null` when it can't play, the same pattern as
 `noteOn`. To change a track's notes, edit `SAMPLED` in `daw.js`.
 
+## Melodies from MIDI: church bells, market trumpet
+
+The two rhythm games that record a melody read it from a MIDI file and play it with a delivered sampler
+(`src/game/melodies.js`):
+
+| Scene | File (`assets/audio/midi/`) | Sampler | Plays in |
+|---|---|---|---|
+| church | `ke_midi_church.midi` (C3..C4, the bell ringers' peal) | `bell` (`range: 24`) | the bell rope rhythm game (`src/minigames/rhythm.js`), its playback |
+| market | `ke_midi_market.midi` (Jingle Bells, C4..G4) | `trumpet` | the trumpet rhythm game in the jump and run (`src/scenes/market/jumprun.js`), its playback |
+
+- **Notes and timing** come from the file: a note's start is when its arrow must be hit, its length is how long the
+  trumpet holds it (bells ring out). The arrows are not in the file: the game's own arrow list is used in turn.
+  More or fewer notes than before are fine.
+- **When it loads:** the file and the sampler load as soon as the player is at the church or the market (map or
+  mission, `MELODY_FOR` in `src/game/audio.js`). Until then, and without the audio engine, the built-in melody and
+  the synth play, as before.
+- **New melodies:** export a MIDI file from any DAW (one track, or several: all notes are used), name it
+  `ke_midi_[scene].midi`, put it in `assets/audio/midi/`, run `npm run audio:check`. The check lists each file's
+  notes, length and range. Keep the notes inside the sampler's range (bell: C2..C6; trumpet: F#3..F#6, its C4, C5 and C6 recordings ± 6 semitones).
+- The two files in the repository were written from the melodies the game had built in, so the game plays exactly
+  as before, now with the samplers.
+
 ## Loading: formats, start screen, prefetch, caching
 
 The delivered WAVs are large (16-bit stereo, 48 kHz: about 190 KB per second; all scenes together about 130 MB).

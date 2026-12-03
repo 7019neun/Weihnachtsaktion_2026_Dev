@@ -11,6 +11,7 @@ import { encodeWav16 } from './wav.js';
 import { SceneDefinitionError } from './errors.js';
 import { setDefaultEngine, clearDefaultEngine } from './registry.js';
 import { DEFAULT_FOLDERS, fileName } from './naming.js';
+import { parseMidi } from './midi.js';
 
 export const DEFAULT_OPTIONS = {
   /** URL prefix for all audio files. */
@@ -294,6 +295,27 @@ export class AudioEngine extends Emitter {
   cancelPrefetch({ drop = false } = {}) {
     this._prefetchGen++;
     if (drop) { this._prefetched.clear(); this._prefetchBytes = 0; }
+  }
+
+  /**
+   * A scene's melody file (midi/ke_midi_[scene].midi), parsed: { notes: [{ time, duration, note, velocity, … }], … }.
+   * Cached. Resolves null when the manifest lists MIDI files and this one is not among them, or it does not load.
+   * @param {string} name  scene name (the [scene] in the file name)
+   * @returns {Promise<object|null>}
+   */
+  loadMidi(name) {
+    this._midi = this._midi || new Map();
+    if (this._midi.has(name)) return this._midi.get(name);
+    const listed = this.manifest && this.manifest.midi;
+    const entry = listed ? listed[name] : undefined;
+    const p = listed && !entry ? Promise.resolve(null) : (async () => {
+      const url = this.resolveUrl((entry && entry.file) || fileName.midi(name), 'midi');
+      const r = await this._fetchBytes(url);
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      return parseMidi(r.data);
+    })().catch((e) => { this._reportError(null, new Error(`midi "${name}": ${e.message}`)); return null; });
+    this._midi.set(name, p);
+    return p;
   }
 
   /** Bytes and files prefetch() holds right now. */

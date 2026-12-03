@@ -27,6 +27,8 @@
  * @property {(instrument: string, opts?: object) => Promise<any>} loadInstrument   a delivered sampler outside the scene (KE Studio)
  * @property {(instrument: string, note: number|string, velocity?: number, opts?: {delay?: number}) => any} playNote   -> voice or null
  * @property {(instrument: string) => any} unloadInstrument
+ * @property {(scene: string) => Promise<any>} loadMidi                  load audio/midi/ke_midi_[scene].midi (parsed)
+ * @property {(scene: string) => any} midi                              the parsed melody once loaded, else null
  * @property {(bus: string, value: number) => any} setVolume             'master' | 'music' | 'fx' | 'stinger' | 'sampler'
  */
 
@@ -34,7 +36,7 @@
 const NULL_BACKEND = {
   name: 'none',
   enterScene() {}, fx() { return null; }, stinger() { return null; }, setLayers() {}, setLayer() {},
-  noteOn() { return null; }, noteOff() {}, allNotesOff() {}, hasSampler() { return false; }, duckMusic() {}, prefetch() {}, loadInstrument() { return Promise.resolve(null); }, playNote() { return null; }, unloadInstrument() {}, setPaused() {}, setEnabled() {}, setVolume() {},
+  noteOn() { return null; }, noteOff() {}, allNotesOff() {}, hasSampler() { return false; }, duckMusic() {}, prefetch() {}, loadInstrument() { return Promise.resolve(null); }, playNote() { return null; }, unloadInstrument() {}, loadMidi() { return Promise.resolve(null); }, midi() { return null; }, setPaused() {}, setEnabled() {}, setVolume() {},
 };
 
 let backend = NULL_BACKEND;
@@ -97,6 +99,10 @@ const gameAudio = {
   loadInstrument(name, opts) { return guard('loadInstrument', () => (backend.loadInstrument ? backend.loadInstrument(name, opts) : null), null) || Promise.resolve(null); },
   playNote(name, note, velocity, opts) { return guard('playNote', () => (backend.playNote ? backend.playNote(name, note, velocity, opts) : null), null); },
   unloadInstrument(name) { return guard('unloadInstrument', () => backend.unloadInstrument && backend.unloadInstrument(name)); },
+  /* melodies from audio/midi/ke_midi_[scene].midi: load ahead, then read midi(scene) (null until loaded / without the
+     engine: keep the built-in melody as the fallback) */
+  loadMidi(scene) { return guard('loadMidi', () => (backend.loadMidi ? backend.loadMidi(scene) : null), null) || Promise.resolve(null); },
+  midi(scene) { return guard('midi', () => (backend.midi ? backend.midi(scene) : null), null); },
   setVolume(bus, value) { return guard('setVolume', () => backend.setVolume(bus, value)); },
 };
 

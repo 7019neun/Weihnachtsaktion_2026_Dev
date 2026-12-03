@@ -23,6 +23,7 @@ export const DEFAULT_FOLDERS = Object.freeze({
   fx: 'fx/',
   stinger: 'stinger/',
   sampler: 'sampler/',
+  midi: 'midi/',
 });
 
 export const fileName = {
@@ -32,6 +33,7 @@ export const fileName = {
   sampler: (instrument, note, variant) => `ke_${instrument}_sampler_${note}${variant == null ? '' : `_${variant}`}.wav`,
   soundtrackDescription: (scene) => `ke_st_${scene}.json`,
   samplerDescription: (instrument) => `ke_${instrument}_sampler.json`,
+  midi: (scene) => `ke_midi_${scene}.midi`,
 };
 
 const NOTE = '[a-g](?:#|b)?-?\\d|\\d{1,3}';
@@ -44,6 +46,7 @@ export const filePattern = {
   sampler: new RegExp(`^ke_([A-Za-z0-9-]+)_sampler_(${NOTE})(?:_(\\d+))?\\.wav$`, 'i'), // [1] instrument, [2] note, [3] round-robin number
   soundtrackDescription: /^ke_st_(.+)\.json$/i,
   samplerDescription: /^ke_([A-Za-z0-9-]+)_sampler\.json$/i,
+  midi: /^ke_midi_(.+)\.midi?$/i,                                     // [1] scene (.midi, also .mid)
 };
 
 const STEPS = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };

@@ -11,6 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { parseWavHeader, isPcm16, describeFormat } from '../src/wav.js';
 import { filePattern, DEFAULT_FOLDERS, MAX_ROUND_ROBIN, noteToMidi, midiToName } from '../src/naming.js';
+import { parseMidi } from '../src/midi.js';
 import { parseSamplerDescription, parseSoundtrackDescription } from '../src/description.js';
 
 const args = process.argv.slice(2);
@@ -133,6 +134,7 @@ const root = path.resolve(dir);
 const all = walk(root).filter((f) => !path.basename(f).startsWith('.'));
 const wavs = [];
 const jsons = [];
+const midis = [];   // melodies: midi/ke_midi_[scene].midi
 const seen = new Map();
 for (const f of all) {
   const base = path.basename(f);
@@ -143,7 +145,19 @@ for (const f of all) {
   seen.set(lower, rel);
   if (base !== lower) warn(rel, 'contains uppercase letters; use lowercase (web servers are case-sensitive)');
   if (/\.json$/i.test(base)) { jsons.push({ file: f, rel, base, name: lower }); continue; }
-  if (!/\.wav$/i.test(base)) { warn(rel, 'not a .wav or .json file, ignored'); continue; }
+  if (/\.midi?$/i.test(base)) {
+    const m = lower.match(filePattern.midi);
+    if (!m) { err(rel, 'MIDI files are named ke_midi_[scene].midi'); continue; }
+    const want = FLAT ? '' : DEFAULT_FOLDERS.midi;
+    const have = path.dirname(rel) === '.' ? '' : `${path.dirname(rel).split(path.sep).join('/')}/`;
+    if (have !== want) err(rel, `must be in ${want ? `"${want}"` : 'the assets folder itself (--flat)'}`);
+    let song;
+    try { song = parseMidi(fs.readFileSync(f)); } catch (e) { err(rel, e.message); continue; }
+    if (!song.notes.length) err(rel, 'has no notes');
+    midis.push({ rel, base, scene: m[1], song });
+    continue;
+  }
+  if (!/\.wav$/i.test(base)) { warn(rel, 'not a .wav, .json or .midi file, ignored'); continue; }
   let info;
   try { info = readInfo(f); } catch (e) { err(rel, `unreadable WAV (${e.message})`); continue; }
   if (!isPcm16(info)) err(rel, `must be 16-bit PCM, is ${describeFormat(info)}  (convert with: node tools/to16bit.mjs <files>)`);
@@ -228,6 +242,14 @@ for (const j of jsons) {
 // ---------------------------------------------------------------- samplers
 
 const manifest = { version: 2, generated: new Date().toISOString(), scenes: {}, samplers: {} };
+// melodies: by scene name (they need no soundtrack; the game decides which sampler plays them)
+if (midis.length) {
+  manifest.midi = {};
+  for (const x of midis) {
+    const s = x.song, notesRange = s.notes.length ? `${midiToName(Math.min(...s.notes.map((n) => n.note)))}-${midiToName(Math.max(...s.notes.map((n) => n.note)))}` : '';
+    manifest.midi[x.scene] = { file: x.base, notes: s.notes.length, seconds: Math.round(s.duration * 1000) / 1000, bpm: Math.round(s.bpm * 100) / 100, range: notesRange };
+  }
+}
 const samplerReport = [];
 const instruments = new Set([...samplerFiles.keys(), ...smpDescs.keys()]);
 for (const instr of [...instruments].sort()) {
@@ -386,6 +408,9 @@ for (const [instr, zones, hasDesc] of samplerReport) {
       console.log(`    ${w.base.padEnd(30)} ${head.padEnd(34)} ${rr.padEnd(8)} ${m}`);
     });
   }
+}
+for (const [scene, x] of Object.entries(manifest.midi || {})) {
+  console.log(`\n  midi ${scene.padEnd(13)} ${x.file.padEnd(30)} ${n(x.notes, 'note')}, ${x.seconds} s, ${x.bpm} bpm, ${x.range}`);
 }
 if (notes.length) console.log(`\nNotes:\n  ${notes.join('\n  ')}`);
 if (warnings.length) console.log(`\nWarnings:\n  ${warnings.join('\n  ')}`);

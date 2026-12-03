@@ -9,6 +9,7 @@ import { tone } from '../engine/audio/synth.js';
 import { gameAudio } from '../engine/audio/audio.js';
 import { bigBell, clack, noiseHit, sweep, thump } from '../engine/audio/sounds.js';
 import { arcText, arcTextW } from '../engine/font3x5.js';
+import { melodyNotes, noteOf, playMelodyNote } from '../game/melodies.js';
 
 const MG_SLOW = 1.7, MG_SPD = 100, MG_ZX = 96, MG_COL = { left: '#7ec8ff', up: '#9be37d', down: '#ffb05c', right: '#ff7e9a' };
 function mgArrow(dir, cx, cy, col) {
@@ -21,6 +22,9 @@ const RH_D = ['left', 'up', 'down', 'right'];
 const RH_SONGS = {
   // the church: 'rounds', the bell ringers' descending peal, then home again
   rope: { notes: [[523, .3, 'left'], [494, .3, 'up'], [440, .3, 'down'], [392, .3, 'right'], [349, .3, 'left'], [330, .3, 'up'], [294, .3, 'down'], [262, .55, 'right'], [262, .3, 'left'], [392, .3, 'right'], [523, .8, 'up']],
+    // the melody comes from audio/midi/ke_midi_church.midi when it is loaded (notes an octave below f, as the synth
+    // plays them), the bell sampler plays it; the notes above and bigBell are the fallback
+    melody: { scene: 'church', shift: -12 },
     play: (f, d) => bigBell(f / 2, 0.12, 0), miss: () => bigBell(98, 0.05, 0) },
   // the bird: a little song of chirps
   bird: { notes: [[1568, .22, 'up'], [1760, .22, 'up'], [2093, .4, 'right'], [1760, .22, 'down'], [1568, .22, 'left'], [1319, .4, 'down'], [1568, .22, 'up'], [2093, .22, 'right'], [2349, .6, 'up']],
@@ -44,13 +48,18 @@ function rhStart(id) {
 function rhStop() { if (RH && RH.smp) gameAudio.duckMusic(1, 0.8); RH = null; }
 /* a hit: the scene's sampler when the song has one and it is loaded, else the song's synth sound */
 function rhPlay(n) {
+  const mel = RH.S.melody;
+  if (mel && n.f > 0 && playMelodyNote(mel.scene, n.note != null ? n.note : noteOf(n.f) + mel.shift, n.velocity, n.d)) return;
   const sm = RH.S.sampler;
   if (RH.smp && n.f > 0 && gameAudio.noteOn(sm.root + Math.round(12 * Math.log2(n.f / sm.ref)), sm.velocity)) return;
   RH.S.play(n.f, n.d, n.kind);
 }
 function rhReset() {
   const sc = Math.min(3.2, MG_SLOW * Math.pow(1.35, Math.floor((RH.tries || 0) / 3)));
-  let t = 0; RH.song = RH.S.notes.map(([f, d, dir, kind]) => { const n = { t: t * sc, d: d * sc, f, dir, kind, res: 0, q: 0 }; t += d + 0.03; return n; });
+  const mel = RH.S.melody && melodyNotes(RH.S.melody.scene, RH.S.notes.map(n => n[2]), RH.S.melody.shift);
+  let t = 0;
+  RH.song = mel ? mel.map(n => ({ ...n, t: n.t * sc, d: n.d * sc, res: 0, q: 0 }))
+    : RH.S.notes.map(([f, d, dir, kind]) => { const n = { t: t * sc, d: d * sc, f, dir, kind, res: 0, q: 0 }; t += d + 0.03; return n; });
   RH.st = -1.5; RH.flash = 0; RH.retry = 0; for (const k of RH_D) RH.kp[k] = down(k);
 }
 function rhPress(k) {

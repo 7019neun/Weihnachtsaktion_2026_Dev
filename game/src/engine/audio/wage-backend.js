@@ -75,15 +75,19 @@ function createWageBackend(audio, { synthBus = null } = {}) {
     let p = instruments.get(name);
     if (!p) {
       p = audio.preload({ name: instScene(name), layers: [], fx: [], stingers: [], sampler: { instrument: name, ...opts } })
-        .then(s => {
-          if (!s.sampler.ready) return null;
-          if (warm && warm.length) { try { s.sampler.sampler.prerender([...new Set(warm)]); } catch (e) {} }
-          return s;
-        })
+        .then(s => (s.sampler.ready ? s : null))
         .catch(e => { instruments.delete(name); try { console.warn('[audio] instrument', name, e && e.message); } catch (x) {} return null; });
       instruments.set(name, p);
     }
+    if (warm && warm.length) p.then(s => { if (s) { try { s.sampler.sampler.prerender([...new Set(warm)]); } catch (e) {} } });
     return p;
+  }
+
+  /* melodies (audio/midi/ke_midi_[scene].midi): parsed once, then readable synchronously */
+  const melodies = new Map();
+  function loadMidi(name) {
+    if (melodies.has(name)) return Promise.resolve(melodies.get(name));
+    return audio.loadMidi(name).then(m => { if (m) melodies.set(name, m); return m; });
   }
 
   /* background downloads wait until the scene that is loading is done, so they never slow it down */
@@ -111,6 +115,8 @@ function createWageBackend(audio, { synthBus = null } = {}) {
     },
     noteOff(note) { const s = scene(); if (s) s.sampler.noteOff(note); },
     loadInstrument,
+    loadMidi,
+    midi(name) { return melodies.get(name) || null; },
     playNote(name, note, velocity, opts) {
       const s = audio.scenes.get(instScene(name));
       if (!s || !s.sampler.ready) return null;
@@ -148,6 +154,7 @@ function createWageBackend(audio, { synthBus = null } = {}) {
       get prefetched() { return audio.prefetched; },
       get formats() { return audio.deliveryFormats; },
       get instruments() { return [...instruments.keys()]; },
+      get melodies() { return [...melodies.keys()]; },
       get menuPaused() { return menuPaused; },
       get musicDuck() { return musicDuck; },
       get delivered() { return Object.keys((audio.manifest && audio.manifest.scenes) || {}).sort(); },

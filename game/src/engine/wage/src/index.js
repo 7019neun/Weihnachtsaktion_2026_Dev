@@ -12,4 +12,5 @@ export {
 export { fileName, filePattern, ID_RE, DEFAULT_FOLDERS, MAX_ROUND_ROBIN, noteToMidi, midiToName } from './naming.js';
 export { parseSamplerDescription, parseSoundtrackDescription, loadSamplerDescription } from './description.js';
 export { parseWavHeader, encodeWav16, decodeWav16, isPcm16, describeFormat } from './wav.js';
+export { parseMidi, writeMidi, MidiFormatError } from './midi.js';
 export * from './errors.js';

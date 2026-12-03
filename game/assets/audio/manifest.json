@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "generated": "2026-12-01T17:51:45.904Z",
+  "generated": "2026-12-03T10:38:18.057Z",
   "scenes": {
     "forest": {
       "layers": [
@@ -197,6 +197,22 @@
           "tune": -7
         }
       ]
+    }
+  },
+  "midi": {
+    "church": {
+      "file": "ke_midi_church.midi",
+      "notes": 11,
+      "seconds": 4.35,
+      "bpm": 120,
+      "range": "C3-C4"
+    },
+    "market": {
+      "file": "ke_midi_market.midi",
+      "notes": 11,
+      "seconds": 3.8,
+      "bpm": 120,
+      "range": "C4-G4"
     }
   }
 }

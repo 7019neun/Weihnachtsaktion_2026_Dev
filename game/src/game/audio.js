@@ -11,6 +11,7 @@ import { menuOpen } from './ui/menu.js';
 import { travelMap } from './travel-map.js';
 import { recCount } from './places.js';
 import { allHens, placedN } from './hens.js';
+import { prepareMelody } from './melodies.js';
 
 /* walking scenes whose audio scene is not simply the map's name (none yet; e.g. { garden: 'garden_spring' }) */
 const MAP_AUDIO = {};
@@ -69,10 +70,13 @@ const NEXT = {
   map: ['forest', 'office', 'race', 'garden'],
 };
 let lastScene, lastBackend;
+/* scenes whose melody (MIDI + sampler, game/melodies.js) is loaded when the player is there */
+const MELODY_FOR = { church: 'church', church_rosewindow: 'church', market: 'market', market_run: 'market' };
 function prefetchNext(scene) {
   const b = gameAudio.backend;                      // (again once the engine has started)
   if (scene === lastScene && b === lastBackend) return;
   lastScene = scene; lastBackend = b;
+  if (MELODY_FOR[scene]) prepareMelody(MELODY_FOR[scene]);
   gameAudio.prefetch([...(NEXT[scene] || []), '*']);
 }
 function duckForSampler() {
@@ -90,4 +94,4 @@ function syncAudio(away) {
   prefetchNext(scene);
 }
 
-export { LAYERS, MAP_AUDIO, NEXT, SAMPLER_DUCK, SHARED, audioLayers, audioScene, syncAudio, upTo };
+export { LAYERS, MAP_AUDIO, MELODY_FOR, NEXT, SAMPLER_DUCK, SHARED, audioLayers, audioScene, syncAudio, upTo };

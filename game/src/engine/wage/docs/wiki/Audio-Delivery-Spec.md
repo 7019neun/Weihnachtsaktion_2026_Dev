@@ -21,6 +21,7 @@ audio/assets/
 ├── fx/           ke_fx_[scene]_[name].wav
 ├── stinger/      ke_stinger_[scene]_[name].wav
 ├── sampler/      ke_[instrument]_sampler_[note].wav ke_[instrument]_sampler.json  (description)
+├── midi/         ke_midi_[scene].midi                                            (melodies)
 └── manifest.json                                    (generated, don't edit)
 
 source-audio/                                         (optional: 24-bit masters, not shipped)
@@ -76,6 +77,7 @@ note from the nearest sample (see [Sampler](Sampler.md)).
 | Sampler sample | `sampler/` | `ke_[instrument]_sampler_[note].wav` | `ke_trumpet_sampler_c4.wav`, `ke_trumpet_sampler_60.wav` |
 | Sampler round robin | `sampler/` | `ke_[instrument]_sampler_[note]_[n].wav` (n = 0–3) | `ke_bird_sampler_c4_0.wav` … `_c4_3.wav` |
 | Sampler description | `sampler/` | `ke_[instrument]_sampler.json` | `ke_trumpet_sampler.json` |
+| Melody (MIDI) | `midi/` | `ke_midi_[scene].midi` (Standard MIDI File, type 0 or 1) | `ke_midi_church.midi` |
 
 Scene and sound names may contain underscores. The validator matches FX and stinger files to the
 longest scene name that has a soundtrack, so `ke_fx_dark_forest_door_open.wav` belongs to the
