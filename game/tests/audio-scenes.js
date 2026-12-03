@@ -18,7 +18,7 @@ const { gameUrl } = require('./url.js');
   await dev('map');                                         // the map, nothing recorded yet
   s = await state(); check(s.map && s.scene === 'map' && same(s.layers, [0]), 'map, 0/4 recorded -> layer 0', s);
   await p.evaluate(() => __game.map.close()); await p.waitForTimeout(300);
-  s = await state(); check(!s.map && s.scene === 'garden' && s.layers === null, 'map closed -> garden', s);
+  s = await state(); check(!s.map && s.scene === 'garden_bright' && s.layers === null, 'map closed -> garden_bright', s); // stage 7: after the hens, the garden is bright
 
   await dev('end-church');                                  // church recorded, the map opens by itself
   s = await state(); check(s.map && s.scene === 'map' && same(s.layers, [0, 1]), 'map, 1/4 recorded -> layers 0 1', s);
@@ -27,14 +27,14 @@ const { gameUrl } = require('./url.js');
 
   // the garden: one more layer per hen picked up, all layers once all 7 are home
   await dev('hens');                                        // hen hunt: 4 home, 3 loose, none caught yet
-  s = await state(); check(s.scene === 'garden' && same(s.layers, [0]), 'garden hunt, 0 caught -> layer 0', s);
+  s = await state(); check(s.scene === 'garden_dark' && same(s.layers, [0]), 'garden hunt, 0 caught -> layer 0', s);
   const catchHen = () => p.evaluate(() => { const h = __game.hens().find(x => x.st === 'loose'); h.st = 'carried'; h.cord = 90 + h.id; h.caught = true; });
   await catchHen(); await p.waitForTimeout(200);
   s = await state(); check(same(s.layers, [0, 1]), 'garden, 1 caught -> layers 0 1', s);
   await catchHen(); await p.waitForTimeout(200);
   s = await state(); check(same(s.layers, [0, 1, 2]), 'garden, 2 caught -> layers 0 1 2', s);
   await dev('homeall');                                     // all 7 home
-  s = await state(); check(s.scene === 'garden' && same(s.layers, [0, 1, 2, 3]), 'garden, all home -> all layers', s);
+  s = await state(); check(s.scene === 'garden_dark' && same(s.layers, [0, 1, 2, 3]), 'garden, all home -> all layers', s);
 
   console.log('errors', JSON.stringify(errs));
   await b.close(); process.exit(fail || errs.length ? 1 : 0);

@@ -2,7 +2,7 @@
 // and the built-in synth: it still plays, and everything reaches the speakers through its one bus
 const { chromium } = require('playwright');
 const { gameUrl } = require('./url.js');
-const EXPECT = { g0: 'garden', meeting: 'office', church: 'church_rosewindow', market: 'market_run', station: 'station_maze', forest: 'forest', race: 'race', studio: 'studio', garage: 'garage' };
+const EXPECT = { g0: 'garden_dark', meeting: 'office', church: 'church_rosewindow', market: 'market', station: 'station_maze', forest: 'forest', race: 'race', studio: 'studio', garage: 'garage' };
 (async () => { const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] }); let fail = 0;
   for (const [k, want] of Object.entries(EXPECT)) {
     const p = await b.newPage({ viewport: { width: 1280, height: 800 } }); const errs = []; p.on('pageerror', e => errs.push(e.message));

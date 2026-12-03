@@ -2,6 +2,7 @@ export { AudioEngine, DEFAULT_OPTIONS } from './AudioEngine.js';
 export { Scene } from './Scene.js';
 export { SceneComponent } from './SceneComponent.js';
 export { Soundtrack } from './Soundtrack.js';
+export { Ambience } from './Ambience.js';
 export { SoundBank, FxBank, StingerBank, Voice } from './SoundBank.js';
 export { SceneSampler } from './SceneSampler.js';
 export { Sampler, sampleZone, SAMPLER_DEFAULTS } from './sampler/Sampler.js';

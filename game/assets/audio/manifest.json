@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "generated": "2026-12-03T16:37:21.716Z",
+  "generated": "2026-12-03T17:21:04.593Z",
   "scenes": {
     "fight": {
       "layers": [
@@ -20,6 +20,10 @@
       "fx": [],
       "stingers": [],
       "loopSeconds": 48,
+      "ambience": {
+        "file": "ke_amb_forest.wav",
+        "seconds": 12.27
+      },
       "bpm": 80,
       "bars": 16,
       "beatsPerBar": 4,
@@ -43,7 +47,16 @@
         }
       ]
     },
-    "garden": {
+    "garden_bright": {
+      "layers": [],
+      "fx": [],
+      "stingers": [],
+      "ambience": {
+        "file": "ke_amb_garden_bright.wav",
+        "seconds": 30.875
+      }
+    },
+    "garden_dark": {
       "layers": [
         0,
         1,
@@ -53,6 +66,10 @@
       "fx": [],
       "stingers": [],
       "loopSeconds": 57.6,
+      "ambience": {
+        "file": "ke_amb_garden_dark.wav",
+        "seconds": 42.667
+      },
       "bpm": 100,
       "bars": 32,
       "beatsPerBar": 4,
@@ -76,6 +93,15 @@
         }
       ]
     },
+    "market": {
+      "layers": [],
+      "fx": [],
+      "stingers": [],
+      "ambience": {
+        "file": "ke_amb_market.wav",
+        "seconds": 29.214
+      }
+    },
     "office": {
       "layers": [
         0
@@ -97,12 +123,20 @@
       "layers": [
         0
       ],
-      "fx": [],
+      "fx": [
+        "honk_0",
+        "honk_1",
+        "honk_2"
+      ],
       "stingers": [
         "loose",
         "win"
       ],
       "loopSeconds": 44.1379,
+      "ambience": {
+        "file": "ke_amb_race.wav",
+        "seconds": 30.464
+      },
       "bpm": 180,
       "bars": 32,
       "beatsPerBar": 7,

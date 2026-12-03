@@ -14,12 +14,18 @@ import { allHens, placedN } from './hens.js';
 import { prepareMelody } from './melodies.js';
 import { prepareVoice } from './voice.js';
 
-/* walking scenes whose audio scene is not simply the map's name (none yet; e.g. { garden: 'garden_spring' }) */
-const MAP_AUDIO = {};
+/* walking scenes whose audio scene is not simply the map's name: a scene id, or a function of the story.
+   The garden is dark (night, the hen hunt: the garden soundtrack, the dark atmosphere) until the hens are home and
+   the team has said so (stage 6), then bright for the rest of the game (bright atmosphere, its own soundtrack later). */
+const MAP_AUDIO = {
+  garden: () => (story.stage >= 6 ? 'garden_bright' : 'garden_dark'),
+};
+const mapAudio = name => { const m = MAP_AUDIO[name]; return typeof m === 'function' ? m() : (m || name); };
 
-/* mini-games that use another scene's audio (soundtrack, FX, sampler) until they get their own delivery */
+/* mini-games that use another scene's audio (soundtrack, FX, sampler, ambience) until they get their own delivery */
 const SHARED = {
   forest_climb: 'forest',                              // the tree climb plays the forest soundtrack and its bird sampler
+  market_run: 'market',                                // the market jump and run: the market atmosphere
 };
 
 /* the first rule that matches wins: screens and overlays before mini-games before walking scenes */
@@ -27,7 +33,7 @@ function audioScene() {
   if (!story.started) return 'title';                  // the title screen, before Play
   if (travelMap.isOpen) return 'map';                  // the travel map, over whatever scene is behind it
   if (story.mg) { const g = activeMinigame(story.mg), id = (g && g.audio) || null; return SHARED[id] || id; }
-  return cur && cur.name ? (MAP_AUDIO[cur.name] || cur.name) : null;
+  return cur && cur.name ? mapAudio(cur.name) : null;
 }
 
 /* soundtrack layers that follow the game: audio scene id -> the layers that should play right now.
@@ -36,7 +42,7 @@ function audioScene() {
 const upTo = n => Array.from({ length: n }, (_, i) => i);   // upTo(3) = [0, 1, 2]
 const LAYERS = {
   map: () => upTo(1 + recCount()),                     // the base, plus one layer per place whose sound is recorded
-  garden: gardenLayers,
+  garden_dark: gardenLayers,
 };
 
 /* the garden: the base, plus one layer per hen picked up in the hen hunt; all layers once all 7 are home on the roost
@@ -66,9 +72,10 @@ let ducked = false;
 /* after a scene's audio is loaded, its likely next scenes are downloaded in the background (then all the others):
    compressed they are small, and the switch then only has to decode. Not decoded ahead: that would cost memory. */
 const NEXT = {
-  title: ['garden'],
-  garden: ['forest', 'office', 'race'],
-  map: ['forest', 'office', 'race', 'garden'],
+  title: ['garden_dark'],
+  garden_dark: ['garden_bright', 'office'],
+  garden_bright: ['forest', 'market', 'race'],
+  map: ['forest', 'market', 'race', 'garden_bright'],
 };
 let lastScene, lastBackend;
 /* scenes whose melody (MIDI + sampler, game/melodies.js) is loaded when the player is there */

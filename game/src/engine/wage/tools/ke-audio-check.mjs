@@ -180,7 +180,7 @@ const scene = (n) => {
   return scenes.get(n);
 };
 const samplerFiles = new Map(); // instrument -> [w]
-const st = [], fx = [], stingers = [];
+const st = [], fx = [], stingers = [], ambiences = [];
 for (const w of wavs) {
   let m;
   if ((m = w.name.match(filePattern.soundtrack))) {
@@ -192,11 +192,18 @@ for (const w of wavs) {
     checkFolder(w, 'sampler');
     if (!samplerFiles.has(m[1])) samplerFiles.set(m[1], []);
     samplerFiles.get(m[1]).push({ ...w, noteToken: m[2], rr: m[3] == null ? null : Number(m[3]) });
-  } else if ((m = w.name.match(filePattern.stinger))) { checkFolder(w, 'stinger'); stingers.push({ ...w, rest: m[1] }); }
+  } else if ((m = w.name.match(filePattern.ambience))) { checkFolder(w, 'ambience'); ambiences.push({ ...w, scene: m[1] }); }
+  else if ((m = w.name.match(filePattern.stinger))) { checkFolder(w, 'stinger'); stingers.push({ ...w, rest: m[1] }); }
   else if ((m = w.name.match(filePattern.fx))) { checkFolder(w, 'fx'); fx.push({ ...w, rest: m[1] }); }
-  else err(w.rel, 'does not match the naming convention (ke_st_ / ke_fx_ / ke_stinger_ / ke_<instrument>_sampler_)');
+  else err(w.rel, 'does not match the naming convention (ke_st_ / ke_amb_ / ke_fx_ / ke_stinger_ / ke_<instrument>_sampler_)');
 }
 for (const s of st) scene(s.scene).layers.set(s.layer, s);
+// atmospheres: one loop per scene (a scene may have an ambience and no soundtrack)
+for (const a of ambiences) {
+  if (a.info.duration > MAX_LOOP) err(a.rel, `ambience loop is ${a.info.duration.toFixed(2)} s, max ${MAX_LOOP} s`);
+  else scene(a.scene).ambience = a;
+  if (a.info.loopJump > 0.1) warn(a.rel, `jump of ${(a.info.loopJump * 100).toFixed(0)}% FS between last and first sample - may click at loop point`);
+}
 
 // "[scene]_[name]" -> longest scene prefix that has a soundtrack (scene names may contain underscores).
 // Without a matching soundtrack the split is a guess: the last underscore (sound names are usually one word).
@@ -364,6 +371,7 @@ for (const [name, s] of [...scenes].sort(([a], [b]) => a.localeCompare(b))) {
     }
   }
   if (entry.fx.length > MAX_FX) err(`scene ${name}`, `${entry.fx.length} FX, max ${MAX_FX}`);
+  if (s.ambience) entry.ambience = { file: s.ambience.base, seconds: Number(s.ambience.info.duration.toFixed(3)) };
 
   const d = stDescs.get(name);
   if (d) {
@@ -396,7 +404,7 @@ console.log(`${n(wavs.length, 'WAV file')}, ${n(jsons.length, 'description')}, $
 for (const [name, e] of Object.entries(manifest.scenes)) {
   const loop = e.layers.length ? `${e.layers.length} layer(s), ${e.loopSeconds.toFixed(2)} s loop` : 'no soundtrack';
   const tempo = e.bpm ? `${e.bpm} bpm${e.bars ? `, ${e.bars} bars` : ''}` : e.bars ? `${e.bars} bars` : '';
-  console.log(`  ${name.padEnd(14)} ${loop.padEnd(26)} ${tempo.padEnd(18)} ${e.fx.length} FX, ${n(e.stingers.length, 'stinger')}${e.sampler ? `, sampler ${e.sampler}` : ''}`);
+  console.log(`  ${name.padEnd(14)} ${loop.padEnd(26)} ${tempo.padEnd(18)} ${e.fx.length} FX, ${n(e.stingers.length, 'stinger')}${e.sampler ? `, sampler ${e.sampler}` : ''}${e.ambience ? `, ambience ${e.ambience.seconds} s` : ''}`);
 }
 for (const [instr, zones, hasDesc] of samplerReport) {
   console.log(`\n  sampler ${instr}${hasDesc ? '' : ' (no description)'}`);
