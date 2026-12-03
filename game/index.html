@@ -1,3 +1,12 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#2b2233">
+
 <title>KEGameWA26</title>
 <!-- build:css -->
 <div class="ui">
@@ -146,7 +155,9 @@
   <p id="sr" class="sr" aria-live="polite"></p>
 </div>
 <div id="rotate" class="rotate" role="alert"><div class="ico" aria-hidden="true"></div><div data-i="rRot"></div><div class="rs" data-i="rSnd"></div></div>
+<div id="sat" aria-hidden="true" style="position:fixed;top:0;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none"></div>
 <div class="touch" id="touch">
+  <div class="tprobe" id="tprobe" aria-hidden="true"></div>
   <div class="stick" id="stick" aria-label="Joystick"><div class="sbase"></div><div class="sknob" id="sknob"></div></div>
   <div class="dpad"><div class="rzone" id="rzone" aria-hidden="true"></div>
     <button class="pad up" type="button" data-k="up" aria-label="Up">&#9650;</button>

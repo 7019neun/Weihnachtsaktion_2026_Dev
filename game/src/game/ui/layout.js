@@ -61,15 +61,40 @@ function applyLang() {
   updateGoal(); sndLabel(); setQuest(); levelHud(); if (typeof extraLang === 'function') extraLang(); story.lvl = story.lvl; if (dlg.open) { const sh = dlg.shown / Math.max(1, dlg.full.length); const l = dlg.lines[dlg.i]; dlg.full = l[lang]; dlg.shown = dlg.full.length * sh; dlg.shownInt = -1; $('dn').textContent = l.who ? tr(NAMES[l.who]) : ''; $('dh').textContent = tr(UI).next; }
 }
 $('lang').addEventListener('click', e => { setLang(lang === 'en' ? 'de' : 'en'); try { localStorage.setItem('fp-lang', lang); } catch (x) {} applyLang(); });
+
+/* Portrait (Dec 3): played like a Game Boy. The screen sits at the top, below the menu chip, and the touch controls get
+   the space under it. PORTRAIT_VW = how many game pixels wide the screen is (about): smaller = more zoomed in.
+   The scale is a whole number of DEVICE pixels per game pixel (3 on a 2x screen = 1.5 CSS px), so it stays sharp. */
+const PORTRAIT_VW = 240, TOP_BAR = 52;
 function size() {
   const W = window.innerWidth || 800, H = window.innerHeight || 600;
-  const s = W < 600 ? Math.max(2, Math.floor(W / 190)) : Math.max(1, Math.floor(Math.min(W / 280, H / 160)));
-  setVW(Math.max(160, Math.floor(W / s))); setVH(Math.min(240, Math.max(120, Math.floor(H / s))));
+  const portrait = H > W;
+  document.body.classList.toggle('portrait', portrait);
+  let s;
+  if (portrait) {
+    const dpr = window.devicePixelRatio || 1;
+    s = Math.max(1, Math.round(W * dpr / PORTRAIT_VW)) / dpr;
+    const top = TOP_BAR + (($('sat') && $('sat').offsetHeight) || 0);
+    const pr = $('tprobe'), pads = pr && pr.offsetHeight ? pr.offsetHeight + (parseFloat(getComputedStyle($('touch')).bottom) || 0) + 12 : 0; // the controls (touch mode only)
+    setVW(Math.floor(W / s)); setVH(Math.min(240, Math.max(120, Math.floor((H - top - pads) / s))));
+    $('frame').style.top = top + 'px';
+    /* room between the screen and the controls? then the quest card goes there instead of over the screen */
+    const below = top + VH * s + 8, room = H - pads - below;
+    document.body.classList.toggle('qbelow', room >= 130);
+    document.documentElement.style.setProperty('--scrb', Math.round(below) + 'px');
+  } else {
+    s = W < 600 ? Math.max(2, Math.floor(W / 190)) : Math.max(1, Math.floor(Math.min(W / 280, H / 160)));
+    setVW(Math.max(160, Math.floor(W / s))); setVH(Math.min(240, Math.max(120, Math.floor(H / s))));
+    $('frame').style.top = '';
+  }
   cv.width = VW; cv.height = VH; ctx.imageSmoothingEnabled = false;
   cv.style.width = VW * s + 'px'; cv.style.height = VH * s + 'px';
-  document.documentElement.style.setProperty('--u', String(s));
+  document.documentElement.style.setProperty('--u', String(Math.max(1, Math.round(s))));
 }
 window.addEventListener('resize', size);
+/* the controls appear, vanish (touch / keyboard mode) or change size: the portrait screen gets the space above them */
+if (window.ResizeObserver && $('tprobe')) new ResizeObserver(() => size()).observe($('tprobe'));
+
 /* fullscreen (Nov 10): the standard API, or Safari's webkit one (iPad). iPhones have no fullscreen for web pages: there the
    button explains "Add to Home Screen" (the page carries web-app tags, so started from the home screen it has no browser bars). */
 const fsBtn = $('fs'), fsRoot = document.documentElement;
@@ -78,7 +103,7 @@ const fsIPhone = !fsOK && /iPhone|iPod/.test(navigator.userAgent);
 if (navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || (!fsOK && !fsIPhone)) fsBtn.hidden = true;
 fsBtn.addEventListener('click', e => {
   if (fsIPhone) { setMenu(false); toast(tr({ en: 'Fullscreen on iPhone: tap Share, then “Add to Home Screen”, and start the game from its icon.', de: 'Vollbild am iPhone: Teilen antippen, dann „Zum Home-Bildschirm“, und das Spiel über das Symbol starten.' }), 7); return; }
-  const lock = () => { try { screen.orientation.lock('landscape').catch(() => {}); } catch (x) {} };
+
   try {
     if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
     else { const r = (fsRoot.requestFullscreen || fsRoot.webkitRequestFullscreen).call(fsRoot); if (r && r.then) r.then(lock).catch(() => {}); else lock(); }

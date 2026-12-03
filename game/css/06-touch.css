@@ -32,3 +32,15 @@ body.tc .touch, body.padsforce .touch { display: flex; } /* padsforce: developer
 .acts { display: grid; gap: calc(var(--ah) * .17); }
 .acts .pad { width: var(--aw); height: var(--ah); font-size: calc(var(--ah) * .44); text-transform: uppercase; letter-spacing: .06em; }
 
+@media (orientation: portrait) {
+  .touch { --st: clamp(130px, 38vw, 230px);   /* joystick */
+           --pd: clamp(48px, 15vw, 84px);     /* one arrow button */
+           --aw: clamp(76px, 22vw, 140px);    /* button width */
+           --ah: clamp(52px, 14vw, 76px);     /* button height */
+           bottom: max(3vh, calc(env(safe-area-inset-bottom, 0px) + 16px)); }
+  .touch[data-ctx="rhythm"] { --pd: clamp(60px, 22vw, 116px); }
+  .acts { grid-template-columns: repeat(2, var(--aw)); }
+}
+.tprobe { position: absolute; left: 0; bottom: 0; width: 1px;
+          height: max(var(--st), calc(var(--ah) * 2.17), calc(var(--pd) * 3.16));
+          visibility: hidden; pointer-events: none; }

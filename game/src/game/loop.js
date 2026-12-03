@@ -20,7 +20,6 @@ import { achTick } from './achievements.js';
 import { syncAudio } from './audio.js';
 
 /* ---------- go ---------- */
-const PORT = window.matchMedia ? window.matchMedia('(pointer: coarse) and (orientation: portrait) and (max-width: 700px)') : null;
 /* errors never stop the game: the next frame is booked first and each frame is caught.
    The last error is kept for the developer menu (Konami code), so a problem on a phone can be read off and reported. */
 let errLast = '', errN = 0;
@@ -38,7 +37,7 @@ function frame(now) {
     padTick();
     const dt = Math.max(0, Math.min(0.05, (now - prev) / 1000)); setPrev(now); // never negative: after an overlay closes, prev can lie after this frame's timestamp
     achTick(dt);
-    const away = PORT && PORT.matches;
+    const away = false;
     document.body.classList.toggle('inmg', !!story.mg);
     document.body.classList.toggle('inrose', !!(story.mg && (story.mg.rw || story.mg.hj)));
     document.body.classList.toggle('inrace', !!(story.mg && story.mg.rc));

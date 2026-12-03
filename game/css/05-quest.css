@@ -33,3 +33,5 @@ body.inrhythm .quest { display: none; } /* rhythm games: the strip is at the top
 .lvlm i.on { background: #c4565f; opacity: 1; box-shadow: var(--ol), var(--rim); }
 @media (prefers-reduced-motion: reduce) { .lvlb.go { animation: none; opacity: 1; } }
 
+body.portrait.qbelow .quest { top: var(--scrb); left: 50%; transform: translateX(-50%);
+                              max-width: calc(100vw - 24px); animation: none; }

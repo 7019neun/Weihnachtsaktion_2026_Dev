@@ -18,7 +18,6 @@ body.inrace .toast { top: 9vh; }
 .rotate .ico { width: 56px; height: 92px; border: 5px solid #fff6e6; border-radius: 10px; position: relative; animation: turnphone 2.6s ease-in-out infinite; }
 .rotate .ico::after { content: ""; position: absolute; left: 50%; bottom: 5px; width: 14px; height: 4px; margin-left: -7px; background: #fff6e6; border-radius: 2px; }
 @keyframes turnphone { 0%, 20% { transform: rotate(0deg); } 60%, 100% { transform: rotate(-90deg); } }
-@media (pointer: coarse) and (orientation: portrait) and (max-width: 700px) { .rotate { display: flex; } }
 @media (prefers-reduced-motion: reduce) { .rotate .ico { animation: none; transform: rotate(-90deg); } }
 
 /* phones held sideways: short screen, so everything gets a bit smaller and tighter */
