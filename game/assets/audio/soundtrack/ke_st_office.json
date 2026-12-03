@@ -2,8 +2,8 @@
   "$schema": "../../../docs/schema/ke-soundtrack.schema.json",
   "type": "ke-soundtrack",
   "scene": "office",
-  "bpm": 80,
-  "bars": 16,
+  "bpm": 174,
+  "bars": 8,
   "beatsPerBar": 4,
   "layers": [
     { "layer": 0, "name": "base" }
