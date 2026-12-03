@@ -1,0 +1,16 @@
+{
+  "$schema": "../../../docs/schema/ke-sampler.schema.json",
+  "type": "ke-sampler",
+  "instrument": "cat",
+  "description": "Hey I am your cat! Don't fool with me (round robin).",
+  "pitched": true,
+  "release": 0.25,
+  "range": 12,
+  "zones": [
+    {
+      "name": "cat",
+      "rootNote": "C4",
+      "files": ["ke_cat_sampler_c4_0.wav", "ke_cat_sampler_c4_1.wav", "ke_cat_sampler_c4_2.wav", "ke_cat_sampler_c4_3.wav"]
+    }
+  ]
+}

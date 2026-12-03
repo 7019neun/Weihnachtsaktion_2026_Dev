@@ -47,16 +47,19 @@ body.tc .touch, body.padsforce .touch { display: flex; } /* padsforce: developer
 /* ---------- portrait + touch: the universal control layer (#gb) in the lower third, the same in every scene ----------
    (Dec 3) Game Boy layout. --ctlh = its height (set by size() in game/ui/layout.js: a third of the screen). */
 .gb { display: none; position: fixed; left: 0; right: 0; bottom: 0; z-index: 4; height: var(--ctlh, 33.333vh);
-  --g: min(calc(var(--ctlh, 33vh) * .58), 38vw);           /* D-pad size */
-  --b: min(calc(var(--ctlh, 33vh) * .26), 16vw);           /* red button size */
-  padding: 0 max(18px, env(safe-area-inset-right, 0px)) max(14px, env(safe-area-inset-bottom, 0px)) max(18px, env(safe-area-inset-left, 0px));
+  /* --gbs: the player's button size (menu > Button size, 0.8..1.2). Scales the D-pad and the red buttons, never past
+     what fits on the phone (D-pad <= 42 % of the width, the two buttons <= 40 %, both <= the panel height); DUCK/MENU stay */
+  --g: min(calc(var(--ctlh, 33vh) * .58 * var(--gbs, 1)), calc(38vw * var(--gbs, 1)), 42vw, calc(var(--ctlh, 33vh) * .86), calc(var(--ctlh, 33vh) * 1.06 - 90px));   /* D-pad size (the last: clear of DUCK/MENU) */
+  --b: min(calc(var(--ctlh, 33vh) * .26 * var(--gbs, 1)), calc(16vw * var(--gbs, 1)), 18vw, calc(var(--ctlh, 33vh) * .4)); /* red button size */
+  padding: 0 max(14px, env(safe-area-inset-right, 0px)) max(14px, env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px));
   grid-template-columns: auto 1fr auto; align-items: center;
   background: var(--dev, #231c2b); touch-action: none; -webkit-user-select: none; user-select: none; }
 body.tc .gb, body.padsforce .gb { display: grid; }
 body.tc .touch, body.padsforce .touch { display: none; }   /* the old scene-dependent pads (#touch): replaced by #gb */
 /* landscape: the same controls over the game, translucent (Dec 3: "for now") */
 body:not(.portrait) .gb { background: none; border-top: 0; pointer-events: none;
-  --g: min(calc(var(--ctlh, 50vh) * .62), 24vw); --b: min(calc(var(--ctlh, 50vh) * .27), 10vw); }
+  --g: min(calc(var(--ctlh, 50vh) * .62 * var(--gbs, 1)), calc(24vw * var(--gbs, 1)), 34vw, calc(var(--ctlh, 50vh) * .9));
+  --b: min(calc(var(--ctlh, 50vh) * .27 * var(--gbs, 1)), calc(10vw * var(--gbs, 1)), 14vw, calc(var(--ctlh, 50vh) * .42)); }
 body:not(.portrait) .gb > * { opacity: .42; }
 body:not(.portrait) .gbdir.on, body:not(.portrait) .gbab:has(.on) { opacity: .7; }
 .gb > * { pointer-events: auto; }
@@ -88,14 +91,14 @@ body.padstick .gbcross { display: none; } body.padstick .gbstick { display: bloc
 .gbp.on, .gbp:active { background: #f3d98a; }
 /* the two red buttons: B (use) lower left, A (jump) upper right, like on the Game Boy */
 /* the Klangerfinder signet, small, between the D-pad and the buttons (portrait only) */
-.gblogo { justify-self: center; align-self: start; margin-top: calc((var(--ctlh, 33vh) - var(--g) - var(--ctlh, 33vh) * .06 - max(14px, env(safe-area-inset-bottom, 0px))) / 2); /* level with the top of the D-pad */ width: min(13vw, 54px); color: #8f849c; opacity: .8; line-height: 0; pointer-events: none; }
+.gblogo { justify-self: center; align-self: start; margin-top: calc((var(--ctlh, 33vh) - var(--g) - var(--ctlh, 33vh) * .06 - max(14px, env(safe-area-inset-bottom, 0px))) / 2); /* level with the top of the D-pad */ width: min(8vw, 44px); color: #8f849c; opacity: .8; line-height: 0; pointer-events: none; }
 .gblogo svg { width: 100%; height: auto; display: block; }
-body:not(.portrait) .gblogo { display: none; }
-.gbab { position: relative; margin-bottom: calc(var(--ctlh, 33vh) * .1); width: calc(var(--b) * 2.35); height: calc(var(--b) * 2.1); }
+body:not(.portrait) .gblogo { visibility: hidden; } /* (keeps its grid column: the buttons stay on the right) */
+.gbab { position: relative; margin-bottom: calc(var(--ctlh, 33vh) * .1); width: calc(var(--b) * 2.2); height: calc(var(--b) * 2.1); }
 .gbbtn { position: absolute; display: grid; justify-items: center; gap: 4px; font-size: clamp(14px, 3.6vw, 20px); letter-spacing: .06em; text-transform: uppercase; color: #b9aec6; }
 .gbb { left: 0; bottom: 0; } .gba { right: 0; top: 0; }
 .gbr { width: var(--b); height: var(--b); border: 0; border-radius: 50%; padding: 0; background: #c8404c; box-shadow: inset 0 calc(var(--b) * -.08) 0 #8e2a35, 0 calc(var(--b) * .05) 0 #120e16; touch-action: none; font-size: 0; }
 .gbr.on { background: #e8606a; box-shadow: inset 0 calc(var(--b) * .05) 0 #8e2a35; transform: translateY(2px); }
 /* the menu button that switches the layout: only where it matters (portrait touch) */
-#mpad { display: none; } body.tc #mpad { display: block; }
+#mpad, #msize { display: none; } body.tc #mpad, body.tc #msize { display: block; }
 #mpad .stonly, body.padstick #mpad .gbonly { display: none; } body.padstick #mpad .stonly { display: inline; }

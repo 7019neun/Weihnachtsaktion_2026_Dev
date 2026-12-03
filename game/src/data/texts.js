@@ -6,7 +6,7 @@ const UI = {
 };
 const NAMES = {
   florian: { en: 'Florian', de: 'Florian' }, ari: { en: 'Ari', de: 'Ari' }, valentin: { en: 'Valentin', de: 'Valentin' }, jonathan: { en: 'Jonathan', de: 'Jonathan' },
-  nico: { en: 'Nico', de: 'Nico' }, joel: { en: 'Joel', de: 'Joel' }, fabio: { en: 'Fabio', de: 'Fabio' }, ariV: { en: 'Ari (on the phone)', de: 'Ari (am Telefon)' }, trumpeter: { en: 'Trumpeter', de: 'Trompeter' }
+  nico: { en: 'Nico', de: 'Nico' }, joel: { en: 'Joel', de: 'Joel' }, fabio: { en: 'Fabio', de: 'Fabio' }, ariV: { en: 'Ari (on the phone)', de: 'Ari (am Telefon)' }, trumpeter: { en: 'Trumpeter', de: 'Trompeter' }, cat: { en: 'Cat', de: 'Katze' }
 };
 const PROMPT = {
   gate: { en: 'Open gate', de: 'Tor öffnen' }, gateC: { en: 'Close gate', de: 'Tor schließen' }, pengate: { en: 'Open gate', de: 'Gatter öffnen' }, pengateC: { en: 'Close gate', de: 'Gatter schließen' }, door: { en: 'Door', de: 'Tür' }, hen: { en: 'Pet hen', de: 'Henne streicheln' }, pick: { en: 'Pick up hen', de: 'Henne aufheben' }, full: { en: 'Arms full', de: 'Arme voll' },

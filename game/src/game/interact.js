@@ -2,7 +2,7 @@
 import { T } from '../engine/canvas.js';
 import { interact } from '../engine/tilemap.js';
 import { GATE_C, GATE_O, PERCH_Y, SLOT_X } from '../scenes/garden/sprites.js';
-import { tr } from '../engine/i18n.js';
+import { Ln, tr } from '../engine/i18n.js';
 import { SCENES, TEAM_TALK } from '../data/dialogue.js';
 import { maps, story } from './state.js';
 import { TOASTS, thinkShow, tip, toast } from './hud.js';
@@ -69,6 +69,10 @@ function restUp() {
   const r = p.rest; if (!r) return;
   p.rest = null; p.x = r.it.rest.ex; p.y = r.it.rest.ey; p.dir = 'd'; p.z = 0; p.vz = 0; p.buf = 0; puff(2, 6); cam.ok = cam.ok;
 }
+const CAT_LINES = [
+  Ln('cat', 'Meow!', 'Miau!'), Ln('cat', 'Prrrrr... meow.', 'Prrrrr... miau.'), Ln('cat', 'Mrrrau? Meow meow!', 'Mrrrau? Miau miau!'),
+  Ln('cat', 'Meeeow. Purrrr.', 'Miiiau. Schnurrrr.'),
+];
 function useThing() {
   if (!near) return;
   const it = near, id = it.id;
@@ -95,6 +99,9 @@ function useThing() {
     const h = it.ref; h.petted = true; h.freeze = 2.4; h.react = 1.6; h.dir = p.x < h.x ? 'l' : 'r'; h.tx = null; h.state = 'sit';
     p.dir = Math.abs(p.x - h.x) > Math.abs(p.y - h.y) ? (h.x > p.x ? 'r' : 'l') : (h.y > p.y ? 'd' : 'u');
     for (let i = 0; i < 4; i++) heart(h.x + (i - 1.5) * 4, h.y - 12 - (i % 2) * 5);
+    // the cat answers: a short line in the speech bubble, meowed by the cat sampler while it types (game/voice.js)
+    h.line = ((h.line == null ? -1 : h.line) + 1) % CAT_LINES.length;
+    say([CAT_LINES[h.line]]);
   }
   else if (id === 'snowman') say(SCENES.snowman);
   else if (id === 'exit') changeMap('garden', { x: 10 * T, y: 8 * T + 12, dir: 'd' });

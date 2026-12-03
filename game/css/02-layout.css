@@ -17,7 +17,9 @@ body { background: #2b2233; color: var(--fg); font-family: var(--font); font-siz
 body.portrait .frame { transform: translateX(-50%); }
 /* a thin frame around the game screen in the device colour (Dec 3): --fb = its width, about 1 % of the screen width (size()) */
 .frame::before { content: ''; position: absolute; inset: calc(-1 * var(--fb, 0px)); z-index: -1; pointer-events: none; background: var(--dev); }
-.frame canvas { outline: 1px solid #120e16; }
+/* the screen's shape (Dec 3): 45° corners bottom left and top right, all corners slightly rounded (clip path from
+   size() in game/ui/layout.js); a hairline shadow follows that shape */
+.frame { filter: drop-shadow(0 0 1px #120e16); }
 /* touch devices: the menu opens from the controls' START button, so no Menu chip on the screen */
 body.tc #menu { display: none; }
 /* touch: the whole phone is the "device": one colour behind the screen, its frame and the controls */

@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "generated": "2026-12-03T16:19:45.346Z",
+  "generated": "2026-12-03T16:37:21.716Z",
   "scenes": {
     "fight": {
       "layers": [
@@ -176,6 +176,24 @@
             "ke_bird_sampler_c4_3.wav"
           ],
           "name": "bird",
+          "rootNote": 60
+        }
+      ]
+    },
+    "cat": {
+      "options": {
+        "release": 0.25,
+        "range": 12
+      },
+      "zones": [
+        {
+          "files": [
+            "ke_cat_sampler_c4_0.wav",
+            "ke_cat_sampler_c4_1.wav",
+            "ke_cat_sampler_c4_2.wav",
+            "ke_cat_sampler_c4_3.wav"
+          ],
+          "name": "cat",
           "rootNote": 60
         }
       ]
