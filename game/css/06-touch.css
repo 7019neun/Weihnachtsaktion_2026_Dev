@@ -49,7 +49,7 @@ body.tc .touch, body.padsforce .touch { display: flex; } /* padsforce: developer
 .gb { display: none; position: fixed; left: 0; right: 0; bottom: 0; z-index: 4; height: var(--ctlh, 33.333vh);
   /* --gbs: the player's button size (menu > Button size, 0.8..1.2). Scales the D-pad and the red buttons, never past
      what fits on the phone (D-pad <= 42 % of the width, the two buttons <= 40 %, both <= the panel height); DUCK/MENU stay */
-  --g: min(calc(var(--ctlh, 33vh) * .58 * var(--gbs, 1)), calc(38vw * var(--gbs, 1)), 42vw, calc(var(--ctlh, 33vh) * .86), calc(var(--ctlh, 33vh) * 1.06 - 90px));   /* D-pad size (the last: clear of DUCK/MENU) */
+  --g: min(calc(var(--ctlh, 33vh) * .62 * var(--gbs, 1)), calc(38vw * var(--gbs, 1)), 42vw, calc(var(--ctlh, 33vh) * .86), calc(var(--ctlh, 33vh) * 1.06 - 90px));   /* D-pad size (the last: clear of DUCK/MENU) */
   --b: min(calc(var(--ctlh, 33vh) * .26 * var(--gbs, 1)), calc(16vw * var(--gbs, 1)), 18vw, calc(var(--ctlh, 33vh) * .4)); /* red button size */
   padding: 0 max(14px, env(safe-area-inset-right, 0px)) max(14px, env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px));
   grid-template-columns: auto 1fr auto; align-items: center;
