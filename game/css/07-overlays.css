@@ -49,6 +49,7 @@ body.tc .title .mhint { display: block; }
 *, *::before, *::after { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 /* achievements (part_k.js): the medal toast and the list in the menu */
 .acht { position: fixed; z-index: 20; left: 50%; top: max(10px, env(safe-area-inset-top, 0px)); display: flex; align-items: center; gap: 10px; padding: 6px 14px 7px 8px; background: #3a2a3c; color: #fff6e6; border: 0; border-radius: 0; box-shadow: 0 calc(-1 * var(--px)) 0 0 #e6b44a, 0 var(--px) 0 0 #e6b44a, calc(-1 * var(--px)) 0 0 0 #e6b44a, var(--px) 0 0 0 #e6b44a, 0 calc(2 * var(--px)) 0 0 #e6b44a, var(--drop); transform: translate(-50%, -140%); pointer-events: none; }
+.acht[hidden] { display: none; } /* (its display: flex beat [hidden]: an empty box peeked out at the top) */
 .acht.in { transform: translate(-50%, 0); transition: transform .35s cubic-bezier(.2, 1.4, .4, 1); }
 .acht.out { transform: translate(-50%, -140%); transition: transform .4s ease-in; }
 .acht .achi { width: 40px; height: 40px; }

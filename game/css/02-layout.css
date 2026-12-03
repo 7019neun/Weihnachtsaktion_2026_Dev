@@ -15,6 +15,11 @@ body { background: #2b2233; color: var(--fg); font-family: var(--font); font-siz
 .frame { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); line-height: 0; }
 :root { --sat: env(safe-area-inset-top, 0px); }
 body.portrait .frame { transform: translateX(-50%); }
+/* a thin, slightly noisy frame around the game screen (Dec 3): --fb = its width, about 1 % of the screen width (size()) */
+.frame::before { content: ''; position: absolute; inset: calc(-1 * var(--fb, 0px)); z-index: -1; pointer-events: none;
+  background: #4a3f57 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .96 0 0 0 0 .9 0 0 0 .55 -.1'/%3E%3C/filter%3E%3Crect width='48' height='48' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / calc(var(--fb, 4px) * 12) auto; image-rendering: pixelated; box-shadow: 0 0 0 1px #1c1623; }
+/* touch devices: the menu opens from the controls' START button, so no Menu chip on the screen */
+body.tc #menu { display: none; }
 canvas { display: block; image-rendering: pixelated; image-rendering: crisp-edges; touch-action: none; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 button { font: inherit; color: inherit; }

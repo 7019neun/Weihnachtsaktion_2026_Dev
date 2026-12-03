@@ -66,31 +66,37 @@ $('lang').addEventListener('click', e => { setLang(lang === 'en' ? 'de' : 'en');
    controls (#gb) the lower third. The view follows that shape: about PORTRAIT_VW game pixels wide and as tall as the
    space allows (up to PORTRAIT_VH_MAX), so the scenes show more above and below the player instead of black bars.
    The scale is a whole number of DEVICE pixels per game pixel (4 on a 2x screen = 2 CSS px), so it stays sharp. */
-const PORTRAIT_VW = 200, PORTRAIT_VH_MAX = 360, TOP_BAR = 52, CONTROLS = 1 / 3;
-UI.en.gbUse = 'Use'; UI.de.gbUse = 'Nutzen';
+const PORTRAIT_VW = 200, PORTRAIT_VH_MAX = 400, TOP_BAR = 52, CONTROLS = 0.3, LANDSCAPE_CONTROLS = 0.5;
+UI.en.gbUse = 'Action'; UI.de.gbUse = 'Aktion';
 UI.en.mPadGb = 'Controls: Game Boy'; UI.de.mPadGb = 'Steuerung: Game Boy';
 UI.en.mPadSt = 'Controls: Joystick'; UI.de.mPadSt = 'Steuerung: Joystick';
 function size() {
   const W = window.innerWidth || 800, H = window.innerHeight || 600;
   const portrait = H > W;
   document.body.classList.toggle('portrait', portrait);
+  const touchOn = document.body.classList.contains('tc') || document.body.classList.contains('padsforce');
+  const fb = Math.max(2, Math.round(Math.min(W, H) * 0.01));     // the noisy frame around the screen (~1 % of the width)
+  document.documentElement.style.setProperty('--fb', fb + 'px');
   let s;
   if (portrait) {
     const dpr = window.devicePixelRatio || 1;
-    s = Math.max(1, Math.round(W * dpr / PORTRAIT_VW)) / dpr;
-    const top = TOP_BAR + (($('sat') && $('sat').offsetHeight) || 0);
-    const touchOn = document.body.classList.contains('tc') || document.body.classList.contains('padsforce');
-    const pads = touchOn ? Math.round(H * CONTROLS) : 0;          // the control layer: the lower third (touch mode)
+    s = Math.max(1, Math.round((W - 2 * fb) * dpr / PORTRAIT_VW)) / dpr;
+    // touch: no Menu chip (START opens the menu), so the screen starts right under the notch / status bar
+    const top = (touchOn ? 6 : TOP_BAR) + (($('sat') && $('sat').offsetHeight) || 0) + fb;
+    const pads = touchOn ? Math.round(H * CONTROLS) : 0;          // the control layer: the lower part (touch mode)
     document.documentElement.style.setProperty('--ctlh', pads + 'px');
-    setVW(Math.floor(W / s)); setVH(Math.min(PORTRAIT_VH_MAX, Math.max(120, Math.floor((H - top - pads) / s))));
+    setVW(Math.floor((W - 2 * fb) / s)); setVH(Math.min(PORTRAIT_VH_MAX, Math.max(120, Math.floor((H - top - pads - fb) / s))));
     $('frame').style.top = top + 'px';
     /* room between the screen and the controls? then the quest card goes there instead of over the screen */
     const below = top + VH * s + 8, room = H - pads - below;
     document.body.classList.toggle('qbelow', room >= 130);
     document.documentElement.style.setProperty('--scrb', Math.round(below) + 'px');
   } else {
-    s = W < 600 ? Math.max(2, Math.floor(W / 190)) : Math.max(1, Math.floor(Math.min(W / 280, H / 160)));
-    setVW(Math.max(160, Math.floor(W / s))); setVH(Math.min(240, Math.max(120, Math.floor(H / s))));
+    // landscape: the controls lie over the game, translucent (their height: half the screen)
+    document.documentElement.style.setProperty('--ctlh', Math.round(H * LANDSCAPE_CONTROLS) + 'px');
+    const w = W - 2 * fb, h = H - 2 * fb;
+    s = w < 600 ? Math.max(2, Math.floor(w / 190)) : Math.max(1, Math.floor(Math.min(w / 280, h / 160)));
+    setVW(Math.max(160, Math.floor(w / s))); setVH(Math.min(240, Math.max(120, Math.floor(h / s))));
     $('frame').style.top = '';
   }
   cv.width = VW; cv.height = VH; ctx.imageSmoothingEnabled = false;
