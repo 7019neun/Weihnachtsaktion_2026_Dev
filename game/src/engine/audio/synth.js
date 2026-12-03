@@ -19,4 +19,4 @@ function setSnd(v) { snd = v; return v; }
 
 export { SCALE, bell, setSnd, snd, tone };
 
-// this is a test.
+// this is a test. Alright Alright!!!
