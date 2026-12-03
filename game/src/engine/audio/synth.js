@@ -18,3 +18,5 @@ const SCALE = [261.63, 293.66, 329.63, 349.23, 392.0, 440.0, 493.88];
 function setSnd(v) { snd = v; return v; }
 
 export { SCALE, bell, setSnd, snd, tone };
+
+// this is a test.
