@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "generated": "2026-12-03T17:21:04.593Z",
+  "generated": "2026-12-03T17:45:24.714Z",
   "scenes": {
     "fight": {
       "layers": [
@@ -48,13 +48,26 @@
       ]
     },
     "garden_bright": {
-      "layers": [],
+      "layers": [
+        0
+      ],
       "fx": [],
       "stingers": [],
+      "loopSeconds": 88.1752,
       "ambience": {
         "file": "ke_amb_garden_bright.wav",
         "seconds": 30.875
-      }
+      },
+      "bpm": 120,
+      "bars": 16,
+      "beatsPerBar": 4,
+      "sampler": "bird",
+      "layerInfo": [
+        {
+          "layer": 0,
+          "name": "base"
+        }
+      ]
     },
     "garden_dark": {
       "layers": [

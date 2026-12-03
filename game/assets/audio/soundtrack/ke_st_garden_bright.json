@@ -1,0 +1,12 @@
+{
+  "$schema": "../../../docs/schema/ke-soundtrack.schema.json",
+  "type": "ke-soundtrack",
+  "scene": "garden_bright",
+  "bpm": 120,
+  "bars": 16,
+  "beatsPerBar": 4,
+  "sampler": "bird",
+  "layers": [
+    { "layer": 0, "name": "base" }
+]
+}

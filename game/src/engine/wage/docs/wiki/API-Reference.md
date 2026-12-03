@@ -22,7 +22,7 @@ new AudioEngine(options?)
 | `context` | new `AudioContext` | share an existing context (it won't be closed by `dispose()`) |
 | `latencyHint` | `'interactive'` | |
 | `maxLayers` | `4` | |
-| `maxLoopSeconds` | `60` | longer soundtracks are rejected |
+| `maxLoopSeconds` | `90` | longer soundtracks and ambiences are rejected |
 | `maxFxPerScene` | `16` | |
 | `strictFormat` | `true` | reject anything that isn't 16-bit PCM WAV |
 | `strict` | `false` | `preload`/`enter` reject with `SceneLoadError` on any problem |

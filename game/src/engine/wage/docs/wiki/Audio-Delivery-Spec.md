@@ -22,7 +22,7 @@ audio/assets/
 ├── stinger/      ke_stinger_[scene]_[name].wav
 ├── sampler/      ke_[instrument]_sampler_[note].wav ke_[instrument]_sampler.json  (description)
 ├── midi/         ke_midi_[scene].midi                                            (melodies)
-├── ambience/     ke_amb_[scene].wav                                               (atmosphere loop, <= 72 s)
+├── ambience/     ke_amb_[scene].wav                                               (atmosphere loop, <= 90 s)
 └── manifest.json                                    (generated, don't edit)
 
 source-audio/                                         (optional: 24-bit masters, not shipped)

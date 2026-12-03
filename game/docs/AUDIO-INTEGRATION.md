@@ -86,7 +86,7 @@ and the game keeps running.
 ## Atmospheres (ambience)
 
 A scene can have one looping atmosphere under its music: `assets/audio/ambience/ke_amb_[scene].wav` (16-bit, at most
-72 s like a soundtrack loop). It plays on its own mixer bus (`ambience`, in the developer menu), is not turned down
+90 s like a soundtrack loop). It plays on its own mixer bus (`ambience`, in the developer menu), is not turned down
 by stingers or the menu, starts and stops with its scene and crossfades with it. A scene may have an atmosphere and
 no soundtrack (today: `market`, `garden_bright`).
 

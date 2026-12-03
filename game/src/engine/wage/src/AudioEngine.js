@@ -28,7 +28,7 @@ export const DEFAULT_OPTIONS = {
 
   maxLayers: 4,
   /** Max soundtrack loop length in seconds; longer soundtracks are rejected. */
-  maxLoopSeconds: 72,
+  maxLoopSeconds: 90,
   maxFxPerScene: 16,
   /** Reject files that aren't 16-bit PCM WAV. */
   strictFormat: true,

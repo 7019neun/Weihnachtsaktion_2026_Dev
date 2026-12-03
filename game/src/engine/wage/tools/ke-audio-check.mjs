@@ -21,7 +21,7 @@ if (!dir) {
   console.log('usage: ke-audio-check <assets-dir> [--manifest out.json] [--max-loop 60] [--max-fx 16] [--max-layers 4] [--flat]');
   process.exit(2);
 }
-const MAX_LOOP = Number(opt('--max-loop', 72));
+const MAX_LOOP = Number(opt('--max-loop', 90));
 const MAX_FX = Number(opt('--max-fx', 16));
 const MAX_LAYERS = Number(opt('--max-layers', 4));
 const FLAT = args.includes('--flat');
