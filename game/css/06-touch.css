@@ -9,11 +9,11 @@ body.tc .touch, body.padsforce .touch { display: flex; } /* padsforce: developer
 .touch[data-ctx="market"] [data-k="use"], .touch[data-ctx="station"] [data-k="use"], .touch[data-ctx="station"] [data-k="sprint"], .touch[data-ctx="station"] [data-k="duck"],
 .touch[data-ctx="enter"] [data-k="sprint"], .touch[data-ctx="enter"] [data-k="jump"], .touch[data-ctx="enter"] [data-k="duck"] { display: none; }
 .touch[data-ctx="dpad"] .acts, .touch[data-ctx="race"] .acts, .touch[data-ctx="lr"] .acts { display: none; }
-/* rhythm games (Nov 30): bigger arrows (still within a third of the width) and a smart hit area 30 % larger than the cross */
+/* rhythm games (Nov 30): bigger arrows (still within a third of the width) and a smart hit area, 50 % beyond the cross on every side (Dec 3) */
 .touch[data-ctx="rhythm"] { --pd: clamp(56px, min(26vmin, 10.5vw), 116px); }
 .touch[data-ctx="rhythm"] .acts { display: none; }
 .dpad { position: relative; }
-.rzone { display: none; position: absolute; inset: -30%; z-index: 3; touch-action: none; -webkit-user-select: none; user-select: none; }
+.rzone { display: none; position: absolute; inset: -50%; z-index: 3; touch-action: none; -webkit-user-select: none; user-select: none; }
 .touch[data-ctx="rhythm"] .rzone { display: block; }
 /* the joystick (part_b2.js): walking scenes, the market run, the tree climb, the station rooftop and the race. It replaces the arrows,
    and pulling it past the edge sprints, so the Sprint button goes there too. Tetris, the rhythm game and the church keep the arrows. */
@@ -83,6 +83,9 @@ body:not(.portrait) .gbdir.on, body:not(.portrait) .gbab:has(.on) { opacity: .7;
 .gbknob { position: absolute; left: 32%; top: 32%; width: 36%; height: 36%; border-radius: 50%; border: 3px solid var(--fg); border-bottom-width: 5px; background: rgba(43, 34, 51, .9); }
 .gbdir.on .gbknob { background: rgba(126, 200, 255, .55); } .gbdir.run .gbknob { background: #f3d98a; } .gbdir.run .gbbase { border-color: #f3d98a; }
 body.padstick .gbcross { display: none; } body.padstick .gbstick { display: block; }
+/* rhythm games (Dec 3): only the hit area grows, 50 % beyond the pad on every side; the pad looks exactly the same.
+   (src/minigames/rhythm-touch.js gives the arrow that is due next a larger share of the taps) */
+.gbdir.rhy::before { content: ''; position: absolute; inset: -50%; }
 /* SELECT and START */
 /* SELECT and START sit at the bottom centre, outside the grid, so they never push the two sides apart */
 .gbmid { position: absolute; left: 50%; bottom: max(10px, env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); display: flex; gap: 4vw; }

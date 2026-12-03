@@ -5,7 +5,8 @@ import { story } from './state.js';
 const MINIGAMES = [];
 /* { key, update(dt), render(), pad(m), audio }: key = the flag on story.mg (story.mg.rw, …); the market jump and run has
    none and is the default; pad(m) names the on-screen buttons it needs (data-ctx of #touch); audio = its audio scene id;
-   minVW (optional) = the narrowest view it needs in game pixels: upright, the screen zooms out while it runs (ui/layout.js) */
+   minVW (optional) = the narrowest view it needs in game pixels: upright, the screen zooms out while it runs (ui/layout.js);
+   maxVH (optional) = the tallest view it uses: upright, the screen is no taller while it runs, so the quest card fits below it */
 function registerMinigame(def) { MINIGAMES.push(def); }
 function activeMinigame(m = story.mg) { if (!m) return null; return MINIGAMES.find(g => g.key && m[g.key]) || MINIGAMES.find(g => !g.key) || null; }
 function minigameUpdate(dt) { const g = activeMinigame(); if (g) g.update(dt); }

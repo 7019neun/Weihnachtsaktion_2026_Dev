@@ -41,6 +41,9 @@ const RH_SONGS = {
     miss: () => tone(196, 0.12, 'sawtooth', 0.03) }
 };
 let RH = null; // { id, song, st, kp, flash, tries, retry, done }
+/* misses allowed per take (Dec 3): a missed or wrong arrow is forgiven twice, the third one starts the song again */
+const RH_MISSES = 2;
+const rhMissed = song => song.reduce((k, n) => k + (n.res === 2 ? 1 : 0), 0);
 function rhStart(id) {
   const S = RH_SONGS[id]; if (!S) return false;
   const smp = !!(S.sampler && (gameAudio.hasSampler() || (S.melody && gameAudio.midi(S.melody.scene))));
@@ -79,20 +82,32 @@ function rhUpdate(dt) {
   for (const k of RH_D) { const dn = down(k); if (dn && !RH.kp[k]) rhPress(k); RH.kp[k] = dn; }
   if (RH.retry > 0) { RH.retry -= dt; if (RH.retry <= 0) rhReset(); return; }
   for (const n of RH.song) if (!n.res && RH.st > n.t + 0.3) { n.res = 2; RH.S.miss(); }
-  if (RH.song.some(n => n.res === 2)) { RH.tries++; RH.retry = 1.1; toast(tr({ en: 'Once more!', de: 'Noch einmal!' }), 1.1); return; }
+  if (rhMissed(RH.song) > RH_MISSES) { RH.tries++; RH.retry = 1.1; toast(tr({ en: 'Once more!', de: 'Noch einmal!' }), 1.1); return; }
   const last = RH.song[RH.song.length - 1], end = last.t + last.d + 0.7;
   R.t = 0; $('recb').style.width = Math.max(0, Math.min(100, (RH.st + 1.5) / (end + 1.5) * 100)) + '%';
   if (RH.st > end) { rhStop(); R.dur = 0; } // done: the mission's recording tick finishes the recording now
 }
 // the strip, centred at the top (shared by the trumpet game in the market)
+/* the strip's top in game pixels: below the REC box when that covers the top of the screen (upright phones, Dec 3) */
+function rhTop() {
+  try { const rec = $('rec'), c = $('frame').querySelector('canvas'); if (!rec || rec.hidden || !c) return 26;
+    const rr = rec.getBoundingClientRect(), cr = c.getBoundingClientRect(), s = cr.width / VW;
+    if (!s || rr.bottom <= cr.top || rr.top >= cr.bottom) return 26;
+    return Math.max(26, Math.ceil((rr.bottom - cr.top) / s) + 6); } catch (e) { return 26; }
+}
 function rhStrip(song, st, flash) {
-  const w = 160, h = 22, x0 = Math.round((VW - w) / 2), y0 = 26, cy = y0 + 11, zx = x0 + 16;
+  const w = 160, h = 22, x0 = Math.round((VW - w) / 2), y0 = rhTop(), cy = y0 + 11, zx = x0 + 16;
   ctx.globalAlpha = 0.85; ctx.fillStyle = '#17122e'; ctx.fillRect(x0, y0, w, h); ctx.globalAlpha = 1;
   ctx.fillStyle = '#f6ecd9'; ctx.fillRect(x0, y0 - 1, w, 1); ctx.fillRect(x0, y0 + h, w, 1); ctx.fillRect(x0 - 1, y0, 1, h); ctx.fillRect(x0 + w, y0, 1, h);
   ctx.fillStyle = flash > 0 ? '#fff6c0' : '#ffd45e'; ctx.fillRect(zx - 7, cy - 7, 14, 1); ctx.fillRect(zx - 7, cy + 6, 14, 1); ctx.fillRect(zx - 7, cy - 7, 1, 14); ctx.fillRect(zx + 6, cy - 7, 1, 14);
   for (const n of song) { if (n.res === 1) continue; const x = Math.round(zx + (n.t - st) * MG_SPD); if (x < x0 + 6 || x > x0 + w - 6) continue; mgArrow(n.dir, x, cy, n.res === 2 ? '#7a5a6a' : MG_COL[n.dir]); }
   const dw = song.length * 6 - 2, dx = Math.round(VW / 2 - dw / 2);
   song.forEach((n, i) => { ctx.fillStyle = n.res === 1 ? (n.q === 2 ? '#ffd45e' : '#9be37d') : n.res === 2 ? '#e8404a' : '#4a4468'; ctx.fillRect(dx + i * 6, y0 + h + 4, 4, 4); });
+  const miss = rhMissed(song);
+  if (miss && miss <= RH_MISSES && st >= 0) { // how many misses are used up (the third one restarts)
+    const s = tr({ en: 'Misses ' + miss + ' of ' + RH_MISSES, de: 'Fehler ' + miss + ' von ' + RH_MISSES }), tw = arcTextW(s, 1), tx = Math.round((VW - tw) / 2), ty = y0 + h + 13;
+    ctx.fillStyle = 'rgba(13,12,24,.8)'; ctx.fillRect(tx - 4, ty - 3, tw + 8, 11); arcText(ctx, s, tx, ty, miss >= RH_MISSES ? '#ff7e9a' : '#ffd45e', 1);
+  }
   if (st < 0) { // the instruction, under the strip during the count-in
     const s = touchMode ? tr({ en: 'Tap the arrow when it reaches the frame', de: 'Tipp den Pfeil, wenn er den Rahmen erreicht' }) : tr({ en: 'Press the arrow when it reaches the frame', de: 'Drück den Pfeil, wenn er den Rahmen erreicht' });
     const tw = arcTextW(s, 1), tx = Math.round((VW - tw) / 2), ty = y0 + h + 13;
@@ -101,4 +116,4 @@ function rhStrip(song, st, flash) {
 }
 function rhRender() { if (RH && RH.song) rhStrip(RH.song, RH.st, RH.flash); }
 
-export { MG_SLOW, RH, RH_SONGS, rhRender, rhStart, rhStrip, rhUpdate };
+export { MG_SLOW, RH, RH_MISSES, RH_SONGS, rhMissed, rhRender, rhStart, rhStrip, rhUpdate };

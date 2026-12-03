@@ -23,7 +23,7 @@ import { setNear } from '../../game/interact.js';
 import { MGL, MGS, MG_FIN, MG_FLAGH, MG_GRAV, MG_POLE, MG_ROOFS, MG_RUN, MG_SONG, MG_WALK, mgHash, mgLevel, setMgLevel } from './jumprun-common.js';
 import { mgDim, mgSprites } from './jumprun-sprites.js';
 import { mgBuild } from './jumprun-level.js';
-import { MG_SLOW, rhStrip } from '../../minigames/rhythm.js';
+import { MG_SLOW, RH_MISSES, rhMissed, rhStrip } from '../../minigames/rhythm.js';
 import { finishRecord, ringPhone, startCall, startRecord } from '../../game/recording.js';
 import { travelMap } from '../../game/travel-map.js';
 
@@ -223,7 +223,7 @@ function mgSong(dt) {
   for (const k of ['left', 'up', 'down', 'right']) { const dn = down(k); if (dn && !m.kp[k]) mgSongPress(k); m.kp[k] = dn; }
   if (m.retry > 0) { m.retry -= dt; if (m.retry <= 0) mgSongStart(); return; }
   for (const n of m.song) if (!n.res && m.st > n.t + 0.3) { n.res = 2; tone(196, 0.12, 'sawtooth', 0.03); }
-  if (m.song.some(n => n.res === 2)) { m.tries = (m.tries || 0) + 1; m.retry = 1.1; toast(tr({ en: 'Once more!', de: 'Noch einmal!' }), 1.1); return; }
+  if (rhMissed(m.song) > RH_MISSES) { m.tries = (m.tries || 0) + 1; m.retry = 1.1; toast(tr({ en: 'Once more!', de: 'Noch einmal!' }), 1.1); return; }
   const last = m.song[m.song.length - 1], end = last.t + last.d + 0.7;
   $('recb').style.width = Math.max(0, Math.min(100, (m.st + 1.5) / (end + 1.5) * 100)) + '%';
   if (m.st > end) {

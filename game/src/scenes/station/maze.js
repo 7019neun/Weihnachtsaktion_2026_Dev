@@ -557,5 +557,5 @@ function mzRender() {
    the instruction is shown under the strip during the count-in.
    ========================================================================================== */
 
-registerMinigame({ key: 'mz', update: mzUpdate, render: mzRender, pad: () => 'race', audio: 'station_maze', minVW: 320 }); // the joystick in 4 directions, no action buttons
+registerMinigame({ key: 'mz', update: mzUpdate, render: mzRender, pad: () => 'race', audio: 'station_maze', minVW: 320, maxVH: MZ_VH * MZ_TS + 40 }); // the joystick in 4 directions, no action buttons
 registerMission('station', startStationRun); // the maze first, its goal leads up to the roof (climb.js)
