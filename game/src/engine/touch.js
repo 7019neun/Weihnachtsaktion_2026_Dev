@@ -8,6 +8,7 @@ const touchHooks = {
   context: () => 'walk',   // which buttons the current scene shows (becomes data-ctx on #touch)
   modeChanged: () => {},   // switched between touch and keyboard (hint texts follow the input mode)
   stickDir: null,          // the joystick moved to a new direction (the Konami code listens)
+  rhythmPick: null,        // (dx, dy, R) => direction or null: a rhythm game is running and picks the arrow a tap means
 };
 function syncPads() { pads.forEach(b => b.classList.toggle('on', !!TC[b.dataset.k])); }
 /* input mode: touch (on-screen buttons) or keyboard. It starts from the device (a finger pointer, or a touch screen
@@ -99,9 +100,14 @@ if (gbDirEl) {
   gbDirEl.addEventListener('pointerdown', e => {
     e.preventDefault(); try { gbDirEl.setPointerCapture(e.pointerId); } catch (x) {}
     const r = gbDirEl.getBoundingClientRect();
-    gd = { id: e.pointerId, cx: r.left + r.width / 2, cy: r.top + r.height / 2, R: r.width / 2 }; gbMove(e);
+    gd = { id: e.pointerId, cx: r.left + r.width / 2, cy: r.top + r.height / 2, R: r.width / 2 };
+    /* rhythm games (Dec 3): a tap is one arrow, chosen like a phone keyboard predicts the next letter: the arrow that is
+       due next gets a larger share of the pad (and of the enlarged hit area around it), the middle counts as that arrow */
+    const k = touchHooks.rhythmPick && touchHooks.rhythmPick(e.clientX - gd.cx, e.clientY - gd.cy, gd.R);
+    if (k) { gd.rh = k; for (const d of STICK_KEYS) TC[d] = d === k; gbDirEl.classList.add('on'); gbDirEl.dataset.dir = k; syncPads(); return; }
+    gbMove(e);
   });
-  gbDirEl.addEventListener('pointermove', e => { if (gd && e.pointerId === gd.id) gbMove(e); });
+  gbDirEl.addEventListener('pointermove', e => { if (gd && e.pointerId === gd.id && !gd.rh) gbMove(e); });
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => gbDirEl.addEventListener(t, e => { if (gd && e.pointerId === gd.id) gbReset(); }));
   gbDirEl.addEventListener('contextmenu', e => e.preventDefault());
 }

@@ -84,13 +84,13 @@ function size() {
     const dpr = window.devicePixelRatio || 1;
     s = Math.max(1, Math.round((W - 2 * fb) * dpr / PORTRAIT_VW)) / dpr;
     /* a mini-game that needs a wider view (the station maze and climb: 320): zoom out until it fits, still sharp */
-    const g = story.mg ? activeMinigame() : null, minVW = (g && g.minVW) || 0;
+    const g = story.mg ? activeMinigame() : null, minVW = (g && g.minVW) || 0, maxVH = (g && g.maxVH) || PORTRAIT_VH_MAX;
     if (minVW && (W - 2 * fb) / s < minVW) s = Math.max(1, Math.floor((W - 2 * fb) * dpr / minVW)) / dpr;
     // touch: no Menu chip (START opens the menu), so the screen starts right under the notch / status bar
     const top = (touchOn ? 6 : TOP_BAR) + (($('sat') && $('sat').offsetHeight) || 0) + fb;
     const pads = touchOn ? Math.round(H * CONTROLS) : 0;          // the control layer: the lower part (touch mode)
     document.documentElement.style.setProperty('--ctlh', pads + 'px');
-    setVW(Math.floor((W - 2 * fb) / s)); setVH(Math.min(PORTRAIT_VH_MAX, Math.max(120, Math.floor((H - top - pads - fb) / s))));
+    setVW(Math.floor((W - 2 * fb) / s)); setVH(Math.min(PORTRAIT_VH_MAX, maxVH, Math.max(120, Math.floor((H - top - pads - fb) / s))));
     $('frame').style.top = top + 'px';
     /* room between the screen and the controls? then the quest card goes there instead of over the screen */
     const below = top + VH * s + 8, room = H - pads - below;
