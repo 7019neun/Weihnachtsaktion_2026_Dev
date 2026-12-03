@@ -5,6 +5,7 @@ import { RM, lang, setLang, tr } from '../../engine/i18n.js';
 import { NAMES, PROMPT, UI } from '../../data/texts.js';
 import { SCENES } from '../../data/dialogue.js';
 import { story } from '../state.js';
+import { activeMinigame } from '../minigames.js';
 import { toast, updateGoal } from '../hud.js';
 import { p } from '../player.js';
 import { view } from '../draw.js';
@@ -82,6 +83,9 @@ function size() {
   if (portrait) {
     const dpr = window.devicePixelRatio || 1;
     s = Math.max(1, Math.round((W - 2 * fb) * dpr / PORTRAIT_VW)) / dpr;
+    /* a mini-game that needs a wider view (the station maze and climb: 320): zoom out until it fits, still sharp */
+    const g = story.mg ? activeMinigame() : null, minVW = (g && g.minVW) || 0;
+    if (minVW && (W - 2 * fb) / s < minVW) s = Math.max(1, Math.floor((W - 2 * fb) * dpr / minVW)) / dpr;
     // touch: no Menu chip (START opens the menu), so the screen starts right under the notch / status bar
     const top = (touchOn ? 6 : TOP_BAR) + (($('sat') && $('sat').offsetHeight) || 0) + fb;
     const pads = touchOn ? Math.round(H * CONTROLS) : 0;          // the control layer: the lower part (touch mode)

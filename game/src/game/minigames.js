@@ -4,7 +4,8 @@ import { story } from './state.js';
 /* ---------- mini-games: each one registers itself with the key it sets on story.mg ---------- */
 const MINIGAMES = [];
 /* { key, update(dt), render(), pad(m), audio }: key = the flag on story.mg (story.mg.rw, …); the market jump and run has
-   none and is the default; pad(m) names the on-screen buttons it needs (data-ctx of #touch); audio = its audio scene id */
+   none and is the default; pad(m) names the on-screen buttons it needs (data-ctx of #touch); audio = its audio scene id;
+   minVW (optional) = the narrowest view it needs in game pixels: upright, the screen zooms out while it runs (ui/layout.js) */
 function registerMinigame(def) { MINIGAMES.push(def); }
 function activeMinigame(m = story.mg) { if (!m) return null; return MINIGAMES.find(g => g.key && m[g.key]) || MINIGAMES.find(g => !g.key) || null; }
 function minigameUpdate(dt) { const g = activeMinigame(); if (g) g.update(dt); }

@@ -5,7 +5,7 @@ import { setUseEdge, useEdge } from '../engine/input.js';
 import { padTick } from '../engine/touch.js';
 import { tr } from '../engine/i18n.js';
 import { story } from './state.js';
-import { minigameRender, minigameUpdate } from './minigames.js';
+import { activeMinigame, minigameRender, minigameUpdate } from './minigames.js';
 import { ovOpen } from './player.js';
 import { view } from './draw.js';
 import { menuOpen } from './ui/menu.js';
@@ -15,14 +15,14 @@ import { drawCallPhone } from './effects.js';
 import { render } from './render.js';
 import { RH, rhRender, rhUpdate } from '../minigames/rhythm.js';
 import { update } from './update.js';
-import { placeDlg, placePrompt } from './ui/layout.js';
+import { placeDlg, placePrompt, size } from './ui/layout.js';
 import { achTick } from './achievements.js';
 import { syncAudio } from './audio.js';
 
 /* ---------- go ---------- */
 /* errors never stop the game: the next frame is booked first and each frame is caught.
    The last error is kept for the developer menu (Konami code), so a problem on a phone can be read off and reported. */
-let errLast = '', errN = 0;
+let errLast = '', errN = 0, minVWNow = 0;
 function noteErr(err) {
   errN++; const m = (err && (err.message || err.reason && err.reason.message || String(err))) || 'unknown error';
   const st = err && (err.stack || err.reason && err.reason.stack) ? String(err.stack || err.reason.stack).split('\n').slice(0, 3).join(' | ') : '';
@@ -37,6 +37,7 @@ function frame(now) {
     padTick();
     const dt = Math.max(0, Math.min(0.05, (now - prev) / 1000)); setPrev(now); // never negative: after an overlay closes, prev can lie after this frame's timestamp
     achTick(dt);
+    { const g = story.mg ? activeMinigame() : null, mv = (g && g.minVW) || 0; if (mv !== minVWNow) { minVWNow = mv; size(); } } // a mini-game needs a wider view (upright): zoom out
     const away = false;
     document.body.classList.toggle('inmg', !!story.mg);
     document.body.classList.toggle('inrose', !!(story.mg && (story.mg.rw || story.mg.hj)));

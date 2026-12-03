@@ -505,7 +505,8 @@ function mzUpdate(dt) {
 }
 function mzRender() {
   const m = story.mg; if (!m || !mz_bg) return;
-  const ox = Math.floor((VW - MZ_W * MZ_TS) / 2);
+  let ox = Math.floor((VW - MZ_W * MZ_TS) / 2);
+  if (ox < 0) ox = Math.round(Math.max(VW - MZ_W * MZ_TS, Math.min(0, VW / 2 - mzPx(m).x - 8))); // narrower than the maze (upright phones): follow the player sideways
   m.camY += (mzCamTarget(m) - m.camY) * Math.min(1, 0.016 * 8 * 2);
   const cy = Math.round(m.camY), vh = VH;
   ctx.fillStyle = '#2b2233'; ctx.fillRect(0, 0, VW, VH);
@@ -556,5 +557,5 @@ function mzRender() {
    the instruction is shown under the strip during the count-in.
    ========================================================================================== */
 
-registerMinigame({ key: 'mz', update: mzUpdate, render: mzRender, pad: () => 'race', audio: 'station_maze' }); // the joystick in 4 directions, no action buttons
+registerMinigame({ key: 'mz', update: mzUpdate, render: mzRender, pad: () => 'race', audio: 'station_maze', minVW: 320 }); // the joystick in 4 directions, no action buttons
 registerMission('station', startStationRun); // the maze first, its goal leads up to the roof (climb.js)

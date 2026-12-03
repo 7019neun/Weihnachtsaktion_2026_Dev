@@ -362,6 +362,6 @@ function tgRender() {
   if (story.fade > 0) { ctx.globalAlpha = Math.min(1, story.fade); ctx.fillStyle = INK; ctx.fillRect(0, 0, VW, VH); ctx.globalAlpha = 1; }
 }
 
-registerMinigame({ key: 'tg', update: tgUpdate, render: tgRender, pad: m => m.phase === 'top' ? 'lr' : 'station', audio: 'station_climb' });
+registerMinigame({ key: 'tg', update: tgUpdate, render: tgRender, pad: m => m.phase === 'top' ? 'lr' : 'station', audio: 'station_climb', minVW: 320 });
 
 export { tgStart };
