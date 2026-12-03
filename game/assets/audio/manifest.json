@@ -1,7 +1,15 @@
 {
   "version": 2,
-  "generated": "2026-12-03T10:38:18.057Z",
+  "generated": "2026-12-03T14:54:11.736Z",
   "scenes": {
+    "fight": {
+      "layers": [
+        0
+      ],
+      "fx": [],
+      "stingers": [],
+      "loopSeconds": 58
+    },
     "forest": {
       "layers": [
         0,
@@ -75,8 +83,8 @@
       "fx": [],
       "stingers": [],
       "loopSeconds": 57.6,
-      "bpm": 80,
-      "bars": 16,
+      "bpm": 174,
+      "bars": 8,
       "beatsPerBar": 4,
       "layerInfo": [
         {
@@ -94,7 +102,7 @@
         "loose",
         "win"
       ],
-      "loopSeconds": 58,
+      "loopSeconds": 44.1379,
       "bpm": 180,
       "bars": 32,
       "beatsPerBar": 7,

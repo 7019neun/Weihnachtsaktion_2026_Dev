@@ -67,6 +67,17 @@
       "type": "boolean",
       "default": true
     },
+    "mono": {
+      "type": "boolean",
+      "default": true,
+      "description": "Monophonic: each note ends the one before it (no overlapping notes). false = polyphonic"
+    },
+    "monoFade": {
+      "type": "number",
+      "minimum": 0,
+      "default": 0.02,
+      "description": "Seconds the previous note fades out under a new one in mono mode"
+    },
     "volume": {
       "type": "number",
       "minimum": 0,

@@ -17,6 +17,10 @@ export const SAMPLER_DEFAULTS = {
   velocityCurve: 2,
   /** A new noteOn on a sounding note releases the old one quickly. */
   retrigger: true,
+  /** Monophonic: every noteOn ends the notes before it (over monoFade), so notes never overlap. false = polyphonic. */
+  mono: true,
+  /** Seconds the previous note fades out under the new one in mono mode (short: no click, no audible overlap). */
+  monoFade: 0.02,
   /** Round-robin variants: 'cycle' plays them in order, 'random' picks one at random (never the same twice in a row). */
   roundRobin: 'cycle',
   volume: 1,
@@ -98,6 +102,8 @@ class SamplerVoice {
     }
     const gain = ctx.createGain();
     const level = (o.velocityCurve ? (velocity / 127) ** o.velocityCurve : 1) * entry.zone.gain;
+    this.level = level;
+    this.attack = o.attack;
     gain.gain.setValueAtTime(0, when);
     gain.gain.linearRampToValueAtTime(level, when + o.attack);
     src.connect(gain);
@@ -114,12 +120,30 @@ class SamplerVoice {
     this.startTime = when;
   }
 
-  release(fade, at) {
-    if (this.released) return;
-    this.released = true;
+  /** The voice's level at AudioContext time t, as scheduled (attack, then a release ramp if one is set). */
+  _levelAt(t) {
+    if (t <= this.startTime) return 0;
+    let v = this.attack > 0 ? this.level * Math.min(1, (t - this.startTime) / this.attack) : this.level;
+    if (this._relAt != null && t > this._relAt) v *= this._relFade > 0 ? Math.max(0, 1 - (t - this._relAt) / this._relFade) : 0;
+    return v;
+  }
+
+  /**
+   * Fade out over `fade` seconds from `at` (AudioContext time, default now) and stop. A voice that is already
+   * released can be released again only to end earlier (e.g. a scheduled note end, then the next note in mono mode).
+   * A release never cuts into the attack (a noteOff right after the noteOn still sounds briefly), except `cut`
+   * (mono: the next note's start is a hard limit).
+   */
+  release(fade, at, cut = false) {
     const ctx = this.sampler.ctx;
-    const t = Math.max(ctx.currentTime, this.startTime, at ?? 0);
-    rampParam(this.gain.gain, 0, fade, ctx, t);
+    const t = Math.max(ctx.currentTime, this.startTime + (cut ? 0 : this.attack || 0), at ?? 0);
+    if (this.released && t + fade >= this._endAt) return;
+    const g = this.gain.gain, from = this._levelAt(t);
+    this.released = true;
+    this._relAt = t; this._relFade = fade; this._endAt = t + fade;
+    g.cancelScheduledValues(t);
+    g.setValueAtTime(from, t);
+    if (fade > 0) g.linearRampToValueAtTime(0, t + fade); else g.setValueAtTime(0, t);
     try { this.src.stop(t + fade + 0.01); } catch { /* already stopped */ }
   }
 }
@@ -253,7 +277,10 @@ export class Sampler {
 
     const o = this.options;
     const t = Math.max(when ?? 0, this.ctx.currentTime);
-    if (o.retrigger) for (const v of this.voices) if (v.note === note) v.release(0.02, t); // at the new note's start (sequenced notes)
+    if (o.mono) {
+      // monophonic: the new note ends every note that started before (or with) it, at its own start
+      for (const v of this.voices) if (v.startTime <= t) v.release(o.monoFade, t, true);
+    } else if (o.retrigger) for (const v of this.voices) if (v.note === note) v.release(0.02, t); // at the new note's start (sequenced notes)
     const live = this.voices.filter((v) => !v.stolen);
     if (live.length >= o.maxVoices) {
       const victim = live.find((v) => v.released) || live[0];

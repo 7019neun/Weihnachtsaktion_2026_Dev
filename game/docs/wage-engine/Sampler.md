@@ -231,15 +231,16 @@ comes to about 10 MB. `sampler_deinit()` frees all of it.
 | velocity → level | `(velocity / 127)²` | `velocityCurve` (1 = linear, 0 = ignore velocity) |
 | attack | 3 ms fade-in (no clicks) | `attack` |
 | release after noteOff | 150 ms | `release` |
-| same note again | the old note is released in 20 ms | `retrigger: false` lets them overlap |
-| polyphony | 16 notes; the oldest (preferably releasing) note is stolen | `maxVoices` |
+| a new note | **monophonic**: every note ends the one before it (20 ms fade at the new note's start), so notes never overlap, also when scheduled ahead | `mono: false` for polyphony, `monoFade` |
+| same note again (polyphonic) | the old note is released in 20 ms | `retrigger: false` lets them overlap |
+| polyphony (`mono: false`) | 16 notes; the oldest (preferably releasing) note is stolen | `maxVoices` |
 | sample end without a loop | the note ends by itself | add `loopStart`/`loopEnd` to sustain |
 
 `noteOn(note, velocity, when)` also accepts an `AudioContext` time for sample-accurate sequencing:
 
 ```js
 const s = sampler_get(), t = audio.ctx.currentTime + 0.1, beat = 0.5;
-[63, 67, 70, 75].forEach((n, i) => s.noteOn(n, 100, t + i * beat)); // Eb major arpeggio
+[63, 67, 70, 75].forEach((n, i) => s.noteOn(n, 100, t + i * beat)); // Eb major arpeggio (mono: one note at a time)
 ```
 
 ## Options
@@ -254,7 +255,9 @@ Passed to `sampler_init(smp_buf, sr, options)`, `new Sampler(options)` or the sc
 | `attack` | `0.003` | seconds |
 | `release` | `0.15` | seconds |
 | `velocityCurve` | `2` | |
-| `retrigger` | `true` | |
+| `mono` | `true` | monophonic: a new note ends the previous one. `false` = polyphonic |
+| `monoFade` | `0.02` | seconds the previous note fades out under the new one (mono) |
+| `retrigger` | `true` | polyphonic only |
 | `roundRobin` | `'cycle'` | `'cycle'` or `'random'`, for zones with several `variants` |
 | `volume` | `1` | sampler output level |
 | `pan` | none | output pan −1…1 |

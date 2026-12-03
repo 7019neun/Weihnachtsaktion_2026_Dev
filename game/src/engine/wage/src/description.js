@@ -10,7 +10,7 @@ import { noteToMidi, ID_RE, MAX_ROUND_ROBIN } from './naming.js';
 import { decodeWav16 } from './wav.js';
 import { sampleZone } from './sampler/Sampler.js';
 
-const SAMPLER_OPTION_KEYS = ['release', 'attack', 'velocityCurve', 'maxVoices', 'range', 'retrigger', 'roundRobin', 'volume', 'pan'];
+const SAMPLER_OPTION_KEYS = ['release', 'attack', 'velocityCurve', 'maxVoices', 'range', 'retrigger', 'mono', 'monoFade', 'roundRobin', 'volume', 'pan'];
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
 const isInt = (v) => Number.isInteger(v);
 
@@ -50,6 +50,8 @@ export function parseSamplerDescription(json, ctx = {}) {
   if ('maxVoices' in options && !(isInt(options.maxVoices) && options.maxVoices > 0)) errors.push(`"maxVoices" must be a positive integer`);
   if ('pan' in options && !(isNum(options.pan) && options.pan >= -1 && options.pan <= 1)) errors.push(`"pan" must be between -1 and 1`);
   if ('retrigger' in options && typeof options.retrigger !== 'boolean') errors.push(`"retrigger" must be true or false`);
+  if ('mono' in options && typeof options.mono !== 'boolean') errors.push(`"mono" must be true or false`);
+  if ('monoFade' in options && !(typeof options.monoFade === 'number' && options.monoFade >= 0)) errors.push(`"monoFade" must be a number of seconds >= 0`);
   if ('roundRobin' in options && !['cycle', 'random'].includes(options.roundRobin)) errors.push(`"roundRobin" must be "cycle" or "random"`);
 
   const zones = [];
