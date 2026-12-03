@@ -16,7 +16,7 @@ import { AudioEngine } from '@wage';
 import { acx, setSynthTarget } from './context.js';
 import { gameAudio } from './audio.js';
 
-const BUSES = ['master', 'music', 'fx', 'stinger', 'sampler', 'synth'];
+const BUSES = ['master', 'music', 'ambience', 'fx', 'stinger', 'sampler', 'synth'];
 const clamp01 = v => Math.min(1, Math.max(0, Number(v) || 0));
 
 /** status of the engine for the developer menu: 'off' | 'loading' | 'on' | 'failed' */

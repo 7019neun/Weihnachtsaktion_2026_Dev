@@ -1,7 +1,7 @@
 {
   "$schema": "../../../docs/schema/ke-soundtrack.schema.json",
   "type": "ke-soundtrack",
-  "scene": "garden",
+  "scene": "garden_dark",
   "key": "Eb major",
   "bpm": 100,
   "bars": 32,

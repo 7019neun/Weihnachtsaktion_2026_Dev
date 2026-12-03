@@ -1,6 +1,7 @@
 import { Soundtrack } from './Soundtrack.js';
 import { FxBank, StingerBank } from './SoundBank.js';
 import { SceneSampler } from './SceneSampler.js';
+import { Ambience } from './Ambience.js';
 import { ID_RE } from './naming.js';
 import { SceneDefinitionError, SceneLoadError } from './errors.js';
 
@@ -11,6 +12,7 @@ import { SceneDefinitionError, SceneLoadError } from './errors.js';
  *   scene.fx          FxBank       up to 16 one-shots
  *   scene.stingers    StingerBank  win/lose jingles
  *   scene.sampler     SceneSampler pitched sampler (optional)
+ *   scene.ambience    Ambience     a looping atmosphere under the music (optional)
  *
  * Definition: { name, layers?, bars?, bpm?, beatsPerBar?, volume?, fx?: string[], stingers?: string[], sampler? }
  *
@@ -43,9 +45,10 @@ export class Scene {
     this.fx = new FxBank(this, fx);
     this.stingers = new StingerBank(this, this._validNames(def.stingers, 'stinger'));
     this.sampler = new SceneSampler(this, def.sampler);
+    this.ambience = new Ambience(this, def);
   }
 
-  get components() { return [this.soundtrack, this.fx, this.stingers, this.sampler]; }
+  get components() { return [this.soundtrack, this.fx, this.stingers, this.sampler, this.ambience]; }
 
   /** Idempotent. Resolves with the scene once everything that could be loaded is loaded. */
   load() {
@@ -70,6 +73,7 @@ export class Scene {
     this.fx.stop({ fade: Math.min(fade, 0.1) });
     this.stingers.stop({ fade });
     this.sampler.stop({ fade: Math.min(fade, 0.3) });
+    this.ambience.stop({ fade });
   }
 
   /**

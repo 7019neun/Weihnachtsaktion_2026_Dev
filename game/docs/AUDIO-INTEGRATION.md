@@ -65,7 +65,7 @@ The id is the `[scene]` part of every file name (`ke_st_[scene]_layer_0.wav`, `k
 |---|---|---|
 | `title` | title screen (before Play) | `game/audio.js` |
 | `map` | the travel map is open (over any scene); layers: the base + one per recorded place | `game/audio.js` (`LAYERS`) |
-| `garden` | the garden (start, hen hunt, ending, after the ending) | map name (`game/audio.js`: layers = base + one per hen picked up, all once all 7 are home) |
+| `garden_dark` / `garden_bright` | the garden: dark (night, the hen hunt) until the hens are home and the team has said so (`story.stage >= 6`), then bright | `MAP_AUDIO` in `game/audio.js`. Dark: the garden soundtrack (layers = base + one per hen picked up) and `ke_amb_garden_dark`. Bright: `ke_amb_garden_bright`, its soundtrack `ke_st_garden_bright_layer_0.wav` when it is rendered |
 | `office` | the office (meeting, after the jingle) | map name |
 | `church`, `market`, `station`, `forest` | walking around a place | map name |
 | `studio` | the studio (incl. the DAW overlay) | map name |
@@ -82,6 +82,23 @@ To give a walking scene a different id (for example a spring version of the gard
 
 A scene without delivered files is fine: the engine reports a missing scene as an `error` event and stays silent,
 and the game keeps running.
+
+## Atmospheres (ambience)
+
+A scene can have one looping atmosphere under its music: `assets/audio/ambience/ke_amb_[scene].wav` (16-bit, at most
+72 s like a soundtrack loop). It plays on its own mixer bus (`ambience`, in the developer menu), is not turned down
+by stingers or the menu, starts and stops with its scene and crossfades with it. A scene may have an atmosphere and
+no soundtrack (today: `market`, `garden_bright`).
+
+| Scene | Atmosphere |
+|---|---|
+| `garden_dark` / `garden_bright` | `ke_amb_garden_dark.wav` / `ke_amb_garden_bright.wav` |
+| `forest` (also the tree climb) | `ke_amb_forest.wav` |
+| `market` (also the jump and run: `SHARED.market_run`) | `ke_amb_market.wav` |
+| `race` | `ke_amb_race.wav` |
+
+The race's FX `ke_fx_race_honk_0..2.wav`: the car you hit honks (`rcCrash` in `scenes/race/race.js`), one of the three
+in turn, a little pitch variation and panned to the side of the hit; the synth crash noise stays under it.
 
 ## KE Studio: the samplers as instruments
 

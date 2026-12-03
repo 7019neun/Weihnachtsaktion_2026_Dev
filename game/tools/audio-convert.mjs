@@ -19,13 +19,13 @@ import { spawn, spawnSync } from 'node:child_process';
 import { isPcm16, parseWavHeader } from '../src/engine/wage/src/wav.js';
 
 const VERSION = 1;                       // bump to re-encode everything (changes every hash)
-const KINDS = ['soundtrack', 'fx', 'stinger', 'sampler'];
+const KINDS = ['soundtrack', 'ambience', 'fx', 'stinger', 'sampler'];
 const PAD_SECONDS = 0.25;                // soundtracks: wrap-around pad on each side (AAC priming is ~0.045 s)
 const FORMATS = [
   { ext: 'ogg', mime: 'audio/ogg; codecs=opus', encoder: 'libopus',
-    args: kind => ['-c:a', 'libopus', '-b:a', kind === 'soundtrack' ? '128k' : '96k', '-vbr', 'on', '-application', 'audio'] },
+    args: kind => ['-c:a', 'libopus', '-b:a', kind === 'soundtrack' || kind === 'ambience' ? '128k' : '96k', '-vbr', 'on', '-application', 'audio'] },
   { ext: 'm4a', mime: 'audio/mp4; codecs="mp4a.40.2"', encoder: 'aac',
-    args: kind => ['-c:a', 'aac', '-b:a', kind === 'soundtrack' ? '192k' : '160k', '-movflags', '+faststart'] },
+    args: kind => ['-c:a', 'aac', '-b:a', kind === 'soundtrack' || kind === 'ambience' ? '192k' : '160k', '-movflags', '+faststart'] },
 ];
 const HASHED = /\.[0-9a-f]{8}\.(ogg|m4a)$/;
 
@@ -95,7 +95,7 @@ export async function convertAudio({ root, src, out, log = s => console.log(s) }
       let info; try { info = parseWavHeader(head.buffer.slice(head.byteOffset, head.byteOffset + head.byteLength)); } catch (e) { continue; }
       if (!isPcm16(info)) { log(`audio: ${key} is not 16-bit PCM, left as WAV`); continue; }
       wavBytes += st.size;
-      const pad = kind === 'soundtrack' ? Math.min(Math.round(PAD_SECONDS * info.sampleRate), Math.floor(info.frames / 2)) : 0;
+      const pad = (kind === 'soundtrack' || kind === 'ambience') ? Math.min(Math.round(PAD_SECONDS * info.sampleRate), Math.floor(info.frames / 2)) : 0;
       const settings = JSON.stringify({ VERSION, pad, f: formats.map(f => [f.ext, f.args(kind)]) });
       const memo = index[key];
       const hash = memo && memo.mtime === st.mtimeMs && memo.size === st.size && memo.settings === settings ? memo.hash

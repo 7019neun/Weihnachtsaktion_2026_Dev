@@ -59,7 +59,7 @@ export const DEFAULT_OPTIONS = {
   fxMaxVoices: 16,
   /** Music level while a stinger plays (1 = no ducking). */
   stingerDuck: 0.0,
-  volumes: { master: 1, music: 1, fx: 1, stinger: 1, sampler: 1 },
+  volumes: { master: 1, music: 1, fx: 1, stinger: 1, sampler: 1, ambience: 1 },
 };
 
 /**
@@ -145,6 +145,7 @@ export class AudioEngine extends Emitter {
       fx: gain(v.fx, this.master),
       stinger: gain(v.stinger, this.master),
       sampler: gain(v.sampler, this.master),
+      ambience: gain(v.ambience ?? 1, this.master),     // atmospheres: not ducked with the music
     };
   }
 
@@ -250,6 +251,7 @@ export class AudioEngine extends Emitter {
     for (const i of layers) urls.push(this.resolveUrl(fileName.soundtrack(name, i), 'soundtrack'));
     for (const n of def.fx || []) urls.push(this.resolveUrl(fileName.fx(name, n), 'fx'));
     for (const n of def.stingers || []) urls.push(this.resolveUrl(fileName.stinger(name, n), 'stinger'));
+    if (def.ambience) urls.push(this.resolveUrl((def.ambience && def.ambience.file) || fileName.ambience(name), 'ambience'));
     const instrument = typeof def.sampler === 'string' ? def.sampler : def.sampler && def.sampler.instrument;
     const entry = instrument && this.manifest?.samplers?.[instrument];
     const zones = Array.isArray(entry) ? entry.map((n) => ({ file: fileName.sampler(instrument, n) })) : (entry && entry.zones) || [];
@@ -389,6 +391,7 @@ export class AudioEngine extends Emitter {
     const prev = this.activeScene;
     if (prev === next) {
       if (autoplay && !next.soundtrack.playing) next.soundtrack.play({ layers, fadeIn });
+      if (autoplay) next.ambience.play({ fadeIn: Math.max(fadeIn, 0.5) });
       return next;
     }
     this.activeScene = next;
@@ -397,6 +400,7 @@ export class AudioEngine extends Emitter {
       this.unload(prev, { stop: false }); // buffers stay alive until the fade has finished
     }
     if (autoplay) next.soundtrack.play({ layers, fadeIn: prev ? crossfade : fadeIn });
+    if (autoplay) next.ambience.play({ fadeIn: prev ? Math.max(crossfade, 0.5) : Math.max(fadeIn, 0.5) });
     this.emit('scenechange', { from: prev, to: next });
     return next;
   }
