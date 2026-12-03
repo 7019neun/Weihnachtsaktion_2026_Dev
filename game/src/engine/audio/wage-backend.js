@@ -27,7 +27,8 @@ const wageStatus = { state: 'off', note: '' };
  * @param {{synthBus?: GainNode}} [o]  the node the built-in synth plays into (the "synth" bus of the mixer)
  */
 function createWageBackend(audio, { synthBus = null } = {}) {
-  const mix = Object.fromEntries(BUSES.map(b => [b, 1]));
+  // const mix = Object.fromEntries(BUSES.map(b => [b, 1]));
+  const mix = Object.fromEntries(BUSES.map(b => [b, b === 'ambience' ? 0.6 : 1]));
   let enabled = true, menuPaused = false, awayPaused = false, musicDuck = 1;
   let requested = null, override = null, playing = null, loading = null, prefetchWish = null, loadingSince = 0;
   const listeners = new Set();
@@ -38,7 +39,8 @@ function createWageBackend(audio, { synthBus = null } = {}) {
   const scene = () => (playing && audio.scenes.get(playing)) || audio.activeScene || null;
 
   function applyBus(bus, fade = 0.05) {
-    const v = bus === 'master' ? (enabled ? mix.master : 0) : bus === 'music' ? (menuPaused ? 0 : mix.music * musicDuck) : mix[bus];
+    const v = bus === 'master' ? (enabled ? mix.master : 0.1) : bus === 'music' ? (menuPaused ? 0 : mix.music * musicDuck)
+      : bus === 'ambience' ? (menuPaused ? 0 : mix.ambience) : mix[bus];            // the menu silences music and atmospheres
     if (bus === 'synth') { if (synthBus) synthBus.gain.setTargetAtTime(v, audio.ctx.currentTime, Math.max(fade, 0.001) / 3); }
     else audio.setVolume(bus, v, { fade });
   }
@@ -134,7 +136,7 @@ function createWageBackend(audio, { synthBus = null } = {}) {
     setPaused(paused, kind) {
       const away = !!paused && kind === 'away', menu = !!paused && kind !== 'away';
       if (away !== awayPaused) { awayPaused = away; if (away) audio.pause(); else audio.resume(); }
-      if (menu !== menuPaused) { menuPaused = menu; applyBus('music', 0.25); }
+      if (menu !== menuPaused) { menuPaused = menu; applyBus('music', 0.25); applyBus('ambience', 0.25); }
       notify();
     },
     setEnabled(on) { enabled = !!on; applyBus('master', 0.05); notify(); },
@@ -166,7 +168,7 @@ function createWageBackend(audio, { synthBus = null } = {}) {
         sync({ crossfade: 0.6, layers: gameAudio.layers || undefined });   // back to following: the game's current layers
         notify();
       },
-      resetMix() { for (const b of BUSES) { mix[b] = 1; applyBus(b); } notify(); },
+      resetMix() { for (const b of BUSES) { mix[b] = b === 'ambience' ? 0.6 : 1; applyBus(b); } notify(); },
       subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
     },
   };
