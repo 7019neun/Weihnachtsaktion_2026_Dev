@@ -12,6 +12,7 @@ import { travelMap } from './travel-map.js';
 import { recCount } from './places.js';
 import { allHens, placedN } from './hens.js';
 import { prepareMelody } from './melodies.js';
+import { prepareVoice } from './voice.js';
 
 /* walking scenes whose audio scene is not simply the map's name (none yet; e.g. { garden: 'garden_spring' }) */
 const MAP_AUDIO = {};
@@ -76,6 +77,7 @@ const MELODY_FOR = { church: 'church', church_rosewindow: 'church', market: 'mar
 function prefetchNext(scene) {
   const b = gameAudio.backend;                      // (again once the engine has started)
   if (scene === lastScene && b === lastBackend) return;
+  if (b !== lastBackend) prepareVoice();            // the speech sounds: loaded once the engine is there
   lastScene = scene; lastBackend = b;
   if (MELODY_FOR[scene]) prepareMelody(MELODY_FOR[scene]);
   gameAudio.prefetch([...(NEXT[scene] || []), '*']);

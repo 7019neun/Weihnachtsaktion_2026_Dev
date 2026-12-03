@@ -50,8 +50,8 @@ body.tc .touch, body.padsforce .touch { display: flex; } /* padsforce: developer
   --g: min(calc(var(--ctlh, 33vh) * .58), 38vw);           /* D-pad size */
   --b: min(calc(var(--ctlh, 33vh) * .26), 16vw);           /* red button size */
   padding: 0 max(18px, env(safe-area-inset-right, 0px)) max(14px, env(safe-area-inset-bottom, 0px)) max(18px, env(safe-area-inset-left, 0px));
-  grid-template-columns: auto auto; justify-content: space-between; align-items: center;
-  background: linear-gradient(#231c2b, #1c1623); border-top: 3px solid #3a2a3c; touch-action: none; -webkit-user-select: none; user-select: none; }
+  grid-template-columns: auto 1fr auto; align-items: center;
+  background: var(--dev, #231c2b); touch-action: none; -webkit-user-select: none; user-select: none; }
 body.tc .gb, body.padsforce .gb { display: grid; }
 body.tc .touch, body.padsforce .touch { display: none; }   /* the old scene-dependent pads (#touch): replaced by #gb */
 /* landscape: the same controls over the game, translucent (Dec 3: "for now") */
@@ -87,6 +87,10 @@ body.padstick .gbcross { display: none; } body.padstick .gbstick { display: bloc
 .gbp { width: clamp(38px, 11vw, 64px); height: clamp(12px, 3.4vw, 18px); border: 0; border-radius: 999px; background: #4a4256; transform: rotate(-25deg); padding: 0; touch-action: none; box-shadow: none; }
 .gbp.on, .gbp:active { background: #f3d98a; }
 /* the two red buttons: B (use) lower left, A (jump) upper right, like on the Game Boy */
+/* the Klangerfinder signet, small, between the D-pad and the buttons (portrait only) */
+.gblogo { justify-self: center; align-self: start; margin-top: calc((var(--ctlh, 33vh) - var(--g) - var(--ctlh, 33vh) * .06 - max(14px, env(safe-area-inset-bottom, 0px))) / 2); /* level with the top of the D-pad */ width: min(13vw, 54px); color: #8f849c; opacity: .8; line-height: 0; pointer-events: none; }
+.gblogo svg { width: 100%; height: auto; display: block; }
+body:not(.portrait) .gblogo { display: none; }
 .gbab { position: relative; margin-bottom: calc(var(--ctlh, 33vh) * .1); width: calc(var(--b) * 2.35); height: calc(var(--b) * 2.1); }
 .gbbtn { position: absolute; display: grid; justify-items: center; gap: 4px; font-size: clamp(14px, 3.6vw, 20px); letter-spacing: .06em; text-transform: uppercase; color: #b9aec6; }
 .gbb { left: 0; bottom: 0; } .gba { right: 0; top: 0; }

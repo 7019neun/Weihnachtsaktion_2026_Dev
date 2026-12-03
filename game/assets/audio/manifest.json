@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "generated": "2026-12-03T15:24:33.987Z",
+  "generated": "2026-12-03T16:19:45.346Z",
   "scenes": {
     "fight": {
       "layers": [
@@ -203,6 +203,24 @@
           "name": "trumpet_high",
           "rootNote": 84,
           "tune": -7
+        }
+      ]
+    },
+    "voice": {
+      "options": {
+        "release": 0.25,
+        "range": 12
+      },
+      "zones": [
+        {
+          "files": [
+            "ke_voice_sampler_c4_0.wav",
+            "ke_voice_sampler_c4_1.wav",
+            "ke_voice_sampler_c4_2.wav",
+            "ke_voice_sampler_c4_3.wav"
+          ],
+          "name": "voice",
+          "rootNote": 60
         }
       ]
     }

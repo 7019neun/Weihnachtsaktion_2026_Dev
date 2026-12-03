@@ -3,6 +3,7 @@ import { $ } from '../engine/canvas.js';
 import { RM, lang, tr } from '../engine/i18n.js';
 import { setGearAt } from './gear.js';
 import { NAMES, UI } from '../data/texts.js';
+import { voiceLetters } from './voice.js';
 
 /* ---------- dialogue ---------- */
 const dlg = { open: false, lines: [], i: 0, shown: 0, full: '', done: null, shownInt: -1 };
@@ -26,7 +27,10 @@ function tickDialog(dt) {
   if (!dlg.open) return;
   dlg.shown = Math.min(dlg.full.length, dlg.shown + dt * 48);
   const k = Math.floor(dlg.shown);
-  if (k !== dlg.shownInt) { dlg.shownInt = k; $('d1').textContent = dlg.full.slice(0, k); $('d2').textContent = dlg.full.slice(k); }
+  if (k !== dlg.shownInt) {
+    if (dlg.shownInt >= 0 && k > dlg.shownInt) voiceLetters(dlg.lines[dlg.i] && dlg.lines[dlg.i].who, dlg.full, dlg.shownInt, k); // the speaker's voice (voice.js)
+    dlg.shownInt = k; $('d1').textContent = dlg.full.slice(0, k); $('d2').textContent = dlg.full.slice(k);
+  }
 }
 
 export { advance, dlg, dlgOpen, say, tickDialog };
