@@ -64,8 +64,9 @@ The id is the `[scene]` part of every file name (`ke_st_[scene]_layer_0.wav`, `k
 | Id | When | Where it is decided |
 |---|---|---|
 | `title` | title screen (before Play) | `game/audio.js` |
+| `credits` | the credits (from the menu or the end card); silent until its files are delivered | `game/audio.js` (`creditsOpen()`, `game/ui/credits.js`) |
 | `map` | the travel map is open (over any scene); layers: the base + one per recorded place | `game/audio.js` (`LAYERS`) |
-| `garden_dark` / `garden_bright` | the garden: dark (night, the hen hunt) until the hens are home and the team has said so (`story.stage >= 6`), then bright | `MAP_AUDIO` in `game/audio.js`. Dark: the garden soundtrack (layers = base + one per hen picked up) and `ke_amb_garden_dark`. Bright: `ke_amb_garden_bright`, its soundtrack `ke_st_garden_bright_layer_0.wav` when it is rendered |
+| `garden_dark` / `garden_bright` | the garden: dark for the whole game, bright only from the ending on, when the rainbow appears (`story.stage >= 11`) | `MAP_AUDIO` in `game/audio.js`. Dark: the garden soundtrack (layers = base + one per hen picked up) and `ke_amb_garden_dark`. Bright: `ke_amb_garden_bright`, its soundtrack `ke_st_garden_bright_layer_0.wav` when it is rendered |
 | `office` | the office (meeting, after the jingle) | map name |
 | `church`, `market`, `station`, `forest` | walking around a place | map name |
 | `studio` | the studio (incl. the DAW overlay) | map name |

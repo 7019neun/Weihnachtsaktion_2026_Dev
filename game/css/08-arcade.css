@@ -44,5 +44,7 @@ body.tc #arcov.cg .arcpad { display: grid; }
 .arcfail { position: absolute; inset: 0; z-index: 1; display: flex; align-items: center; justify-content: center; text-align: center; padding: 24px; font-size: 24px; color: #fff6e6; background: #0d0c18; }
 .arcfail[hidden] { display: none; }
 body.inarc .rotate { display: none !important; }
-.endc .rr.erow { display: flex; justify-content: center; }
+.endc .rr.erow { display: flex; justify-content: center; gap: 8px; }
+.endc .rr.erow .mb { flex: 1 1 0; max-width: 240px; text-align: center; } /* the end card's two buttons: side by side, the same size (Dec 8) */
+#credits .rr.erow .mb { flex: 0 1 240px; } /* the credits' Back */
 .endc .etime { font-size: clamp(19px, 4.4vw, 24px); letter-spacing: .06em; text-transform: uppercase; color: #3a7a55; margin-top: -2px; }

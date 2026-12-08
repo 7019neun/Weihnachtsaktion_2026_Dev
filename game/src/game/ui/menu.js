@@ -32,7 +32,7 @@ let menuOpen = false;
 const MENU_OPENED = []; // fn() when the menu opens (the achievements list refreshes)
 function onMenuOpen(fn) { MENU_OPENED.push(fn); }
 /* the pages (Dec 8): main > Settings > Sound / Credits; Back (and ESC) goes up one page */
-const PAGES = { mpmain: null, mpset: 'mpmain', mpsnd: 'mpset', mpcred: 'mpset' };
+const PAGES = { mpmain: null, mpset: 'mpmain', mpsnd: 'mpset' }; // (Credits: a scene of its own, game/ui/credits.js)
 let page = 'mpmain';
 function showPage(id, focusId) {
   page = id; for (const k in PAGES) $(k).hidden = k !== id;
@@ -40,7 +40,7 @@ function showPage(id, focusId) {
   setTimeout(() => { try { const el = (focusId && $(focusId)) || [...$(id).querySelectorAll('button, input')].find(b => !b.hidden && b.offsetParent); if (el) el.focus(); } catch (x) {} }, 0);
 }
 /* one page up; false on the main page */
-function menuBack() { const up = PAGES[page]; if (!up) return false; const from = { mpset: 'mset', mpsnd: 'msnd', mpcred: 'mcred' }[page]; showPage(up, from); return true; }
+function menuBack() { const up = PAGES[page]; if (!up) return false; const from = { mpset: 'mset', mpsnd: 'msnd' }[page]; showPage(up, from); return true; }
 function setMenu(open) {
   menuOpen = open; $('mp').hidden = !open; if (open) MENU_OPENED.forEach(f => f()); else $('ap').hidden = true; $('menu').setAttribute('aria-expanded', open ? 'true' : 'false');
   if (open) { $('mmap').hidden = !(story.stage === 7); for (const k in KB) KB[k] = false; for (const k in TC) TC[k] = false; syncPads(); setUseEdge(false); volUI(); showPage('mpmain'); }
@@ -53,7 +53,6 @@ $('mres').addEventListener('click', () => setMenu(false));
 $('mp').addEventListener('click', e => { if (e.target === $('mp')) setMenu(false); });
 $('mset').addEventListener('click', () => showPage('mpset'));
 $('msnd').addEventListener('click', () => showPage('mpsnd'));
-$('mcred').addEventListener('click', () => showPage('mpcred'));
 document.querySelectorAll('#mp .mbk').forEach(b => b.addEventListener('click', () => menuBack()));
 $('rst').addEventListener('click', () => { $('rst').hidden = true; $('rc').hidden = false; try { $('rno').focus(); } catch (x) {} });
 $('rno').addEventListener('click', () => { $('rc').hidden = true; $('rst').hidden = false; try { $('rst').focus(); } catch (x) {} });

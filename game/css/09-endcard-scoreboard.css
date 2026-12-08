@@ -13,8 +13,8 @@
 .rsList li.me { background: rgba(196, 86, 95, .14); }
 #rsGo { width: auto; min-width: min(280px, 80%); text-align: center; background: transparent; color: #3a2a3c; border: 3px solid #3a2a3c; border-bottom-width: 5px; }
 #rsGo:hover, #rsGo:focus-visible { background: rgba(58, 42, 60, .08); }
-#ekeep { width: auto; min-width: min(280px, 80%); text-align: center; background: transparent; color: #3a2a3c; border: 3px solid #3a2a3c; border-bottom-width: 5px; }
-#ekeep:hover, #ekeep:focus-visible { background: rgba(58, 42, 60, .08); }
+#ekeep, #ecred { width: auto; min-width: 0; text-align: center; background: transparent; color: #3a2a3c; border: 3px solid #3a2a3c; border-bottom-width: 5px; } /* Keep exploring and Credits look the same (Dec 8) */
+#ekeep:hover, #ekeep:focus-visible, #ecred:hover, #ecred:focus-visible { background: rgba(58, 42, 60, .08); }
 .endc { z-index: 7; background: rgba(43, 34, 51, .55); }
 .endc .card { text-align: center; width: min(520px, 100%); padding: 18px 18px 18px; gap: 12px; }
 .endc .big { font-size: clamp(23px, 5.4vw, 30px); font-weight: 700; letter-spacing: .06em; line-height: 1.35; text-transform: uppercase; }
@@ -22,3 +22,4 @@
 .endc .rr { grid-template-columns: 1fr 1fr; }
 /* the toast slides in (css/03-dialogue.css .toast) */
 @keyframes hintin { from { opacity: 0; transform: translate(-50%, 10px); } to { opacity: 1; transform: translate(-50%, 0); } }
+.credits { z-index: 8; } .credits .crtx { font-size: clamp(22px, 5vw, 28px); margin: 4px 0 2px; } /* the credits scene (Dec 8) */

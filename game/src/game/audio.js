@@ -12,6 +12,7 @@ import { travelMap } from './travel-map.js';
 import { recCount } from './places.js';
 import { allHens, placedN } from './hens.js';
 import { prepareMelody } from './melodies.js';
+import { creditsOpen } from './ui/credits.js';
 import { prepareVoice } from './voice.js';
 
 /* walking scenes whose audio scene is not simply the map's name: a scene id, or a function of the story.
@@ -32,6 +33,7 @@ const SHARED = {
 /* the first rule that matches wins: screens and overlays before mini-games before walking scenes */
 function audioScene() {
   if (!story.started) return 'title';                  // the title screen, before Play
+  if (creditsOpen()) return 'credits';                 // the credits (Dec 8): their own scene, silent until delivered
   if (travelMap.isOpen) return 'map';                  // the travel map, over whatever scene is behind it
   if (story.mg) { const g = activeMinigame(story.mg), id = (g && g.audio) || null; return SHARED[id] || id; }
   return cur && cur.name ? mapAudio(cur.name) : null;

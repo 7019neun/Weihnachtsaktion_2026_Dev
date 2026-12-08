@@ -132,7 +132,7 @@ function rwBell(cx, fy, m, bright) {
 }
 function rwRender() {
   const m = story.mg; if (!m) return;
-  const R = Math.max(32, Math.min(72, Math.floor((VH - 56) / 2))), cx = Math.floor(VW / 2) + (VW < 470 ? 26 : 0), cy = R + 9, fy = cy + R + 12;
+  const R = Math.max(32, Math.min(72, Math.floor((VH - 56) / 2))), cx = Math.floor(VW / 2), cy = R + 9,  /* centred (Dec 8; was 26 px to the right on narrow screens) */ fy = cy + R + 12;
   m.geo = { cx, cy, R };
   const lit = m.phase !== 'play', beamK = m.phase === 'beam' ? Math.min(1, m.bt / 1.1) : (lit ? 1 : 0);
   const sm = R < 48;
@@ -206,14 +206,30 @@ function rwRender() {
   if (story.fade > 0) { ctx.globalAlpha = Math.min(1, story.fade); ctx.fillStyle = INK; ctx.fillRect(0, 0, VW, VH); ctx.globalAlpha = 1; }
   p.x = 34; p.y = VH - 18; p.z = 0; view.cx = 0; view.cy = 0; // no player in this scene: speech bubbles and Ari's phone sit at the lower left
 }
-// tap a ring to pick it; tap the picked ring again to turn it (left half = back, right half = forward)
+// tap a ring to pick it; tap the picked ring again to turn it (left half = back, right half = forward);
+// or swipe along a ring (Dec 8): it turns one pane per eighth of a turn, in the direction of the swipe
+let rwDrag = null;
+const rwPt = e => { const rc = cv.getBoundingClientRect(), sc = cv.clientWidth / VW; return { x: (e.clientX - rc.left) / sc, y: (e.clientY - rc.top) / sc }; };
+const rwAng = (m, q) => Math.atan2(q.x - m.geo.cx, -(q.y - m.geo.cy)); // clockwise from the top, like the rings' angles
 cv.addEventListener('pointerdown', e => {
   const m = story.mg; if (!m || !m.rw || m.phase !== 'play' || !m.geo || story.fadeDir !== 0 || dlg.open) return;
-  const rc = cv.getBoundingClientRect(), sc = cv.clientWidth / VW, x = (e.clientX - rc.left) / sc, y = (e.clientY - rc.top) / sc, { cx, cy, R } = m.geo;
-  const r = Math.hypot(x - cx, y - cy); if (r > R + 2) return;
+  const q = rwPt(e), { cx, cy, R } = m.geo, r = Math.hypot(q.x - cx, q.y - cy); if (r > R + 2) return;
   const ri = r >= R * 0.66 ? 0 : r >= R * 0.36 ? 1 : r >= R * 0.14 ? 2 : -1; if (ri < 0) return;
-  if (ri !== m.sel) { m.sel = ri; tone(440, 0.04, 'square', 0.015); } else rwTry(m, x < cx ? -1 : 1);
+  rwDrag = { id: e.pointerId, was: ri === m.sel, th: rwAng(m, q), acc: 0, moved: false };
+  if (ri !== m.sel) { m.sel = ri; tone(440, 0.04, 'square', 0.015); }
+  try { cv.setPointerCapture(e.pointerId); } catch (x) {}
 });
+cv.addEventListener('pointermove', e => {
+  const m = story.mg, D = rwDrag; if (!D || e.pointerId !== D.id || !m || !m.rw || m.phase !== 'play' || !m.geo) return;
+  const th = rwAng(m, rwPt(e)); let d = th - D.th; while (d > Math.PI) d -= RW_TAU; while (d < -Math.PI) d += RW_TAU; D.th = th; D.acc += d;
+  while (Math.abs(D.acc) >= RW_Q * 0.55) { const s = Math.sign(D.acc); rwTry(m, s); D.acc -= s * RW_Q; D.moved = true; }
+});
+const rwUp = e => {
+  const m = story.mg, D = rwDrag; if (!D || e.pointerId !== D.id) return; rwDrag = null;
+  if (e.type !== 'pointerup' || D.moved || !D.was || !m || !m.rw || m.phase !== 'play' || !m.geo) return;
+  rwTry(m, rwPt(e).x < m.geo.cx ? -1 : 1); // a tap on the ring that was already picked: turn it by one pane
+};
+['pointerup', 'pointercancel'].forEach(t => cv.addEventListener(t, rwUp));
 function roseBoot() {
   if (!ROSE_ONLY) return;
   startGame();

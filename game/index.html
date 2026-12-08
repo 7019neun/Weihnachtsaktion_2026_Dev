@@ -17,7 +17,7 @@
 <div id="achT" class="acht" role="status" aria-live="polite" hidden></div>
 <div id="mp" class="mp" hidden>
   <div class="mc" role="dialog" aria-modal="true" aria-labelledby="mt">
-    <!-- (Dec 8) the menu in pages: the main page, Settings, Settings > Sound, Settings > Credits (src/game/ui/menu.js) -->
+    <!-- (Dec 8) the menu in pages: the main page, Settings, Settings > Sound (src/game/ui/menu.js); Credits is a scene of its own (#credits) -->
     <div id="mpmain" class="mpg">
       <h2 id="mt" class="mtt" data-i="menu">Menu</h2>
       <button id="mmap" class="mb" type="button" data-i="mMap" hidden></button>
@@ -33,7 +33,7 @@
       <button id="lang" class="mb" type="button"></button>
       <button id="msnd" class="mb sub" type="button" data-i="mSndT">Sound</button>
       <button id="fs" class="mb" type="button" data-i="mFs"></button>
-      <button id="mcred" class="mb sub" type="button" data-i="mCred">Credits</button>
+      <button id="mcred" class="mb" type="button" data-i="mCred">Credits</button>
       <button class="mb prim mbk" type="button" data-i="achBack">Back</button>
     </div>
     <div id="mpsnd" class="mpg" hidden>
@@ -41,11 +41,6 @@
       <button id="snd" class="mb" type="button"></button>
       <label class="mvol"><span class="mvl"><span data-i="mMusic">Music</span><b id="mvmusv">100 %</b></span><input id="mvmus" type="range" min="0" max="100" step="5" value="100"></label>
       <label class="mvol"><span class="mvl"><span data-i="mSounds">Sounds</span><b id="mvsndv">100 %</b></span><input id="mvsnd" type="range" min="0" max="100" step="5" value="100"></label>
-      <button class="mb prim mbk" type="button" data-i="achBack">Back</button>
-    </div>
-    <div id="mpcred" class="mpg" hidden>
-      <h2 class="mtt" data-i="mCred">Credits</h2>
-      <p class="mcred" data-i="mCredT">The Klangerfinder Team</p>
       <button class="mb prim mbk" type="button" data-i="achBack">Back</button>
     </div>
   </div>
@@ -163,7 +158,16 @@
     <div class="etime" id="etime" hidden></div>
     <div class="the" data-i="eEnd">The End</div>
     <canvas id="elogo" class="kflogo elogo" width="28" height="16" role="img" aria-label="Klangerfinder"></canvas>
-    <div class="rr erow"><button id="ekeep" class="mb" type="button" data-i="eKeep">Keep exploring</button></div>
+    <div class="rr erow"><button id="ekeep" class="mb" type="button" data-i="eKeep">Keep exploring</button><button id="ecred" class="mb" type="button" data-i="mCred">Credits</button></div>
+  </div>
+</div>
+<!-- the credits (Dec 8): their own scene, audio scene id 'credits' (src/game/ui/credits.js) -->
+<div id="credits" class="ov endc credits" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="crT">
+    <div class="the" id="crT" data-i="mCred">Credits</div>
+    <p class="crtx" data-i="mCredT">The Klangerfinder Team</p>
+    <canvas id="crlogo" class="kflogo elogo" width="28" height="16" role="img" aria-label="Klangerfinder"></canvas>
+    <div class="rr erow"><button id="crback" class="mb prim" type="button" data-i="achBack">Back</button></div>
   </div>
 </div>
 <div id="quest" class="quest" hidden><div class="qt" id="qt"></div><div class="qh" id="qh"></div><div class="qs" id="qs"></div><div class="qp" id="qp"></div></div>
