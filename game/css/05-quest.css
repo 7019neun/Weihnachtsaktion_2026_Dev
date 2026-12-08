@@ -32,5 +32,11 @@ body.inrhythm .quest { display: none; } /* rhythm games: the strip is at the top
 .lvlm i.on { background: #c4565f; opacity: 1; box-shadow: var(--ol), var(--rim); }
 @media (prefers-reduced-motion: reduce) { .lvlb.go { animation: none; opacity: 1; } }
 
-body.portrait.qbelow .quest { top: var(--scrb); left: 50%; transform: translateX(-50%);
-                              max-width: calc(100vw - 24px); animation: none; }
+/* (Dec 8) the card stays in the corner upright too (it used to move under the screen when there was room) */
+/* (Dec 8) closed, only the red QUEST tag shows in the corner; a tap opens the goal and its progress squares, another tap
+   closes it (src/game/quest.js). A new goal closes it again and the tag glows. */
+.quest { cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+.quest:not(.open) { background: none; box-shadow: none; } /* same size and padding as open: the tag stays exactly where it is */
+.quest:not(.open) .qh, .quest:not(.open) .qs, .quest:not(.open) .qp { display: none; }
+.quest, .quest.flash { animation: none; } /* never slides in: the tag always stays where it is */
+.quest.flash .qt { animation: glow 1.4s ease-out; } /* a new goal: the tag glows */

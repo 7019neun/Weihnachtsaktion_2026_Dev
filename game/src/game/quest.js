@@ -34,9 +34,14 @@ function setQuest() {
   const pips = $('qp'); pips.innerHTML = '';
   if (q.n != null) for (let i = 0; i < (q.max || 7); i++) { const d = document.createElement('i'); if (q.on ? q.on[i] : i < q.n) d.style.background = (q.cols || NOTE_COL)[i]; pips.appendChild(d); }
   const kn = q.k + '|' + (q.n == null ? '' : q.n);
-  if (kn !== qKN && !RM) { el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
+  if (kn !== qKN) { setQOpen(false); if (!RM) { el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); } } // a new goal: closed again, the tag glows
   qKN = kn;
 }
 
+/* (Dec 8) the card is closed (only the QUEST tag); tapping it shows the goal and the progress squares, tapping again closes it */
+function setQOpen(open) { const el = $('quest'); if (el.classList.contains('open') !== open) el.classList.remove('flash'); /* no slide-in when it opens or closes: the tag stays put */ el.classList.toggle('open', open); el.setAttribute('aria-expanded', open ? 'true' : 'false'); }
+{ const el = $('quest'); el.setAttribute('role', 'button'); el.setAttribute('tabindex', '0'); setQOpen(false);
+  el.addEventListener('click', e => { e.preventDefault(); setQOpen(!el.classList.contains('open')); });
+  el.addEventListener('keydown', e => { if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); e.stopPropagation(); setQOpen(!el.classList.contains('open')); } }); }
 
 export { setQuest };

@@ -8,7 +8,6 @@ import { story } from './state.js';
 import { HB_H, HB_W, cam, lowAt, p, parts, showHB } from './player.js';
 import { drawActor, drawPlayer, view } from './draw.js';
 import { MAX_CARRY, carriedList } from './hens.js';
-import { drawStairHints } from '../scenes/garden/levels.js';
 import { drawFX } from './effects.js';
 
 function render() {
@@ -29,7 +28,6 @@ function render() {
     if (e.after) e.after(cx, cy);
   }
   while (di < dyn.length) dyn[di++].f();
-  if (cur.name === 'garden') { drawStairHints(cx, cy); }
   drawCarryBadge(cx, cy);
   for (const q of parts) {
     if (q.spr) { ctx.globalAlpha = Math.min(1, q.life / q.max * 2); ctx.drawImage(q.spr, Math.round(q.x - cx) - 3, Math.round(q.y - cy)); ctx.globalAlpha = 1; }

@@ -194,7 +194,7 @@ const FEATHER = [featherSpr(false, false), featherSpr(false, true)], FEATHER_L =
 const SPARK = (() => { const [c, g] = mk(5, 5); r(g, 2, 0, 1, 5, '#fff2b8'); r(g, 0, 2, 5, 1, '#fff2b8'); px(g, 2, 2, '#ffffff'); c.pad = 0; return c; })();
 const NOTES = NOTE_COL.map(c => sprite(5, 7, g => { r(g, 3, 0, 1, 5, c); r(g, 4, 1, 1, 2, c); r(g, 0, 4, 3, 2, c); px(g, 1, 3, c); }));
 
-/* ---------- the hanging garden: lamps, planters and the stair arrows ---------- */
+/* ---------- the hanging garden: lamps and planters ---------- */
 const LAMP = sprite(7, 26, g => {
   r(g, 3, 9, 2, 17, '#5b4a63'); r(g, 3, 9, 1, 17, '#7a6682'); r(g, 1, 24, 6, 2, '#5b4a63');
   r(g, 0, 0, 7, 2, '#5b4a63'); r(g, 1, 2, 5, 7, '#5b4a63'); r(g, 2, 3, 3, 5, '#ffe9a6'); px(g, 3, 4, '#fffbe6'); r(g, 1, 9, 5, 1, '#7a6682');
@@ -204,8 +204,6 @@ const PLANTER = sprite(14, 11, g => {
   r(g, 1, 2, 12, 4, '#4d7a65'); r(g, 2, 1, 4, 2, '#6a977a'); r(g, 8, 1, 4, 2, '#6a977a');
   r(g, 2, 0, 3, 2, '#e8707c'); r(g, 8, 0, 3, 2, '#e8707c'); r(g, 6, 2, 2, 2, '#fff6e6'); px(g, 3, 1, '#f7dd8c'); px(g, 9, 1, '#f7dd8c');
 });
-const ARROW_UP = sprite(9, 9, g => { for (let i = 0; i < 5; i++) r(g, 4 - i, i, 1 + 2 * i, 1, '#fff1b8'); r(g, 3, 5, 3, 4, '#fff1b8'); r(g, 4, 1, 1, 3, '#ffffff'); });
-const ARROW_DN = sprite(9, 9, g => { for (let i = 0; i < 5; i++) r(g, 4 - i, 8 - i, 1 + 2 * i, 1, '#ffd9dc'); r(g, 3, 0, 3, 4, '#ffd9dc'); r(g, 4, 5, 1, 3, '#ffffff'); });
 
 /* ---------- cats ---------- */
 function catSpr(pose, frame, flip, P) {
@@ -242,4 +240,4 @@ const CAT_DARK = tint(R.catDark, () => catSet({ c: K2, a: K4, e: K10 })), CAT_LI
 const ZSPR = sprite(5, 5, g => { r(g, 0, 0, 4, 1, K10); px(g, 3, 1, K10); px(g, 2, 2, K10); px(g, 1, 3, K10); r(g, 0, 4, 4, 1, K10); });
 const BED = tint(R.bed, () => sprite(28, 14, g => { r(g, 2, 4, 24, 9, K4); r(g, 4, 2, 20, 3, K4); r(g, 4, 4, 20, 7, K7); r(g, 2, 11, 24, 2, K3); r(g, 4, 2, 20, 1, K8); px(g, 6, 7, K6); px(g, 12, 8, K6); px(g, 18, 7, K6); }));
 
-export { ARROW_DN, ARROW_UP, BED, BENCH, BOARD, BUSH, CAT_DARK, CAT_LIGHT, CHAIR, DESK, ENYAQ, GARAGE1, GARAGE2, GATE_C, GATE_O, GIFT1, GIFT2, GIFT3, HAMMOCK, HAMMOCK_CLOTH, HENHOUSE, LAMP, LIE, MOUNDS, NOTES, NOTE_COL, OFFICE, PERCH_Y, PLANT, PLANTER, REEDS, ROOST, ROOST_TOP, ROOST_X, SHELF, SLOT_X, SNOWMAN, TABLE, TRAIN_S, TRAIN_W, TRAIN_X, WIN, XMAS, ZSPR, ZZ, mkFence, mkFenceV };
+export { BED, BENCH, BOARD, BUSH, CAT_DARK, CAT_LIGHT, CHAIR, DESK, ENYAQ, GARAGE1, GARAGE2, GATE_C, GATE_O, GIFT1, GIFT2, GIFT3, HAMMOCK, HAMMOCK_CLOTH, HENHOUSE, LAMP, LIE, MOUNDS, NOTES, NOTE_COL, OFFICE, PERCH_Y, PLANT, PLANTER, REEDS, ROOST, ROOST_TOP, ROOST_X, SHELF, SLOT_X, SNOWMAN, TABLE, TRAIN_S, TRAIN_W, TRAIN_X, WIN, XMAS, ZSPR, ZZ, mkFence, mkFenceV };
