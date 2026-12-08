@@ -69,7 +69,6 @@ $('lang').addEventListener('click', e => { setLang(lang === 'en' ? 'de' : 'en');
    The scale is a whole number of DEVICE pixels per game pixel (4 on a 2x screen = 2 CSS px), so it stays sharp. */
 const PORTRAIT_VW = 200, PORTRAIT_VH_MAX = 400, TOP_BAR = 52, CONTROLS = 0.3, LANDSCAPE_CONTROLS = 0.5;
 UI.en.gbUse = 'Action'; UI.de.gbUse = 'Aktion';
-UI.en.mSize = 'Button size'; UI.de.mSize = 'Tastengröße';
 function size() {
   const W = window.innerWidth || 800, H = window.innerHeight || 600;
   const portrait = H > W;
@@ -128,14 +127,8 @@ function screenShape(w, h) {
   });
   cv.style.clipPath = "path('" + d + "Z')";
 }
-/* menu > Button size: the on-screen controls 80 %..120 % (testing, and for players who need bigger buttons), per device.
-   The biggest sizes are limited by the phone's width (css/06-touch.css). */
-const SIZES = [0.8, 0.9, 1, 1.1, 1.2];
-let uiSize = 1.1;
-try { const v = parseFloat(localStorage.getItem('fp-ui')); if (SIZES.includes(v)) uiSize = v; } catch (e) {}
-function applySize() { document.documentElement.style.setProperty('--gbs', String(uiSize)); if ($('msizev')) $('msizev').textContent = Math.round(uiSize * 100) + ' %'; }
-applySize();
-if ($('msize')) $('msize').addEventListener('click', () => { uiSize = SIZES[(SIZES.indexOf(uiSize) + 1) % SIZES.length]; try { localStorage.setItem('fp-ui', String(uiSize)); } catch (e) {} applySize(); });
+/* the on-screen controls (Dec 8): always 120 % (the menu's Button size option is gone); css/06-touch.css scales with --gbs */
+document.documentElement.style.setProperty('--gbs', '1.2');
 /* the controls (Dec 8): always the joystick (no choice in the menu any more); the recording games show the arrow cross */
 document.body.classList.add('padstick');
 

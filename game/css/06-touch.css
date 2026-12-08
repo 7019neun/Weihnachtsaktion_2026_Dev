@@ -47,7 +47,7 @@ body.tc .touch, body.padsforce .touch { display: flex; } /* padsforce: developer
 /* ---------- portrait + touch: the universal control layer (#gb) in the lower third, the same in every scene ----------
    (Dec 3) Game Boy layout. --ctlh = its height (set by size() in game/ui/layout.js: a third of the screen). */
 .gb { display: none; position: fixed; left: 0; right: 0; bottom: 0; z-index: 4; height: var(--ctlh, 33.333vh);
-  /* --gbs: the player's button size (menu > Button size, 0.8..1.2). Scales the D-pad and the red buttons, never past
+  /* --gbs: the button size, 1.2 (fixed, Dec 8; set in game/ui/layout.js). Scales the D-pad and the red buttons, never past
      what fits on the phone (D-pad <= 42 % of the width, the two buttons <= 40 %, both <= the panel height) */
   --g: min(calc(var(--ctlh, 33vh) * .62 * var(--gbs, 1)), calc(38vw * var(--gbs, 1)), 42vw, calc(var(--ctlh, 33vh) * .86), calc(var(--ctlh, 33vh) * 1.06 - 90px), calc(50vw - 58px));   /* joystick size (the last, Dec 8: its ring stays clear of the menu signet in the middle) */
   --b: min(calc(var(--ctlh, 33vh) * .26 * var(--gbs, 1)), calc(16vw * var(--gbs, 1)), 18vw, calc(var(--ctlh, 33vh) * .4)); /* red button size */
@@ -81,7 +81,7 @@ body.tc:not(.portrait) #menu { opacity: .42; } /* the menu signet in the corner,
 /* or the joystick (menu > Controls) */
 .gbstick { display: none; position: absolute; inset: 0; }
 .gbbase { position: absolute; inset: 8%; border-radius: 50%; border: 3px solid var(--fg); background: rgba(43, 34, 51, .45); }
-.gbknob { position: absolute; left: 32%; top: 32%; width: 36%; height: 36%; border-radius: 50%; border: 3px solid var(--fg); border-bottom-width: 5px; background: rgba(43, 34, 51, .9); }
+.gbknob { position: absolute; left: 32%; top: 32%; width: 36%; height: 36%; border-radius: 50%; border: 3px solid var(--fg); background: rgba(43, 34, 51, .9); box-shadow: inset 0 3px 0 rgba(255, 255, 255, .1), 0 5px 0 #b9ad98, 0 8px 0 #120e16; } /* round, on a rim like the buttons (Dec 8) */
 .gbdir.on .gbknob { background: rgba(126, 200, 255, .55); } .gbdir.run .gbknob { background: #f3d98a; } .gbdir.run .gbbase { border-color: #f3d98a; }
 body.padstick .gbcross { display: none; } body.padstick .gbstick { display: block; }
 /* (Dec 8) the joystick is the only way to walk; the recording games (church, market, station, forest) switch to the arrow cross
@@ -105,5 +105,6 @@ body:not(.portrait) .gblogo { display: none; } /* sideways: the signet sits in t
 .gbr.on { background: rgba(126, 200, 255, .55); box-shadow: inset 0 2px 0 rgba(0, 0, 0, .25); transform: translateY(5px); } /* pressed: pushed in */
 /* upright: the buttons a little lower, so the pair sits level with the joystick (Dec 8: they looked offset upwards) */
 body.portrait .gbab { transform: translateY(calc(12px + var(--b) * .2)); }
+/* and the joystick lower too, its centre level with the middle of the two buttons (Dec 8); the menu signet stays put */
+body.portrait .gbdir { transform: translateY(calc(var(--b) * .2)); }
 /* the menu button that switches the layout: only where it matters (portrait touch) */
-#msize { display: none; } body.tc #msize { display: block; }
