@@ -20,8 +20,12 @@ body.portrait .frame { transform: translateX(-50%); }
 /* the screen's shape (Dec 3): 45° corners bottom left and top right, all corners slightly rounded (clip path from
    size() in game/ui/layout.js); a hairline shadow follows that shape */
 .frame { filter: drop-shadow(0 0 1px #120e16); }
-/* touch devices: the menu opens from the controls' START button, so no Menu chip on the screen */
-body.tc #menu { display: none; }
+/* the menu button (Dec 8): the Klangerfinder signet in the top corner (landscape, computers). Upright on touch the signet in
+   the middle of the controls opens the menu instead (css/06-touch.css .gblogo), so the corner one is hidden there */
+body.tc.portrait #menu { display: none; }
+.kmenu { padding: 5px 8px; border: 2px solid var(--fg); border-radius: 8px; line-height: 0; color: var(--fg); }
+.kmenu svg { width: 46px; height: auto; display: block; }
+.kmenu:hover { color: #000; }
 /* touch: the whole phone is the "device": one colour behind the screen, its frame and the controls */
 :root { --dev: #231c2b; }
 body.tc { background: var(--dev); }

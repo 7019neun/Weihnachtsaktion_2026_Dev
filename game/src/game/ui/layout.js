@@ -70,8 +70,6 @@ $('lang').addEventListener('click', e => { setLang(lang === 'en' ? 'de' : 'en');
 const PORTRAIT_VW = 200, PORTRAIT_VH_MAX = 400, TOP_BAR = 52, CONTROLS = 0.3, LANDSCAPE_CONTROLS = 0.5;
 UI.en.gbUse = 'Action'; UI.de.gbUse = 'Aktion';
 UI.en.mSize = 'Button size'; UI.de.mSize = 'Tastengröße';
-UI.en.mPadGb = 'Controls: Game Boy'; UI.de.mPadGb = 'Steuerung: Game Boy';
-UI.en.mPadSt = 'Controls: Joystick'; UI.de.mPadSt = 'Steuerung: Joystick';
 function size() {
   const W = window.innerWidth || 800, H = window.innerHeight || 600;
   const portrait = H > W;
@@ -138,9 +136,8 @@ try { const v = parseFloat(localStorage.getItem('fp-ui')); if (SIZES.includes(v)
 function applySize() { document.documentElement.style.setProperty('--gbs', String(uiSize)); if ($('msizev')) $('msizev').textContent = Math.round(uiSize * 100) + ' %'; }
 applySize();
 if ($('msize')) $('msize').addEventListener('click', () => { uiSize = SIZES[(SIZES.indexOf(uiSize) + 1) % SIZES.length]; try { localStorage.setItem('fp-ui', String(uiSize)); } catch (e) {} applySize(); });
-/* menu > Controls (portrait): the Game Boy D-pad or a joystick, remembered on this device */
-try { if (localStorage.getItem('fp-pad') === 'stick') document.body.classList.add('padstick'); } catch (e) {}
-if ($('mpad')) $('mpad').addEventListener('click', () => { const on = document.body.classList.toggle('padstick'); try { localStorage.setItem('fp-pad', on ? 'stick' : 'gb'); } catch (e) {} });
+/* the controls (Dec 8): always the joystick (no choice in the menu any more); the recording games show the arrow cross */
+document.body.classList.add('padstick');
 
 /* fullscreen (Nov 10): the standard API, or Safari's webkit one (iPad). iPhones have no fullscreen for web pages: there the
    button explains "Add to Home Screen" (the page carries web-app tags, so started from the home screen it has no browser bars). */

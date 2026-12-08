@@ -165,7 +165,7 @@ function mgUpdate(dt) {
   if (jEdge) m.buf = 0.12; m.buf = Math.max(0, m.buf - dt);
   const ax = live && m.stun <= 0 ? (down('right') ? 1 : 0) - (down('left') ? 1 : 0) : 0;
   const low = () => L.sol.some(q => q.y0 > m.y + 11 && q.y0 < m.y + 20.5 && m.x + 5 > q.x0 && m.x - 5 < q.x1);
-  if (live && m.stun <= 0 && (down('duck') || down('down')) && !m.air) m.duck = true; else if (m.duck && !low()) m.duck = false;
+  if (m.duck && !low()) m.duck = false; // no ducking any more (Dec 8): DOWN does nothing here
   const PH = m.duck ? 12 : 20;
   const top = m.duck ? 32 : down('sprint') ? MG_RUN : MG_WALK, tv = ax * top, acc = m.air ? 300 : 560;
   if (m.stun <= 0) { if (m.vx < tv) m.vx = Math.min(tv, m.vx + acc * dt); else if (m.vx > tv) m.vx = Math.max(tv, m.vx - (ax === 0 ? (m.air ? 90 : 700) : acc) * dt); }

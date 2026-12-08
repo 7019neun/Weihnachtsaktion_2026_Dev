@@ -12,7 +12,7 @@
 <div class="ui">
   <div id="inv" class="chip inv" hidden><canvas id="invk" width="12" height="7" aria-hidden="true"></canvas><span data-i="iKey">Garagekey</span></div>
   <div id="inv2" class="chip inv" hidden><canvas id="invc" width="12" height="7" aria-hidden="true"></canvas><span data-i="iCar">Car key</span></div>
-  <button id="menu" class="chip" type="button" aria-haspopup="dialog" aria-label="Menu"><span aria-hidden="true">&#9776;</span> <span data-i="menu">Menu</span></button>
+  <button id="menu" class="chip kmenu" type="button" aria-haspopup="dialog" aria-label="Menu" title="Menu"><svg xmlns="http://www.w3.org/2000/svg" viewBox="-50 -50 1283.2 680.8" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M 42.58 39.3 L 32.02 49.85 L 32.02 51.67 L 17.47 65.87 L 17.47 67.69 L 4.37 80.42 L 4.37 82.24 L 0 85.88 L 0 86.97 L 308.59 394.83 L 308.59 398.11 L 232.9 473.8 L 435.95 474.16 L 436.32 271.11 L 435.59 270.74 L 357.35 349.34 L 355.53 349.34 L 240.9 234.35 L 239.08 234.35 L 44.4 39.3 Z M 199.42 525.84 L 199.42 580.42 L 487.26 580.42 L 487.26 525.84 L 486.9 525.47 L 199.78 525.47 Z M 1183.20 580.42 L 1028.15 580.42 L 810.08 361.52 L 750.38 421.22 L 750.38 580.42 L 626.00 580.42 L 626.00 0.00 L 750.38 0.00 L 750.38 266.99 L 1016.54 0.00 L 1171.59 0.00 L 887.19 284.41 Z"/></svg></button>
 </div>
 <div id="achT" class="acht" role="status" aria-live="polite" hidden></div>
 <div id="mp" class="mp" hidden>
@@ -25,7 +25,6 @@
     <button id="mdev" class="mb" type="button" hidden></button>
     <button id="fs" class="mb" type="button" data-i="mFs"></button>
     <button id="msize" class="mb" type="button"><span data-i="mSize">Button size</span>: <span id="msizev">100 %</span></button>
-    <button id="mpad" class="mb" type="button"><span class="gbonly" data-i="mPadGb">Controls: Game Boy</span><span class="stonly" data-i="mPadSt">Controls: Joystick</span></button>
     <button id="rst" class="mb" type="button" data-i="mRestart"></button>
     <div id="rc" class="rc" hidden><div class="rq" data-i="rAsk"></div><div class="rr"><button id="ryes" class="mb warn" type="button" data-i="rYes"></button><button id="rno" class="mb" type="button" data-i="rNo"></button></div></div>
     <button id="mres" class="mb prim" type="button" data-i="mResume"></button>
@@ -71,8 +70,7 @@
         <div class="kr"><div><kbd>ENTER</kbd></div><div class="kd"><b data-i="kUse"></b><span data-i="kUseN"></span></div></div>
         <div class="kr"><div><span class="kb"><kbd>SPACE</kbd></span><span class="tcb"><kbd data-i="bJump"></kbd></span></div><div class="kd"><b data-i="kJump"></b><span data-i="kJumpN"></span></div></div>
         <div class="kr"><div><span class="kb"><kbd>SHIFT</kbd></span><span class="tcb"><kbd data-i="kStickRun">Joystick to the edge</kbd></span></div><div class="kd"><b data-i="kSprint"></b><span data-i="kSprintN"></span></div></div>
-        <div class="kr"><div><span class="kb"><kbd>CMD</kbd> / <kbd>C</kbd></span><span class="tcb"><kbd data-i="bDuck"></kbd></span></div><div class="kd"><b data-i="kDuck"></b><span data-i="kDuckN"></span></div></div>
-        <div class="kr"><div><span class="kb"><kbd>ESC</kbd></span><span class="tcb"><kbd>&#9776;</kbd></span></div><div class="kd"><b data-i="menu"></b><span data-i="kMenuN"></span></div></div>
+        <div class="kr"><div><span class="kb"><kbd>ESC</kbd></span><span class="tcb"><kbd>&#8600;K</kbd></span></div><div class="kd"><b data-i="menu"></b><span data-i="kMenuN"></span></div></div>
       </div>
       <div class="rr"><button id="tback" class="mb" type="button" data-i="tBack">Back</button><button id="tplay2" class="mb prim" type="button" data-i="tPlay">Play</button></div>
     </div>
@@ -171,24 +169,19 @@
     <button class="pad" type="button" data-k="use">ENTER</button>
     <button class="pad" type="button" data-k="sprint" data-i="bSprint"></button>
     <button class="pad" type="button" data-k="jump" data-i="bJump"></button>
-    <button class="pad" type="button" data-k="duck" data-i="bDuck"></button>
   </div>
 </div>
 
 <!-- portrait (touch): the universal control layer in the lower third, the same for every scene (src/engine/touch.js).
-     Game Boy layout: the D-pad (or a joystick: menu > Controls) on the left, SELECT = duck and START = menu in the
-     middle, the Klangerfinder signet between the D-pad and the buttons, two red buttons on the right: lower left = jump,
-     upper right = action (talk, open, next). Push the D-pad past its edge to run. -->
+     (Dec 8) The joystick on the left (you drag it; the arrow cross appears only in the recording games, where you tap),
+     the Klangerfinder signet in the middle opens the menu, two flat buttons on the right: lower left = jump,
+     upper right = action (talk, open, next). Push the joystick past its edge to run. -->
 <div class="gb" id="gb" aria-label="Controls">
   <div class="gbdir" id="gbdir" aria-label="D-pad">
     <div class="gbcross" aria-hidden="true"><i class="arm up"></i><i class="arm left"></i><i class="arm right"></i><i class="arm down"></i><i class="hub"></i></div>
     <div class="gbstick" aria-hidden="true"><div class="gbbase"></div><div class="gbknob" id="gbknob"></div></div>
   </div>
-  <div class="gbmid">
-    <div class="gbpill"><button class="pad gbp" type="button" data-k="duck" aria-label="Select"></button><span data-i="bDuck">Duck</span></div>
-    <div class="gbpill"><button class="gbp" id="gbstart" type="button" aria-label="Start"></button><span data-i="menu">Menu</span></div>
-  </div>
-  <div class="gblogo" title="Klangerfinder"><svg xmlns="http://www.w3.org/2000/svg" viewBox="-50 -50 1283.2 680.8" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M 42.58 39.3 L 32.02 49.85 L 32.02 51.67 L 17.47 65.87 L 17.47 67.69 L 4.37 80.42 L 4.37 82.24 L 0 85.88 L 0 86.97 L 308.59 394.83 L 308.59 398.11 L 232.9 473.8 L 435.95 474.16 L 436.32 271.11 L 435.59 270.74 L 357.35 349.34 L 355.53 349.34 L 240.9 234.35 L 239.08 234.35 L 44.4 39.3 Z M 199.42 525.84 L 199.42 580.42 L 487.26 580.42 L 487.26 525.84 L 486.9 525.47 L 199.78 525.47 Z M 1183.20 580.42 L 1028.15 580.42 L 810.08 361.52 L 750.38 421.22 L 750.38 580.42 L 626.00 580.42 L 626.00 0.00 L 750.38 0.00 L 750.38 266.99 L 1016.54 0.00 L 1171.59 0.00 L 887.19 284.41 Z"/></svg></div>
+  <button class="gblogo" id="gbmenu" type="button" aria-haspopup="dialog" aria-label="Menu" title="Menu"><svg xmlns="http://www.w3.org/2000/svg" viewBox="-50 -50 1283.2 680.8" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M 42.58 39.3 L 32.02 49.85 L 32.02 51.67 L 17.47 65.87 L 17.47 67.69 L 4.37 80.42 L 4.37 82.24 L 0 85.88 L 0 86.97 L 308.59 394.83 L 308.59 398.11 L 232.9 473.8 L 435.95 474.16 L 436.32 271.11 L 435.59 270.74 L 357.35 349.34 L 355.53 349.34 L 240.9 234.35 L 239.08 234.35 L 44.4 39.3 Z M 199.42 525.84 L 199.42 580.42 L 487.26 580.42 L 487.26 525.84 L 486.9 525.47 L 199.78 525.47 Z M 1183.20 580.42 L 1028.15 580.42 L 810.08 361.52 L 750.38 421.22 L 750.38 580.42 L 626.00 580.42 L 626.00 0.00 L 750.38 0.00 L 750.38 266.99 L 1016.54 0.00 L 1171.59 0.00 L 887.19 284.41 Z"/></svg><span class="gblabel" data-i="menu">Menu</span></button>
   <div class="gbab">
     <div class="gbbtn gbb"><button class="pad gbr" type="button" data-k="jump" aria-label="B"></button><span data-i="bJump">Jump</span></div>
     <div class="gbbtn gba"><button class="pad gbr" type="button" data-k="use" aria-label="A"></button><span data-i="gbUse">Action</span></div>

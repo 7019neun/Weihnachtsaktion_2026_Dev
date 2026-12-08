@@ -119,8 +119,8 @@ function missionQuest() {
     { en: 'Tap the matching arrow button when each arrow reaches the gold frame. Every note counts!', de: 'Tipp den passenden Pfeil, wenn ein Pfeil den goldenen Rahmen erreicht. Jeder Ton zählt!' });
   if (ph === 'find') return Q('mg1', { en: 'You found the trumpet!', de: 'Du hast die Trompete gefunden!' }, { en: 'Get ready to play.', de: 'Mach dich bereit zum Spielen.' });
   return Q('mg', { en: 'Find the trumpet', de: 'Finde die Trompete' },
-    { en: 'Run over the market roofs to the end. SPACE or UP jumps (hold for higher), DOWN ducks. 10 bells give an extra life.', de: 'Lauf über die Marktdächer bis ans Ende. LEERTASTE oder HOCH springt (halten = höher), RUNTER duckt. 10 Glocken geben ein Extra-Leben.' },
-    { en: 'Run over the market roofs to the end. JUMP jumps (hold for higher), DUCK ducks. 10 bells give an extra life.', de: 'Lauf über die Marktdächer bis ans Ende. SPRUNG springt (halten = höher), DUCKEN duckt. 10 Glocken geben ein Extra-Leben.' });
+    { en: 'Run over the market roofs to the end. SPACE or UP jumps (hold for higher). 10 bells give an extra life.', de: 'Lauf über die Marktdächer bis ans Ende. LEERTASTE oder HOCH springt (halten = höher). 10 Glocken geben ein Extra-Leben.' },
+    { en: 'Run over the market roofs to the end. JUMP jumps (hold for higher). 10 bells give an extra life.', de: 'Lauf über die Marktdächer bis ans Ende. SPRUNG springt (halten = höher). 10 Glocken geben ein Extra-Leben.' });
 }
 
 export { ALTAR_TXT, PLACES, REC_COLS, REC_IDS, SPAWN, SRC, STALLTXT, leaveLabel, missionQuest, placeHint, recCount, recDone, recFlags };

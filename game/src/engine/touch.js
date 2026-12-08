@@ -30,7 +30,7 @@ document.addEventListener('dblclick', e => e.preventDefault(), { passive: false 
 document.addEventListener('selectstart', e => e.preventDefault());
 document.addEventListener('selectionchange', () => { try { const s = getSelection(); if (s && s.rangeCount && !s.isCollapsed && !(s.anchorNode && s.anchorNode.parentElement && s.anchorNode.parentElement.closest('#derr'))) s.removeAllRanges(); } catch (e) {} });
 // on the touch controls the browser gets no long press at all (no selection, magnifier or callout); pointer events still drive them
-document.querySelectorAll('#touch .pad, #stick, #gb .pad, #gb .gbp, #gbdir').forEach(el => el.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); }, { passive: false }));
+document.querySelectorAll('#touch .pad, #stick, #gb .pad, #gbmenu, #gbdir').forEach(el => el.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); }, { passive: false }));
 document.addEventListener('contextmenu', e => { if (touchMode) e.preventDefault(); });
 let padCtxNow = '';
 /* pick the keyboard or the touch wording of a hint */
@@ -71,10 +71,10 @@ stickEl.addEventListener('pointerdown', e => {
 stickEl.addEventListener('pointermove', e => { if (stk && e.pointerId === stk.id) stickMove(e); });
 ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => stickEl.addEventListener(t, e => { if (stk && e.pointerId === stk.id) stickReset(); }));
 stickEl.addEventListener('contextmenu', e => e.preventDefault());
-/* ---------- portrait: the universal control layer (#gb, Game Boy layout) ----------
-   The same in every scene: no context decides what the buttons do. The D-pad (or the joystick skin) gives the four
-   directions (diagonals too), and pushing past its edge runs (sprint). The buttons are ordinary pads (data-k): B = use,
-   A = jump, SELECT = duck; START opens the menu. Mini-games read the same keys as on a keyboard. */
+/* ---------- portrait: the universal control layer (#gb) ----------
+   The same in every scene: no context decides what the buttons do. The joystick (dragged; the arrow cross in the recording
+   games, tapped) gives the four directions (diagonals too), and pushing past its edge runs (sprint). The buttons are ordinary
+   pads (data-k): jump and use; the signet in the middle opens the menu. Mini-games read the same keys as on a keyboard. */
 const gbDirEl = $('gbdir'), gbKnobEl = $('gbknob'), GB_ON = 0.22, GB_AXIS = 0.38, GB_RUN = 1.06;
 let gd = null, gdDir = null;
 function gbReset() {
@@ -111,8 +111,9 @@ if (gbDirEl) {
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => gbDirEl.addEventListener(t, e => { if (gd && e.pointerId === gd.id) gbReset(); }));
   gbDirEl.addEventListener('contextmenu', e => e.preventDefault());
 }
-const gbStart = $('gbstart');
-if (gbStart) gbStart.addEventListener('pointerdown', e => { e.preventDefault(); if (inputHooks.escape) inputHooks.escape(); });
+/* the Klangerfinder signet in the middle opens the menu (Dec 8; was START) */
+const gbMenu = $('gbmenu');
+if (gbMenu) gbMenu.addEventListener('pointerdown', e => { e.preventDefault(); if (inputHooks.escape) inputHooks.escape(); });
 
 window.addEventListener('blur', () => { for (const k in KB) KB[k] = false; for (const k in TC) TC[k] = false; syncPads(); });
 

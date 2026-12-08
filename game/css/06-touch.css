@@ -48,8 +48,8 @@ body.tc .touch, body.padsforce .touch { display: flex; } /* padsforce: developer
    (Dec 3) Game Boy layout. --ctlh = its height (set by size() in game/ui/layout.js: a third of the screen). */
 .gb { display: none; position: fixed; left: 0; right: 0; bottom: 0; z-index: 4; height: var(--ctlh, 33.333vh);
   /* --gbs: the player's button size (menu > Button size, 0.8..1.2). Scales the D-pad and the red buttons, never past
-     what fits on the phone (D-pad <= 42 % of the width, the two buttons <= 40 %, both <= the panel height); DUCK/MENU stay */
-  --g: min(calc(var(--ctlh, 33vh) * .62 * var(--gbs, 1)), calc(38vw * var(--gbs, 1)), 42vw, calc(var(--ctlh, 33vh) * .86), calc(var(--ctlh, 33vh) * 1.06 - 90px));   /* D-pad size (the last: clear of DUCK/MENU) */
+     what fits on the phone (D-pad <= 42 % of the width, the two buttons <= 40 %, both <= the panel height) */
+  --g: min(calc(var(--ctlh, 33vh) * .62 * var(--gbs, 1)), calc(38vw * var(--gbs, 1)), 42vw, calc(var(--ctlh, 33vh) * .86), calc(var(--ctlh, 33vh) * 1.06 - 90px));   /* joystick size (as before Dec 8) */
   --b: min(calc(var(--ctlh, 33vh) * .26 * var(--gbs, 1)), calc(16vw * var(--gbs, 1)), 18vw, calc(var(--ctlh, 33vh) * .4)); /* red button size */
   padding: 0 max(14px, env(safe-area-inset-right, 0px)) max(14px, env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px));
   grid-template-columns: auto 1fr auto; align-items: center;
@@ -83,25 +83,26 @@ body:not(.portrait) .gbdir.on, body:not(.portrait) .gbab:has(.on) { opacity: .7;
 .gbknob { position: absolute; left: 32%; top: 32%; width: 36%; height: 36%; border-radius: 50%; border: 3px solid var(--fg); border-bottom-width: 5px; background: rgba(43, 34, 51, .9); }
 .gbdir.on .gbknob { background: rgba(126, 200, 255, .55); } .gbdir.run .gbknob { background: #f3d98a; } .gbdir.run .gbbase { border-color: #f3d98a; }
 body.padstick .gbcross { display: none; } body.padstick .gbstick { display: block; }
+/* (Dec 8) the joystick is the only way to walk; the recording games (church, market, station, forest) switch to the arrow cross
+   while they run (class rhy: src/minigames/rhythm-touch.js), because there you tap instead of drag */
+body.padstick .gbdir.rhy .gbcross { display: block; } body.padstick .gbdir.rhy .gbstick { display: none; }
 /* rhythm games (Dec 3): only the hit area grows, 50 % beyond the pad on every side; the pad looks exactly the same.
    (src/minigames/rhythm-touch.js gives the arrow that is due next a larger share of the taps) */
 .gbdir.rhy::before { content: ''; position: absolute; inset: -50%; }
-/* SELECT and START */
-/* SELECT and START sit at the bottom centre, outside the grid, so they never push the two sides apart */
-.gbmid { position: absolute; left: 50%; bottom: max(10px, env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); display: flex; gap: 4vw; }
-.gbpill { display: grid; justify-items: center; gap: 4px; font-size: clamp(14px, 3.6vw, 20px); letter-spacing: .06em; text-transform: uppercase; color: #b9aec6; }
-.gbp { width: clamp(38px, 11vw, 64px); height: clamp(12px, 3.4vw, 18px); border: 0; border-radius: 999px; background: #4a4256; transform: rotate(-25deg); padding: 0; touch-action: none; box-shadow: none; }
-.gbp.on, .gbp:active { background: #f3d98a; }
-/* the two red buttons: B (use) lower left, A (jump) upper right, like on the Game Boy */
+/* the two buttons: jump lower left, action upper right */
 /* the Klangerfinder signet, small, between the D-pad and the buttons (portrait only) */
-.gblogo { justify-self: center; align-self: start; margin-top: calc((var(--ctlh, 33vh) - var(--g) - var(--ctlh, 33vh) * .06 - max(14px, env(safe-area-inset-bottom, 0px))) / 2); /* level with the top of the D-pad */ width: min(8vw, 44px); color: #8f849c; opacity: .8; line-height: 0; pointer-events: none; }
 .gblogo svg { width: 100%; height: auto; display: block; }
-body:not(.portrait) .gblogo { visibility: hidden; } /* (keeps its grid column: the buttons stay on the right) */
-.gbab { position: relative; margin-bottom: calc(var(--ctlh, 33vh) * .1); width: calc(var(--b) * 2.2); height: calc(var(--b) * 2.1); }
+/* (Dec 8) the signet is the menu button: bigger, with a thin outline so it reads as a button, "Menu" under it */
+.gblogo { position: absolute; left: calc((max(14px, env(safe-area-inset-left, 0px)) + var(--g) + 100vw - max(14px, env(safe-area-inset-right, 0px)) - var(--b)) / 2); top: calc((var(--ctlh, 33vh) - var(--g) - var(--ctlh, 33vh) * .06 - max(14px, env(safe-area-inset-bottom, 0px))) / 2); transform: translateX(-50%); width: min(19vw, 84px); padding: 7px 9px; border: 2px solid var(--fg); border-radius: 10px; background: rgba(43, 34, 51, .45); color: var(--fg); line-height: 0; cursor: pointer; touch-action: none; } /* on top, in the middle between the joystick and the Action button (clear of the joystick ring), level with the top of the joystick */
+.gblogo:active { background: rgba(126, 200, 255, .35); }
+.gblabel { position: absolute; left: 50%; top: calc(100% + 6px); transform: translateX(-50%); font-size: clamp(14px, 3.6vw, 20px); letter-spacing: .06em; text-transform: uppercase; color: #b9aec6; line-height: 1; pointer-events: none; }
+body:not(.portrait) .gblogo { display: none; } /* sideways: the signet sits in the top corner instead (#menu) */
+.gbab { grid-column: 3; position: relative; margin-bottom: calc(var(--ctlh, 33vh) * .06); width: calc(var(--b) * 2.2); height: calc(var(--b) * 2.1); }
 .gbbtn { position: absolute; display: grid; justify-items: center; gap: 4px; font-size: clamp(14px, 3.6vw, 20px); letter-spacing: .06em; text-transform: uppercase; color: #b9aec6; }
 .gbb { left: 0; bottom: 0; } .gba { right: 0; top: 0; }
-.gbr { width: var(--b); height: var(--b); border: 0; border-radius: 50%; padding: 0; background: #c8404c; box-shadow: inset 0 calc(var(--b) * -.08) 0 #8e2a35, 0 calc(var(--b) * .05) 0 #120e16; touch-action: none; font-size: 0; }
-.gbr.on { background: #e8606a; box-shadow: inset 0 calc(var(--b) * .05) 0 #8e2a35; transform: translateY(2px); }
+.gbr { width: var(--b); height: var(--b); border: 3px solid var(--fg); border-bottom-width: 8px; border-radius: 50%; padding: 0; background: rgba(43, 34, 51, .9); box-shadow: inset 0 3px 0 rgba(255, 255, 255, .1), 0 4px 0 #120e16; touch-action: none; font-size: 0; transition: transform .05s, border-bottom-width .05s; } /* flat like the joystick (Dec 8; were red), with a thick lower rim and a shadow so they read as buttons */
+.gbr.on { background: rgba(126, 200, 255, .55); border-bottom-width: 3px; box-shadow: inset 0 2px 0 rgba(0, 0, 0, .25); transform: translateY(5px); } /* pressed: pushed in */
+/* upright: the buttons a little lower, so the pair sits level with the joystick (Dec 8: they looked offset upwards) */
+body.portrait .gbab { transform: translateY(calc(12px + var(--b) * .2)); }
 /* the menu button that switches the layout: only where it matters (portrait touch) */
-#mpad, #msize { display: none; } body.tc #mpad, body.tc #msize { display: block; }
-#mpad .stonly, body.padstick #mpad .gbonly { display: none; } body.padstick #mpad .stonly { display: inline; }
+#msize { display: none; } body.tc #msize { display: block; }

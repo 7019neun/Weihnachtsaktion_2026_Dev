@@ -32,7 +32,8 @@ function pick(dx, dy, R) {
 /* the Game Boy D-pad (src/engine/touch.js asks this on every tap) */
 touchHooks.rhythmPick = (dx, dy, R) => rhythmOn() ? pick(dx, dy, R) : null;
 
-/* while a rhythm game runs, the pad's hit area grows (class rhy: css/06-touch.css); nothing about its look changes */
+/* while a rhythm game runs (class rhy: css/06-touch.css): the arrow cross replaces the joystick, and its hit area grows
+   (the arrows themselves look the same) */
 (() => {
   const gb = $('gbdir'); if (!gb) return;
   let was = false;

@@ -73,7 +73,6 @@ function updateActors(dt) {
     n.hint = cur.name === 'garden' && CL.length < MAX_CARRY && !dlg.open && story.stage >= 2 && (story.stage === 4 || !n.petted) && Math.hypot(p.x - n.x, p.y - n.y) < 60;
     const fr = n.mode === 'creep' ? (p.duck ? 0 : 55) : n.mode === 'chase' ? 60 : (p.duck ? 11 : 27);
     if (story.stage === 4 && p.moving && n.fcd <= 0 && !(n.freeze > 0) && fr > 0 && Math.hypot(n.x - p.x, n.y - (p.y - 4)) < fr) { if (fleeFrom(n) && n.mode) n.fcd = 0.25; if (n.mode !== 'creep') tip('flee', kt({ en: 'Hold SHIFT to sprint after the hen.', de: 'Halte SHIFT, um dem Huhn hinterherzusprinten.' }, { en: 'Pull the joystick to the edge to sprint after the hen.', de: 'Zieh den Joystick bis zum Rand, um dem Huhn hinterherzusprinten.' }), 6); }
-    if (story.stage === 4 && n.mode === 'creep' && Math.hypot(n.x - p.x, n.y - p.y) < 80) tip('creep', kt({ en: 'Hold CMD / C to creep up quietly.', de: 'Halte CMD / C, um dich leise anzuschleichen.' }, { en: 'Hold DUCK to creep up quietly.', de: 'Halte DUCKEN, um dich leise anzuschleichen.' }), 6);
     if (n.freeze > 0) { n.freeze -= dt; n.pecking = false; continue; }
     if (n.tx == null) {
       n.wait -= dt; n.pecking = n.wait > 0 && Math.floor(n.t * 2 + n.id) % 4 === 0;

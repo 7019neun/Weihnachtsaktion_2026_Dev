@@ -5,7 +5,7 @@ const KB = {}, TC = {};
 const down = n => !!(KB[n] || TC[n]);
 const CODES = {
   ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down',
-  Space: 'jump', ShiftLeft: 'sprint', ShiftRight: 'sprint', MetaLeft: 'duck', MetaRight: 'duck', KeyC: 'duck', Enter: 'use'
+  Space: 'jump', ShiftLeft: 'sprint', ShiftRight: 'sprint', Enter: 'use'
 };
 let useEdge = false; // ENTER (or a tap on a prompt) since the last frame
 function onUse() { useEdge = true; }
@@ -21,7 +21,7 @@ window.addEventListener('keydown', e => {
   if (e.code === 'Escape' && !e.repeat && inputHooks.escape) { e.preventDefault(); inputHooks.escape(); return; }
   if (inputHooks.blocked()) return;
   if (e.ctrlKey || e.altKey) return;
-  if (e.metaKey && !CODES[e.code]) return; // leave other Cmd shortcuts alone, but let Cmd (duck) + walking keys through
+  if (e.metaKey && !CODES[e.code]) return; // leave Cmd shortcuts alone
   if (e.code === 'KeyH' && !e.metaKey) { if (!e.repeat && inputHooks.debugKey) inputHooks.debugKey(); return; }
   const n = CODES[e.code]; if (!n) return;
   if (e.target && e.target.tagName === 'BUTTON' && (e.code === 'Enter' || e.code === 'Space') && e.target.id) { /* let page buttons work */ if (e.target.id === 'lang' || e.target.id === 'hb' || e.target.id === 'snd') return; }
