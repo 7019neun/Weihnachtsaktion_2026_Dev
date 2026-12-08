@@ -17,6 +17,7 @@ import { showEnd } from './ui/ending.js';
 import { finishRecord, ringPhone, startCall, startRecord } from './recording.js';
 import { garageUse } from '../scenes/garage/garage.js';
 import { travelMap } from './travel-map.js';
+import { giftDone, giftStart, giftTick } from './gift.js';
 
 /* ---------- things you can use, and the per-frame logic of all of it ---------- */
 function useExtra(it) {
@@ -48,7 +49,9 @@ function updateNew(dt) {
     if (E.t > 0.6) story.rainbow = Math.min(1, story.rainbow + dt / 2.2);
     if (E.t > 0.9 && !E.played) { E.played = true; playJingle(story.jingle); thinkShow({ en: 'The mist is gone. And there is a rainbow!', de: 'Der Nebel ist weg. Und da ist ein Regenbogen!' }, 5); }
     E.h -= dt; if (E.t > 1.2 && E.h <= 0) { E.h = 0.5; const i = (Math.random() * 7) | 0; heart(SLOT_X[i], ROOST_TOP - 6); const hh = allHens().find(h => h.slot === i); if (hh) hh.react = 1.4; }
-    if (E.t > 8 && !E.card) { E.card = true; showEnd(); }
+    if (E.t > 4.5 && !E.gift) { E.gift = true; giftStart(); } // Santa's bell comes down from the rainbow (game/gift.js), after the rainbow thought
+    giftTick(dt);
+    if (E.t > 8 && giftDone() && !E.card) { E.card = true; showEnd(); } // the end card waits for the bell
   }
 }
 function extraLang() {

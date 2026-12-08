@@ -13,6 +13,7 @@ import { menuOpen } from './ui/menu.js';
 import { dlg } from './dialog.js';
 import { train } from '../scenes/garden/map.js';
 import { clack } from '../engine/audio/sounds.js';
+import { drawGift } from './gift.js';
 
 /* ---------- gloom, fog and the rainbow ---------- */
 let RBC = null;
@@ -139,6 +140,7 @@ function drawFX(cx, cy) {
   }
   if (outdoor) drawSnow();
   if (story.rainbow > 0.01 && cur.name === 'garden') { ctx.globalAlpha = 0.55 * story.rainbow; const rb = rainbowCanvas(); ctx.drawImage(rb, -cx, Math.round(RB_FOOT - rb.height - cy)); ctx.globalAlpha = 1; }
+  drawGift(cx, cy); // Santa's bell at the ending (game/gift.js)
 }
 
 export { callPos, drawCallPhone, drawFX, drawSnow };
