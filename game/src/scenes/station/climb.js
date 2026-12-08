@@ -150,17 +150,19 @@ function tgUpdate(dt) {
   else if (m.py > surf) { m.pvy += 60 * dt; m.py = Math.max(surf, m.py - m.pvy * dt); } else m.pvy = 0;
   m.air = m.py !== surf;
 }
+/* the roof (Dec 8): the player walks to the middle of the roof by himself and the recording starts; nothing to pick up */
+const TG_MID = 160;
 function tgTopUpdate(m, dt) {
   const R = story.recording;
-  const live = !R && !m.got && !dlg.open && story.fadeDir === 0;
-  const l = live && down('left'), r = live && down('right');
   m.walk = false;
-  if (l !== r) { m.tx += (r ? 1 : -1) * 64 * dt; m.dir = r ? 'r' : 'l'; m.walk = true; }
-  m.tx = Math.max(24, Math.min(296, m.tx));
-  if (!m.got && live && Math.abs(m.tx - 250) < 13) { m.got = true; m.gt = 0; m.dir = 'r'; tone(523, 0.08, 'triangle', 0.05); tone(784, 0.12, 'triangle', 0.05, 0.08); tone(1047, 0.2, 'triangle', 0.05, 0.18); }
+  if (!m.got && !R && !dlg.open && story.fadeDir === 0) {
+    const d = TG_MID - m.tx;
+    if (Math.abs(d) > 0.5) { m.tx += Math.sign(d) * Math.min(Math.abs(d), 64 * dt); m.dir = d > 0 ? 'r' : 'l'; m.walk = true; }
+    else { m.tx = TG_MID; m.got = true; m.gt = 0; m.dir = 'd'; }
+  }
   if (m.got) {
     m.gt += dt;
-    if (m.gt > 1.4 && !R && !m.rec) {
+    if (m.gt > 0.5 && !R && !m.rec) {
       m.rec = true; const rep = !!story.rec.station.drill;
       if (!rep) { story.rec.station.ticket = true; story.rec.station.flap = true; }
       startRecord('hbf');
@@ -296,7 +298,6 @@ function tgTopRender(m) {
   const bands = ['#0f0e28', '#12102c', '#161432', '#1a1838', '#1e1c3e', '#232048', '#28254f', '#2d2a58'];
   bands.forEach((c, i) => tgR(XL, i * 18 + (i ? 0 : -60), VW, 19 + (i ? 0 : 60), c));
   for (let i = 0; i < 46; i++) { const x = XL + Math.round(mgHash(i + 3) * VW), y = Math.round(mgHash(i + 50) * 110) - 20; if (RM || Math.floor(T0 * 1.3 + i) % 5) tgR(x, y, 1, 1, i % 3 ? '#9d95c9' : '#f6ecd9'); }
-  tgR(262, 20, 9, 9, '#f6ecd9'); tgR(264, 19, 8, 8, '#2a2a62');
   // the city far below
   for (let i = 0; i < 62; i++) { const x = XL + i * 7 - 4, h = 14 + Math.floor(mgHash(i + 77) * 24); tgR(x, 150 - h, 8, h, i % 2 ? '#1e1c40' : '#191736'); for (let k = 0; k < 3; k++) if (mgHash(i * 5 + k) > 0.55 && (RM || Math.floor(T0 * 0.5 + i + k) % 7)) tgR(x + 2 + (k % 2) * 3, 150 - h + 3 + k * 5, 2, 2, mgHash(i + k) > 0.5 ? '#f3d98a' : '#ffb05c'); }
   // the tower top with the mast and the star
@@ -308,20 +309,18 @@ function tgTopRender(m) {
   // the platform
   tgR(XL, 150, VW, 40, '#6b5f6e'); tgR(XL, 150, VW, 3, '#8a7e90'); for (let x = Math.floor(XL / 16) * 16; x < XR; x += 16) tgR(x, 156, 1, 34, '#5a4f5c'); for (let y = 162; y < 190; y += 9) tgR(XL, y, VW, 1, '#5a4f5c');
   for (let x = Math.floor(XL / 20) * 20 + 4; x < XR; x += 20) { tgR(x, 134, 6, 16, '#8a8095'); tgR(x, 134, 6, 2, '#a99fb4'); tgR(x + 1, 138, 1, 12, '#6a6078'); } tgR(XL, 130, VW, 4, '#a99fb4'); tgR(XL, 130, VW, 1, '#c9c0d4');
-  // the thing to pick up (a placeholder for now)
-  const ix = 250, bob = RM ? 0 : Math.round(Math.sin(T0 * 3) * 1.5);
-  if (!m.got) { ctx.globalAlpha = 0.16 + 0.08 * Math.sin(T0 * 3); ctx.fillStyle = '#ffe27a'; ctx.beginPath(); ctx.arc(ix, 143, 13, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1; tgR(ix - 6, 140 + bob, 12, 10, '#e0505c'); tgR(ix - 6, 140 + bob, 12, 2, '#ff9aa2'); tgR(ix - 1, 140 + bob, 2, 10, '#ffd45e'); tgR(ix - 6, 144 + bob, 12, 2, '#ffd45e'); tgR(ix - 4, 137 + bob, 4, 3, '#ffd45e'); tgR(ix, 137 + bob, 4, 3, '#ffd45e'); if (RM || Math.floor(T0 * 4) % 2) tgR(ix + 8, 134, 1, 3, '#fff6c0'); }
   // the player
   const px0 = Math.round(m.tx), py0 = 150, pose = m.walk ? (Math.floor(m.anim) % 2 ? 'walk1' : 'walk3') : 'stand';
   ctx.globalAlpha = 0.28; tgR(px0 - 4, py0, 8, 1, '#17121f'); ctx.globalAlpha = 1;
   ctx.drawImage(FR[m.dir][pose], px0 - 9, py0 - 25);
-  if (m.got) { const k = Math.min(1, m.gt / 0.6), iy = 150 - 8 - k * 34 - (m.gt > 0.6 ? Math.sin((m.gt - 0.6) * 4) * 1.5 : 0); ctx.globalAlpha = 0.22; ctx.fillStyle = '#ffe27a'; ctx.beginPath(); ctx.arc(px0, iy + 5, 12, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1; tgR(px0 - 6, iy, 12, 10, '#e0505c'); tgR(px0 - 6, iy, 12, 2, '#ff9aa2'); tgR(px0 - 1, iy, 2, 10, '#ffd45e'); tgR(px0 - 6, iy + 4, 12, 2, '#ffd45e'); tgR(px0 - 4, iy - 3, 4, 3, '#ffd45e'); tgR(px0, iy - 3, 4, 3, '#ffd45e'); }
   ctx.restore();
   p.x = px0; p.y = py0; p.z = 0; p.vx = 0; p.vy = 0; p.moving = false; p.dir = m.dir; view.cx = 0; view.cy = 0;
 }
 function tgRender() {
   const m = story.mg; if (!m) return; tgSprites();
-  const ox = Math.floor((VW - 320) / 2); XL = -ox; XR = XL + VW; TG_FY = VH - 12;
+  let ox = Math.floor((VW - 320) / 2);
+  if (ox < 0 && m.phase === 'top') ox = Math.round(Math.max(VW - 320, Math.min(0, VW / 2 - m.tx))); // narrower than the roof (upright phones, Dec 8): the view follows the player
+  XL = -ox; XR = XL + VW; TG_FY = VH - 12;
   ctx.save(); ctx.translate(ox, 0);
   if (m.phase === 'top') { ctx.restore(); ctx.save(); ctx.translate(ox, 0); tgTopRender(m); ctx.restore(); drawSnow(); }
   else {
@@ -362,6 +361,6 @@ function tgRender() {
   if (story.fade > 0) { ctx.globalAlpha = Math.min(1, story.fade); ctx.fillStyle = INK; ctx.fillRect(0, 0, VW, VH); ctx.globalAlpha = 1; }
 }
 
-registerMinigame({ key: 'tg', update: tgUpdate, render: tgRender, pad: m => m.phase === 'top' ? 'lr' : 'station', audio: 'station_climb', minVW: 320 });
+registerMinigame({ key: 'tg', update: tgUpdate, render: tgRender, pad: m => m.phase === 'top' ? 'lr' : 'station', audio: 'station_climb' }); // the normal zoom (Dec 8: no minVW); narrow screens follow the player (tgRender)
 
 export { tgStart };

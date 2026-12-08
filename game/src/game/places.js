@@ -98,7 +98,7 @@ function missionQuest() {
   }
   if (m.tg) {
     if (ph === 'top') return Q('tg2', { en: 'Record the station sounds', de: 'Nimm die Bahnhofsklänge auf' },
-      { en: 'Walk over to the gift on the platform.', de: 'Lauf zum Geschenk auf der Plattform.' });
+      { en: 'Listen to the station from up here.', de: 'Hör dem Bahnhof von hier oben zu.' });
     return Q('tg', { en: 'Climb up to the Mercedes star', de: 'Klettere hoch zum Mercedes-Stern' },
       { en: 'Every full line lifts you up. LEFT/RIGHT moves, UP turns, DOWN drops faster, SPACE drops at once.', de: 'Jede volle Reihe hebt dich höher. LINKS/RECHTS schiebt, HOCH dreht, RUNTER lässt schneller fallen, LEERTASTE sofort.' },
       { en: 'Every full line lifts you up. Arrows move, ▲ turns, ▼ drops faster, JUMP drops at once.', de: 'Jede volle Reihe hebt dich höher. Pfeile schieben, ▲ dreht, ▼ lässt schneller fallen, SPRUNG sofort.' });

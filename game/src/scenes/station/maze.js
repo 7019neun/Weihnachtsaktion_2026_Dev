@@ -419,7 +419,7 @@ function mzHeld(m) {
   return hs.includes(cur) ? cur : hs[0];
 }
 function mzPx(m) { if (m.phase === 'win') { const k = Math.min(1, Math.max(0, m.wt - 0.15) / 1.3); return { x: mz_GOAL.x * MZ_TS, y: (mz_GOAL.y - k * 2.2) * MZ_TS }; } if (m.phase === 'enter') { const k = Math.min(1, m.wt / 0.7); return { x: (-1 + 2 * k) * MZ_TS, y: mz_START.y * MZ_TS }; } const P = m.P; return { x: (P.fx + (P.tx - P.fx) * P.t) * MZ_TS, y: (P.fy + (P.ty - P.fy) * P.t) * MZ_TS }; }
-function mzCamTarget(m) { const vh = Math.min(VH, MZ_VH * MZ_TS + 40); return Math.max(0, Math.min(MZ_H * MZ_TS - vh, mzPx(m).y + 8 - vh / 2)); }
+function mzCamTarget(m) { const vh = Math.min(VH, MZ_H * MZ_TS); /* the whole screen (Dec 8; was at most 232 px) */ return Math.max(0, Math.min(MZ_H * MZ_TS - vh, mzPx(m).y + 8 - vh / 2)); }
 function mzPop(m, label, x, y) { m.pops.push({ l: label, x: x * MZ_TS + 8, y: y * MZ_TS + 2, t: 0 }); }
 function mzBump(m, x, y) {
   if (!mz_isBlocker(x, y)) return; const k = x + ',' + y;
@@ -557,5 +557,5 @@ function mzRender() {
    the instruction is shown under the strip during the count-in.
    ========================================================================================== */
 
-registerMinigame({ key: 'mz', update: mzUpdate, render: mzRender, pad: () => 'race', audio: 'station_maze', minVW: 320, maxVH: MZ_VH * MZ_TS + 40 }); // the joystick in 4 directions, no action buttons
+registerMinigame({ key: 'mz', update: mzUpdate, render: mzRender, pad: () => 'race', audio: 'station_maze' }); // the normal zoom and screen (Dec 8: no minVW / maxVH); narrow screens follow the player sideways (mzRender) // the joystick in 4 directions, no action buttons
 registerMission('station', startStationRun); // the maze first, its goal leads up to the roof (climb.js)
