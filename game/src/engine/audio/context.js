@@ -4,6 +4,8 @@
    play straight into the speakers but into synthBus; setSynthTarget() can route it into a bus of the audio engine,
    so the engine's master volume, pause and limiter apply to the old sounds as well. */
 
+import { VOL, onPlayerVolume } from './volume.js';
+
 let AC = null, synthBus = null, synthTarget = null;
 
 /* the context, created on first use (browsers only start it after a tap or key press) */
@@ -18,9 +20,11 @@ function acx() {
 
 /* the node the synth connects its voices to (a gain of 1 into the speakers, or into setSynthTarget's node) */
 function synthOut(a) {
-  if (!synthBus || synthBus.context !== a) { synthBus = a.createGain(); synthBus.connect(synthTarget || a.destination); }
+  if (!synthBus || synthBus.context !== a) { synthBus = a.createGain(); synthBus.gain.value = VOL.sound; synthBus.connect(synthTarget || a.destination); }
   return synthBus;
 }
+/* the player's Sounds slider (engine/audio/volume.js) turns the synth up and down too (with or without the audio engine) */
+onPlayerVolume(k => { if (k === 'sound' && synthBus) synthBus.gain.setTargetAtTime(VOL.sound, synthBus.context.currentTime, 0.02); });
 
 /* route the synth into another node of the same context (null: back to the speakers) */
 function setSynthTarget(node) {

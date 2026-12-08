@@ -17,16 +17,37 @@
 <div id="achT" class="acht" role="status" aria-live="polite" hidden></div>
 <div id="mp" class="mp" hidden>
   <div class="mc" role="dialog" aria-modal="true" aria-labelledby="mt">
-    <h2 id="mt" class="mtt" data-i="menu">Menu</h2>
-    <button id="snd" class="mb" type="button"></button>
-    <button id="lang" class="mb" type="button"></button>
-    <button id="mmap" class="mb" type="button" data-i="mMap" hidden></button>
-    <button id="machb" class="mb" type="button" data-i="achT" hidden>Achievements</button>
-    <button id="mdev" class="mb" type="button" hidden></button>
-    <button id="fs" class="mb" type="button" data-i="mFs"></button>
-    <button id="rst" class="mb" type="button" data-i="mRestart"></button>
-    <div id="rc" class="rc" hidden><div class="rq" data-i="rAsk"></div><div class="rr"><button id="ryes" class="mb warn" type="button" data-i="rYes"></button><button id="rno" class="mb" type="button" data-i="rNo"></button></div></div>
-    <button id="mres" class="mb prim" type="button" data-i="mResume"></button>
+    <!-- (Dec 8) the menu in pages: the main page, Settings, Settings > Sound, Settings > Credits (src/game/ui/menu.js) -->
+    <div id="mpmain" class="mpg">
+      <h2 id="mt" class="mtt" data-i="menu">Menu</h2>
+      <button id="mmap" class="mb" type="button" data-i="mMap" hidden></button>
+      <button id="machb" class="mb" type="button" data-i="achT" hidden>Achievements</button>
+      <button id="mset" class="mb sub" type="button" data-i="mSet">Settings</button>
+      <button id="mdev" class="mb" type="button" hidden></button>
+      <button id="rst" class="mb" type="button" data-i="mRestart"></button>
+      <div id="rc" class="rc" hidden><div class="rq" data-i="rAsk"></div><div class="rr"><button id="ryes" class="mb warn" type="button" data-i="rYes"></button><button id="rno" class="mb" type="button" data-i="rNo"></button></div></div>
+      <button id="mres" class="mb prim" type="button" data-i="mResume"></button>
+    </div>
+    <div id="mpset" class="mpg" hidden>
+      <h2 class="mtt" data-i="mSet">Settings</h2>
+      <button id="lang" class="mb" type="button"></button>
+      <button id="msnd" class="mb sub" type="button" data-i="mSndT">Sound</button>
+      <button id="fs" class="mb" type="button" data-i="mFs"></button>
+      <button id="mcred" class="mb sub" type="button" data-i="mCred">Credits</button>
+      <button class="mb prim mbk" type="button" data-i="achBack">Back</button>
+    </div>
+    <div id="mpsnd" class="mpg" hidden>
+      <h2 class="mtt" data-i="mSndT">Sound</h2>
+      <button id="snd" class="mb" type="button"></button>
+      <label class="mvol"><span class="mvl"><span data-i="mMusic">Music</span><b id="mvmusv">100 %</b></span><input id="mvmus" type="range" min="0" max="100" step="5" value="100"></label>
+      <label class="mvol"><span class="mvl"><span data-i="mSounds">Sounds</span><b id="mvsndv">100 %</b></span><input id="mvsnd" type="range" min="0" max="100" step="5" value="100"></label>
+      <button class="mb prim mbk" type="button" data-i="achBack">Back</button>
+    </div>
+    <div id="mpcred" class="mpg" hidden>
+      <h2 class="mtt" data-i="mCred">Credits</h2>
+      <p class="mcred" data-i="mCredT">The Klangerfinder Team</p>
+      <button class="mb prim mbk" type="button" data-i="achBack">Back</button>
+    </div>
   </div>
 </div>
 

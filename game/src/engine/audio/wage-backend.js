@@ -16,8 +16,10 @@ import { AudioEngine } from '@wage';
 import { acx, setSynthTarget } from './context.js';
 import { gameAudio } from './audio.js';
 import { LEVELS, ambienceLevel, busLevel, fxLevel } from './levels.js';
+import { VOL, onPlayerVolume } from './volume.js';
 
 const BUSES = ['master', 'music', 'ambience', 'fx', 'stinger', 'sampler', 'synth'];
+const PLAYER_SOUND = ['ambience', 'fx', 'stinger', 'sampler']; // the Sounds slider (the synth: engine/audio/context.js)
 const clamp01 = v => Math.min(1, Math.max(0, Number(v) || 0));
 
 /** status of the engine for the developer menu: 'off' | 'loading' | 'on' | 'failed' */
@@ -43,8 +45,10 @@ function createWageBackend(audio, { synthBus = null } = {}) {
   const scene = () => (playing && audio.scenes.get(playing)) || audio.activeScene || null;
 
   function applyBus(bus, fade = 0.05) {
-    const v = bus === 'master' ? (enabled ? mix.master : 0.1) : bus === 'music' ? (menuPaused ? 0 : mix.music * musicDuck)
+    let v = bus === 'master' ? (enabled ? mix.master : 0.1) : bus === 'music' ? (menuPaused ? 0 : mix.music * musicDuck)
       : bus === 'ambience' ? (menuPaused ? 0 : mix.ambience) : mix[bus];            // the menu silences music and atmospheres
+    // the player's sliders (menu > Settings > Sound): Music = the music bus, Sounds = the rest (the synth's own gain does that one)
+    if (bus === 'music') v *= VOL.music; else if (PLAYER_SOUND.includes(bus)) v *= VOL.sound;
     if (bus === 'synth') { if (synthBus) synthBus.gain.setTargetAtTime(v, audio.ctx.currentTime, Math.max(fade, 0.001) / 3); }
     else audio.setVolume(bus, v, { fade });
   }
@@ -197,6 +201,7 @@ function createWageBackend(audio, { synthBus = null } = {}) {
     },
   };
   for (const b of BUSES) applyBus(b, 0);
+  onPlayerVolume(k => { if (k === 'music') applyBus('music', 0.05); else PLAYER_SOUND.forEach(b => applyBus(b, 0.05)); });
   return backend;
 }
 
