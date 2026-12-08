@@ -1,7 +1,6 @@
 /* The places on the map: texts, arrival thoughts, spawn points, missions and their quest wording. */
 import { T } from '../engine/canvas.js';
 import { cur } from '../engine/tilemap.js';
-import { touchMode } from '../engine/touch.js';
 import { Ln } from '../engine/i18n.js';
 import { PROMPT, UI } from '../data/texts.js';
 import { story } from './state.js';
@@ -74,53 +73,20 @@ const SRC = {
   hbf: { place: 'station', sub: 'drill', dur: 5.4, lab: { en: 'Station sounds', de: 'Bahnhofsklänge' }, got: { en: 'Station sounds recorded', de: 'Bahnhofsklänge aufgenommen' } },
   bird: { place: 'forest', dur: 3.7, lab: { en: 'Bird song', de: 'Vogelgesang' }, got: { en: 'Bird song recorded', de: 'Vogelgesang aufgenommen' } }
 };
-function placeHint() {
-  const pl = story.place;
-  if (PLACES.some(x => x.k === pl) && recDone(pl)) return { en: 'Got it! Open the map for the next place.', de: 'Geschafft! Öffne die Karte für den nächsten Ort.' };
-  if (pl === 'church') return { en: 'Line up the three clear panes at the bottom. UP/DOWN picks a ring, LEFT/RIGHT turns it.', de: 'Bring die drei klaren Scheiben nach unten. HOCH/RUNTER wählt einen Ring, LINKS/RECHTS dreht ihn.' };
-  if (pl === 'market') return { en: 'Get across the crowded market and find the trumpet.', de: 'Kämpf dich durch den vollen Markt und finde die Trompete.' };
-  if (pl === 'station') return { en: 'Stack the blocks to climb out of the building site, all the way up to the Mercedes star.', de: 'Stapel die Blöcke und klettere aus der Baustelle bis hoch zum Mercedes-Stern.' };
-  if (pl === 'forest') return { en: 'Follow the singing bird up the giant tree. The branches do the jumping, you steer with LEFT/RIGHT.', de: 'Folge dem singenden Vogel den Riesenbaum hinauf. Das Hüpfen machen die Äste, du lenkst mit LINKS/RECHTS.' };
-  return { en: 'Open the map in the menu and pick a place.', de: 'Öffne die Karte im Menü und wähle einen Ort.' };
-}
-
-/* ---------- the quest card inside a mission: the CURRENT objective (header) and how to do it (sub), per phase.
-   Keyboard and touch wording differ (mgTouch). The four sound pips stay on the card. ---------- */
+/* ---------- the quest card inside a mission: the CURRENT objective, per phase (Dec 8: the goal only; how to play it is a
+   level hint, game/ui/hints.js). The four sound pips stay on the card. ---------- */
 function missionQuest() {
   const m = story.mg; if (!m) return null;
-  const tc = touchMode, ph = m.phase;
-  const Q = (k, h, s, sT) => ({ k: 'm-' + k, h, s: tc && sT ? sT : s });
-  if (m.rw) {
-    if (ph === 'play') return Q('rw', { en: 'Align the rose window', de: 'Richte das Rosenfenster aus' },
-      { en: 'Bring the three clear panes to the bottom. UP/DOWN picks a ring, LEFT/RIGHT turns it. The middle ring also turns the outer one.', de: 'Bring die drei klaren Scheiben nach unten. HOCH/RUNTER wählt einen Ring, LINKS/RECHTS dreht ihn. Der mittlere Ring dreht den äußeren mit.' },
-      { en: 'Bring the three clear panes to the bottom. Tap a ring to pick it, then tap its left or right half to turn it. The middle ring also turns the outer one.', de: 'Bring die drei klaren Scheiben nach unten. Tipp einen Ring an, dann seine linke oder rechte Hälfte zum Drehen. Der mittlere Ring dreht den äußeren mit.' });
-    return Q('rw2', { en: 'Record the church bells', de: 'Nimm die Kirchenglocken auf' }, { en: 'The light hits the bell. Listen!', de: 'Das Licht trifft die Glocke. Hör hin!' });
-  }
-  if (m.tg) {
-    if (ph === 'top') return Q('tg2', { en: 'Record the station sounds', de: 'Nimm die Bahnhofsklänge auf' },
-      { en: 'Listen to the station from up here.', de: 'Hör dem Bahnhof von hier oben zu.' });
-    return Q('tg', { en: 'Climb up to the Mercedes star', de: 'Klettere hoch zum Mercedes-Stern' },
-      { en: 'Every full line lifts you up. LEFT/RIGHT moves, UP turns, DOWN drops faster, SPACE drops at once.', de: 'Jede volle Reihe hebt dich höher. LINKS/RECHTS schiebt, HOCH dreht, RUNTER lässt schneller fallen, LEERTASTE sofort.' },
-      { en: 'Every full line lifts you up. Arrows move, ▲ turns, ▼ drops faster, JUMP drops at once.', de: 'Jede volle Reihe hebt dich höher. Pfeile schieben, ▲ dreht, ▼ lässt schneller fallen, SPRUNG sofort.' });
-  }
-  if (m.hj) {
-    if (ph === 'play') return Q('hj', { en: 'Climb the tree to record the bird', de: 'Kletter auf den Baum zum Vogel' },
-      { en: 'Follow the singing bird to the top. The branches bounce you up, LEFT/RIGHT steers. Lanterns are checkpoints.', de: 'Folge dem singenden Vogel nach oben. Die Äste lassen dich hüpfen, LINKS/RECHTS lenkt. Laternen sind Kontrollpunkte.' },
-      { en: 'Follow the singing bird to the top. The branches bounce you up, the joystick steers. Lanterns are checkpoints.', de: 'Folge dem singenden Vogel nach oben. Die Äste lassen dich hüpfen, der Joystick lenkt. Laternen sind Kontrollpunkte.' });
-    return Q('hj2', { en: 'Record the bird song', de: 'Nimm den Vogelgesang auf' }, { en: 'Hold still, the bird is singing.', de: 'Halt still, der Vogel singt.' });
-  }
-  if (m.mz) return Q('mz', { en: 'Climb the ladder at the top in the middle', de: 'Kletter die Leiter oben in der Mitte hoch' },
-    { en: 'Work your way up through the construction site to the ladder at the top in the middle (arrow keys or WASD), follow the yellow arrow. A security guard follows your footsteps: keep moving and don’t get caught backtracking.', de: 'Arbeite dich durch die Baustelle nach oben zur Leiter oben in der Mitte (Pfeiltasten oder WASD), folge dem gelben Pfeil. Ein Wachmann folgt deinen Schritten: bleib in Bewegung und lass dich beim Umkehren nicht erwischen.' },
-    { en: 'Work your way up through the construction site to the ladder at the top in the middle (joystick), follow the yellow arrow. A security guard follows your footsteps: keep moving and don’t get caught backtracking.', de: 'Arbeite dich mit dem Joystick nach oben zur Leiter oben in der Mitte, folge dem gelben Pfeil. Ein Wachmann folgt deinen Schritten: bleib in Bewegung und lass dich beim Umkehren nicht erwischen.' });
+  const ph = m.phase, NO = { en: '', de: '' }, Q = (k, h) => ({ k: 'm-' + k, h, s: NO });
+  if (m.rw) return ph === 'play' ? Q('rw', { en: 'Align the rose window', de: 'Richte das Rosenfenster aus' }) : Q('rw2', { en: 'Record the church bells', de: 'Nimm die Kirchenglocken auf' });
+  if (m.tg) return Q('tg2', { en: 'Record the station sounds', de: 'Nimm die Bahnhofsklänge auf' });
+  if (m.hj) return ph === 'play' ? Q('hj', { en: 'Climb up to the bird', de: 'Kletter hoch zum Vogel' }) : Q('hj2', { en: 'Record the bird song', de: 'Nimm den Vogelgesang auf' });
+  if (m.mz) return Q('mz', { en: 'Get to the ladder', de: 'Komm zur Leiter' });
   if (m.rc) return null;
   // Christmas market
-  if (ph === 'rec') return Q('mg2', { en: 'Play Jingle Bells on the trumpet', de: 'Spiel Jingle Bells auf der Trompete' },
-    { en: 'Press the matching arrow key when each arrow reaches the gold frame. Every note counts!', de: 'Drück die passende Pfeiltaste, wenn ein Pfeil den goldenen Rahmen erreicht. Jeder Ton zählt!' },
-    { en: 'Tap the matching arrow button when each arrow reaches the gold frame. Every note counts!', de: 'Tipp den passenden Pfeil, wenn ein Pfeil den goldenen Rahmen erreicht. Jeder Ton zählt!' });
-  if (ph === 'find') return Q('mg1', { en: 'You found the trumpet!', de: 'Du hast die Trompete gefunden!' }, { en: 'Get ready to play.', de: 'Mach dich bereit zum Spielen.' });
-  return Q('mg', { en: 'Find the trumpet', de: 'Finde die Trompete' },
-    { en: 'Run over the market roofs to the end. SPACE or UP jumps (hold for higher). 10 bells give an extra life.', de: 'Lauf über die Marktdächer bis ans Ende. LEERTASTE oder HOCH springt (halten = höher). 10 Glocken geben ein Extra-Leben.' },
-    { en: 'Run over the market roofs to the end. JUMP jumps (hold for higher). 10 bells give an extra life.', de: 'Lauf über die Marktdächer bis ans Ende. SPRUNG springt (halten = höher). 10 Glocken geben ein Extra-Leben.' });
+  if (ph === 'rec') return Q('mg2', { en: 'Play Jingle Bells on the trumpet', de: 'Spiel Jingle Bells auf der Trompete' });
+  if (ph === 'find') return Q('mg1', { en: 'You found the trumpet!', de: 'Du hast die Trompete gefunden!' });
+  return Q('mg', { en: 'Find the trumpet', de: 'Finde die Trompete' });
 }
 
-export { ALTAR_TXT, PLACES, REC_COLS, REC_IDS, SPAWN, SRC, STALLTXT, leaveLabel, missionQuest, placeHint, recCount, recDone, recFlags };
+export { ALTAR_TXT, PLACES, REC_COLS, REC_IDS, SPAWN, SRC, STALLTXT, leaveLabel, missionQuest, recCount, recDone, recFlags };

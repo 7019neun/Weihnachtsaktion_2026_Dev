@@ -18,6 +18,7 @@ import { update } from './update.js';
 import { placeDlg, placePrompt, size } from './ui/layout.js';
 import { achTick } from './achievements.js';
 import { syncAudio } from './audio.js';
+import { hintTick } from './ui/hints.js';
 
 /* ---------- go ---------- */
 /* errors never stop the game: the next frame is booked first and each frame is caught.
@@ -46,6 +47,7 @@ function frame(now) {
     if (story.mg) { if (!menuOpen && !ovOpen && !away) { minigameUpdate(dt); rhUpdate(dt); } setUseEdge(false); if (story.mg) { minigameRender(); rhRender(); drawCallPhone(view.cx, view.cy); setQuest(); } placePrompt(); placeDlg(); }
     else { if (!menuOpen && !ovOpen && !away) update(dt);
     render(); placePrompt(); placeDlg(); }
+    hintTick(ovOpen); // a level hint that is due pauses the game (game/ui/hints.js)
     syncAudio(away); // the audio scene, pause and the sound switch (game/audio.js)
     document.body.classList.toggle('inrhythm', !!(RH || (story.mg && story.mg.song && story.mg.phase === 'rec'))); // the quest card makes room for the arrow strip
   } catch (err) { noteErr(err); setPrev(performance.now()); }

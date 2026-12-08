@@ -42,7 +42,6 @@ import './engine/audio/audio.js';
 import { startWage } from './engine/audio/wage-backend.js';
 import { p } from './game/player.js';
 import './game/draw.js';
-import './game/walk-hint.js';
 import './game/ui/menu.js';
 import './game/ui/boot.js';
 import './game/hens.js';

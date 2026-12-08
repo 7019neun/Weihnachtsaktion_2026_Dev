@@ -1,11 +1,11 @@
 /* Things you can use after the story, and the per-frame logic around them. */
-import { $, T } from '../engine/canvas.js';
+import { $ } from '../engine/canvas.js';
 import { actors, cur } from '../engine/tilemap.js';
 import { NOTES, ROOST_TOP, SLOT_X } from '../scenes/garden/sprites.js';
 import { Ln, lang, tr } from '../engine/i18n.js';
 import { UI } from '../data/texts.js';
 import { story } from './state.js';
-import { thinkShow, tip } from './hud.js';
+import { thinkShow } from './hud.js';
 import { snd } from '../engine/audio/synth.js';
 import { frozen, heart, p, parts } from './player.js';
 import { allHens } from './hens.js';
@@ -41,9 +41,6 @@ function updateNew(dt) {
   if (story.callT > 0) { story.callT -= dt; if (story.callT <= 0) ringPhone(); }
   if (story.callT2 > 0) { story.callT2 -= dt; if (story.callT2 <= 0) startCall(); }
   if (story.stage === 7 && !frozen) {
-    if (cur.name === 'church' && p.y < 13.6 * T && p.y > 7 * T) tip('pew', { en: 'Hold SPACE to hop over the pews.', de: 'Halte LEERTASTE, um über die Bänke zu hüpfen.' }, 5);
-    if (cur.name === 'station' && Math.hypot(p.x - 21 * T, p.y - 8 * T) < 90) tip('barrier', { en: 'The drill is fenced in. Hold SPACE to jump over the barrier.', de: 'Der Bohrer ist abgesperrt. Halte LEERTASTE, um über die Absperrung zu springen.' }, 6);
-    if (cur.name === 'forest') { const b = actors.find(a => a.kind === 'bird'); if (b && Math.hypot(b.x - p.x, b.y - p.y) < 110) tip('sneak', { en: 'Birds are shy. Hold CMD / C to creep closer without scaring it.', de: 'Vögel sind scheu. Halte CMD / C, um dich leise anzuschleichen.' }, 6); }
   }
   const E = story.end;
   if (E) {

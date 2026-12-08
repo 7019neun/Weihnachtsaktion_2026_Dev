@@ -1,7 +1,6 @@
 /* Rhythm recording: the arrow strip and its songs (church and market). */
 import { $, VW, ctx } from '../engine/canvas.js';
 import { down } from '../engine/input.js';
-import { touchMode } from '../engine/touch.js';
 import { tr } from '../engine/i18n.js';
 import { story } from '../game/state.js';
 import { toast } from '../game/hud.js';
@@ -108,11 +107,7 @@ function rhStrip(song, st, flash) {
     const s = tr({ en: 'Misses ' + miss + ' of ' + RH_MISSES, de: 'Fehler ' + miss + ' von ' + RH_MISSES }), tw = arcTextW(s, 1), tx = Math.round((VW - tw) / 2), ty = y0 + h + 13;
     ctx.fillStyle = 'rgba(13,12,24,.8)'; ctx.fillRect(tx - 4, ty - 3, tw + 8, 11); arcText(ctx, s, tx, ty, miss >= RH_MISSES ? '#ff7e9a' : '#ffd45e', 1);
   }
-  if (st < 0) { // the instruction, under the strip during the count-in
-    const s = touchMode ? tr({ en: 'Tap the arrow when it reaches the frame', de: 'Tipp den Pfeil, wenn er den Rahmen erreicht' }) : tr({ en: 'Press the arrow when it reaches the frame', de: 'Drück den Pfeil, wenn er den Rahmen erreicht' });
-    const tw = arcTextW(s, 1), tx = Math.round((VW - tw) / 2), ty = y0 + h + 13;
-    ctx.fillStyle = 'rgba(13,12,24,.8)'; ctx.fillRect(tx - 4, ty - 3, tw + 8, 11); arcText(ctx, s, tx, ty, '#fff6e6', 1);
-  }
+
 }
 function rhRender() { if (RH && RH.song) rhStrip(RH.song, RH.st, RH.flash); }
 

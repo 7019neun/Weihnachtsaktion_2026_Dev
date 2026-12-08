@@ -20,11 +20,5 @@
 .endc .big { font-size: clamp(23px, 5.4vw, 30px); font-weight: 700; letter-spacing: .06em; line-height: 1.35; text-transform: uppercase; }
 .endc .the { font-size: clamp(42px, 10.5vw, 66px); letter-spacing: .12em; color: #c4565f; font-weight: 700; text-shadow: 0 3px 0 rgba(0,0,0,.2); }
 .endc .rr { grid-template-columns: 1fr 1fr; }
-/* first-steps hint: big plain text, no box, in the upper middle where the quest card and menu never reach */
-.walkhint { position: fixed; z-index: 4; left: 50%; top: min(24vh, 26%); transform: translateX(-50%); width: max-content; max-width: 92vw; pointer-events: none; text-align: center; color: #fff6e6; font-size: max(30px, calc(var(--u, 3) * 9.5px)); line-height: 1.2; letter-spacing: .05em; text-shadow: 0 3px 0 #2b2233, 0 -2px 0 #2b2233, 3px 0 0 #2b2233, -3px 0 0 #2b2233, 2px 2px 0 #2b2233, -2px 2px 0 #2b2233, 2px -2px 0 #2b2233, -2px -2px 0 #2b2233, 0 6px 14px rgba(0, 0, 0, .55); animation: hintin .6s ease-out both; transition: opacity .6s; }
-.walkhint[hidden] { display: none; }
-.walkhint.off { opacity: 0; }
-.walkhint .tc { display: none; }
-body.tc .walkhint .kb { display: none; } body.tc .walkhint .tc { display: inline; } body.tc .walkhint { font-size: max(26px, calc(var(--u, 3) * 9px)); }
+/* the toast slides in (css/03-dialogue.css .toast) */
 @keyframes hintin { from { opacity: 0; transform: translate(-50%, 10px); } to { opacity: 1; transform: translate(-50%, 0); } }
-@media (prefers-reduced-motion: reduce) { .walkhint { animation: none; transition: none; } }

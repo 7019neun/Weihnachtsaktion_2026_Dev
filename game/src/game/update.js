@@ -2,14 +2,12 @@
 import { $, T } from '../engine/canvas.js';
 import { cur } from '../engine/tilemap.js';
 import { down, setUseEdge, useEdge } from '../engine/input.js';
-import { kt } from '../engine/touch.js';
 import { TRAIN_W, ZZ } from '../scenes/garden/sprites.js';
 import { RM } from '../engine/i18n.js';
 import { SCENES, TH } from '../data/dialogue.js';
 import { story } from './state.js';
-import { thinkShow, tip } from './hud.js';
+import { thinkShow } from './hud.js';
 import { frozen, p, parts, setFrozen, updatePlayer } from './player.js';
-import { walkHintTick } from './walk-hint.js';
 import { lvlTick } from '../scenes/garden/levels.js';
 import { advance, dlg, say, tickDialog } from './dialog.js';
 import { updateFinale } from '../scenes/garden/finale.js';
@@ -40,8 +38,6 @@ function update(dt) {
   }
   updatePlayer(dt); updateHomeCut(dt); updateActors(dt); updateArrival(dt); updateFinale(dt); updateNew(dt);
   if (cur.name === 'garden' && !frozen) {
-    walkHintTick(dt);
-    if (story.stage === 4 && cur.name === 'garden' && Math.hypot(p.x - 6 * T, p.y - 15.5 * T) < 56) tip('jump', kt({ en: 'Hold SPACE to jump over the water.', de: 'Halte LEERTASTE gedrückt, um übers Wasser zu springen.' }, { en: 'Hold JUMP to jump over the water.', de: 'Halte SPRUNG gedrückt, um übers Wasser zu springen.' }), 6);
   }
   if (cur.name === 'garden' && !frozen) {
     if (story.stage === 2 && p.y < 36.2 * T) { story.stage = 3; thinkShow(TH.check, 4.5); }

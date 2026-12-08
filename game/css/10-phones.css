@@ -10,7 +10,7 @@
   .card p { font-size: 19px; } .card h2 { font-size: 25px; }
 }
 
-body.inmg .toast, body.inmg .walkhint { top: min(36vh, 40%); }
+body.inmg .toast { top: min(36vh, 40%); }
 body.inrose .toast { top: auto; bottom: 2vh; }
 body.inrace .toast { top: 9vh; }
 /* phones: the game is played sideways. In portrait a full-screen note asks to turn the phone. */
@@ -27,7 +27,6 @@ body.inrace .toast { top: 9vh; }
   .quest { max-width: min(300px, 38vw); padding: 4px 9px 5px; }
   .quest .qt { font-size: 14px; margin-bottom: 2px; } .quest .qh { font-size: 20px; } .quest .qs { font-size: 16px; } .quest .qp { margin-top: 3px; }
   .touch { bottom: max(4vh, calc(env(safe-area-inset-bottom, 0px) + 12px)); left: max(2.5vw, calc(env(safe-area-inset-left, 0px) + 12px)); right: max(2.5vw, calc(env(safe-area-inset-right, 0px) + 12px)); }
-  .walkhint { font-size: max(22px, calc(var(--u, 3) * 8px)); top: min(24vh, 26%); }
   .toast { font-size: max(21px, calc(var(--u, 3) * 7.5px)); }
   .rec { top: max(6px, env(safe-area-inset-top, 0px)); }
   .title canvas { width: 80px; height: 60px; }

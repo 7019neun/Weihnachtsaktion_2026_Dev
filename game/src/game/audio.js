@@ -15,10 +15,11 @@ import { prepareMelody } from './melodies.js';
 import { prepareVoice } from './voice.js';
 
 /* walking scenes whose audio scene is not simply the map's name: a scene id, or a function of the story.
-   The garden is dark (night, the hen hunt: the garden soundtrack, the dark atmosphere) until the hens are home and
-   the team has said so (stage 6), then bright for the rest of the game (bright atmosphere, its own soundtrack later). */
+   The garden is dark (the garden soundtrack, the dark atmosphere) for the whole game, the hen hunt and the way to the
+   office included, and turns bright only at the ending, when the mist lifts and the rainbow appears (stage 11,
+   game/ui/ending.js startEnding; Dec 8: it was stage 6, when the hens were home). */
 const MAP_AUDIO = {
-  garden: () => (story.stage >= 6 ? 'garden_bright' : 'garden_dark'),
+  garden: () => (story.stage >= 11 ? 'garden_bright' : 'garden_dark'),
 };
 const mapAudio = name => { const m = MAP_AUDIO[name]; return typeof m === 'function' ? m() : (m || name); };
 

@@ -6,7 +6,6 @@
   padding: 7px 12px 8px; line-height: 1.25; animation: slide .45s cubic-bezier(.3,1.4,.5,1) backwards;
 }
 .quest[hidden] { display: none; }
-.quest.dim { opacity: .16; }
 .quest .qt { display: inline-block; background: #c4565f; color: #fff6e6; border: 0; border-radius: 0; box-shadow: var(--ol); margin-left: var(--px); padding: 0 7px 1px; font-size: 17px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; margin-bottom: 4px; }
 .quest .qh { font-size: 24px; font-weight: 700; }
 .quest .qs { font-size: 20px; font-weight: 500; opacity: .85; margin-top: 1px; }

@@ -83,7 +83,7 @@ function devReset(stage, rec, home) {
   if (rec === 'none') story.rec = { church: false, market: false, forest: false, station: { ticket: false, flap: false, drill: false } };
   else if (rec === 'all') story.rec = { church: true, market: true, forest: true, station: { ticket: true, flap: true, drill: true } };
   story.gloom = stage >= 12 ? 0 : 1; story.rainbow = stage >= 12 ? 1 : 0;
-  story.wh.on = false; story.wh.done = stage > 0; story.wh.t = 0; story.wh.d = 0;
+
   setQSig('#');
 }
 function devEnter(name, spawn, after) {

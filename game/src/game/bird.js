@@ -5,7 +5,6 @@ import { NOTES } from '../scenes/garden/sprites.js';
 import { BIRD } from '../scenes/forest/sprites.js';
 import { story } from './state.js';
 import { registerActorKind } from './actor-kinds.js';
-import { tip } from './hud.js';
 import { blocked, frozen, p, parts } from './player.js';
 import { dlg } from './dialog.js';
 import { pickTarget } from './actors.js';
@@ -18,7 +17,6 @@ function fleeBird(n) {
   const q = n.perches[best], d = Math.hypot(q.x - n.x, q.y - n.y);
   n.pi = best; n.st = 'fly'; n.sing = 0; n.hop = { t: 0, dur: 0.5 + Math.min(0.5, d / 140), x0: n.x, y0: n.y, x1: q.x, y1: q.y };
   sweep(3600, 5200, 0.12, 'sine', 0.04, 0); sweep(5200, 3800, 0.1, 'sine', 0.035, 0.12);
-  tip('sneak', { en: 'Birds are shy. Hold CMD / C to creep closer without scaring it.', de: 'Vögel sind scheu. Halte CMD / C, um dich leise anzuschleichen.' }, 6);
 }
 function updateBird(n, dt) {
   n.t += dt;
