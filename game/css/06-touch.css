@@ -73,6 +73,7 @@ body.tc:not(.portrait) #menu { opacity: .42; } /* the menu signet in the corner,
 .gbcross .up { top: 0; border-radius: 8% 8% 0 0; } .gbcross .down { bottom: 0; border-radius: 0 0 8% 8%; }
 .gbcross .left { left: 0; border-radius: 8% 0 0 8%; } .gbcross .right { right: 0; border-radius: 0 8% 8% 0; }
 .gbcross .hub { left: 33%; top: 33%; width: 34%; height: 34%; box-shadow: none; }
+.gbcross .up { box-shadow: none; } /* its lower edge joins the middle: no dark line there (Dec 8); the other arms' shade is on their outer edge */
 .gbcross .arm::after { content: ''; position: absolute; left: 50%; top: 50%; width: 0; height: 0; margin: -6px 0 0 -6px; border: 6px solid transparent; opacity: .55; }
 .gbcross .up::after { border-bottom-color: #fff6e6; margin-top: -9px; } .gbcross .down::after { border-top-color: #fff6e6; margin-top: -3px; }
 .gbcross .left::after { border-right-color: #fff6e6; margin-left: -9px; } .gbcross .right::after { border-left-color: #fff6e6; margin-left: -3px; }
