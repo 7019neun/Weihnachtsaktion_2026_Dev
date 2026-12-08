@@ -3,7 +3,7 @@ import { $, T, VH, VW, ctx } from '../../engine/canvas.js';
 import { INK } from '../../engine/palette.js';
 import { mk } from '../../engine/gfx.js';
 import { FR } from '../../sprites/player.js';
-import { down, setUseEdge, useEdge } from '../../engine/input.js';
+import { KB, down, setUseEdge, useEdge } from '../../engine/input.js';
 import { touchMode } from '../../engine/touch.js';
 import { LAMP, NOTES } from '../garden/sprites.js';
 import { BIGTREE, FACADES, PODIUM, STALLS, TRUMPET } from './sprites.js';
@@ -161,7 +161,7 @@ function mgUpdate(dt) {
   if (m.dead) { m.vy -= MG_GRAV * dt; m.y += m.vy * dt; return; }
   const live = !dlg.open && story.fadeDir === 0 && !story.busy;
   // input
-  const jd = live && (down('jump') || down('up')), jEdge = jd && !m.jp; m.jp = jd;
+  const jd = live && (down('jump') || !!KB.up), jEdge = jd && !m.jp; m.jp = jd; // jump: the JUMP button, SPACE, or the UP key; pushing the joystick up does not jump (Dec 8)
   if (jEdge) m.buf = 0.12; m.buf = Math.max(0, m.buf - dt);
   const ax = live && m.stun <= 0 ? (down('right') ? 1 : 0) - (down('left') ? 1 : 0) : 0;
   const low = () => L.sol.some(q => q.y0 > m.y + 11 && q.y0 < m.y + 20.5 && m.x + 5 > q.x0 && m.x - 5 < q.x1);

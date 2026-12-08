@@ -1,7 +1,6 @@
 /* Race back to the office (OutRun style): start, crashes and the per-frame update. */
 import { $, VH, VW } from '../../engine/canvas.js';
 import { down, setUseEdge, useEdge } from '../../engine/input.js';
-import { kt } from '../../engine/touch.js';
 import { tr } from '../../engine/i18n.js';
 import { setQSig, story } from '../../game/state.js';
 import { toast } from '../../game/hud.js';
@@ -30,7 +29,6 @@ function rcStart() {
   const fl = []; for (let i = 0; i < 70; i++) fl.push({ a: rcH(i * 3 + 1) * 6.2832, r: rcH(i * 5 + 2) * 240, v: 0.7 + rcH(i * 7 + 3) * 0.8 });
   story.mg = { rc: true, phase: 'count', cd: 3.7, t: 0, dist: 0, speed: 0, px: -0.5, steer: 0, cars: rcMakeCars(RCT), fl, parts: [], shake: 0, crash: 0, cr: 0, bgx: 0, boostK: 0, finT: 0, lastNm: -1, au: null, mt: 0, ms: 0, say3: 4, goT: 0, hintT: 0 };
   rcAudioStart(story.mg);
-  toast(tr(kt({ en: 'Back to the office! LEFT / RIGHT steers, UP boosts, DOWN brakes.', de: 'Zurück ins Büro! LINKS / RECHTS lenkt, HOCH gibt Gas, RUNTER bremst.' }, { en: 'Back to the office! Joystick steers, up boosts, down brakes.', de: 'Zurück ins Büro! Joystick lenkt, oben gibt Gas, unten bremst.' })), 3.4);
 }
 /* ---------- update ---------- */
 function rcCrash(m, nudge) {
