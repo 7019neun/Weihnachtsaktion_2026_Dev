@@ -52,4 +52,13 @@ const TEAM_TALK = {
   fabio: Ln('fabio', 'Tape recorders are making a comeback. I am very ahead of my time.', 'Tonbandgeräte feiern ein Comeback. Ich bin meiner Zeit weit voraus.')
 };
 
-export { SCENES, TEAM_TALK, TH };
+/* the four colleagues at the desks (Dec 8): two in the office, two in the studio. Placeholder lines until their
+   descriptions are in; their names are in data/texts.js (NAMES), their look and desk in scenes/office/map.js and scenes/studio/map.js */
+const NPC_TALK = {
+  office1: Ln('office1', 'Sorry, deadline. Talk later?', 'Sorry, Deadline. Später reden?'),
+  office2: Ln('office2', 'Almost done with this. Just one more thing.', 'Gleich fertig. Nur noch eine Sache.'),
+  studio1: Ln('studio1', 'Shh, I am listening to a mix.', 'Psst, ich höre gerade einen Mix.'),
+  studio2: Ln('studio2', 'This take is the one. I can feel it.', 'Dieser Take ist es. Ich spüre das.')
+};
+
+export { NPC_TALK, SCENES, TEAM_TALK, TH };

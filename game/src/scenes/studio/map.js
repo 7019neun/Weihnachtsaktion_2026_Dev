@@ -4,6 +4,13 @@ import { I, MH, MW, addEnt, beginMap, endMap, fill, ground, hs, interact, solid 
 import { CHAIR, PLANT, SHELF } from '../garden/sprites.js';
 import { CH_DOOR } from '../church/sprites.js';
 import { DESKPC, GOLD, MIC, SOFA, SPK } from './sprites.js';
+import { deskWorker, mkTeam } from '../office/map.js';
+
+/* two colleagues at their own desks (Dec 8), see OFFICE_NPCS in scenes/office/map.js */
+const STUDIO_NPCS = [
+  { name: 'studio1', desk: [1, 10], pal: mkTeam({ style: 'beanie', hat: '#f0d98a', band: '#5a4a6a', hair: '#6a4a3e', shirt: '#4a6a9a', stripe: '#f6ecd9', arm: '#4a6a9a', pants: '#2f2f3f', scarf: '#f0b26a' }) },
+  { name: 'studio2', desk: [14, 6], pal: mkTeam({ style: 'cap', hat: '#2f2f3f', band: '#e8707c', hair: '#2f2f2f', skin: '#c99a7a', shirt: '#b0506a', stripe: '#f6ecd9', arm: '#b0506a', pants: '#3a3a4a', scarf: '#7f9cc8' }) }
+];
 
 function buildStudio() {
   beginMap(18, 14);
@@ -17,6 +24,7 @@ function buildStudio() {
   addEnt(MIC, 2 * T + 4, 9 * T - 22, 9 * T + 4, 'soft'); hs[I(2, 8)] = Infinity;
   [[1, 4], [16, 8]].forEach(([x, y]) => { addEnt(PLANT, x * T + 1, (y + 1) * T - 22, (y + 1) * T, 'soft'); hs[I(x, y)] = Infinity; });
   addEnt(CH_DOOR, 9 * T - 17 + 8, 13 * T - 14, 13 * T - 1, 'wall');
+  STUDIO_NPCS.forEach(o => deskWorker(o, true));
   interact.push({ id: 'pc', x: 9 * T, y: 6 * T + 10, r: 30 });
   interact.push({ id: 'leave', x: 9 * T, y: 13 * T + 2, r: 28 });
   return endMap('studio', { x: 9 * T, y: 12 * T, dir: 'u' });

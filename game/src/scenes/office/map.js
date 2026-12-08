@@ -15,6 +15,22 @@ const TEAM = [
   { name: 'jonathan', pal: mkTeam({ style: 'hair', hair: '#4a2f26', shirt: '#c9884a', stripe: '#f6ecd9', arm: '#c9884a', pants: '#3a4a6a', scarf: '#8fb8e8' }), x: 116, y: 150, dir: 'r' },
   { name: 'fabio', pal: mkTeam({ style: 'beanie', hat: '#5a7ab8', band: '#f6ecd9', hair: '#2f2f3f', shirt: '#8a6aa8', stripe: '#f6ecd9', arm: '#8a6aa8', pants: '#4f5a7e', scarf: '#f0d98a' }), x: 236, y: 150, dir: 'l' }
 ];
+/* colleagues working at desks (Dec 8): two here, two in the studio. Each sits on a chair in front of a desk
+   (the screens face the room), back to the camera, like the team at the table. Talk to them: data/dialogue.js NPC_TALK.
+   Their look: the same palette options as the team (style: long, beanie, cap, bald, hair). */
+const OFFICE_NPCS = [
+  { name: 'office1', desk: [1, 6], pal: mkTeam({ style: 'long', hair: '#3f2f2f', shirt: '#e0a0b0', stripe: '#f6ecd9', arm: '#e0a0b0', pants: '#3a4a6a', scarf: '#79b08e' }) },
+  { name: 'office2', desk: [18, 10], pal: mkTeam({ style: 'hair', hair: '#c9a25a', shirt: '#5a8a7a', stripe: '#f6ecd9', arm: '#5a8a7a', pants: '#4f4a5e', scarf: '#e8707c' }) }
+];
+/* a desk at tile (tx, ty) (2 tiles wide), unless the room has it already, and a colleague working at it */
+function deskWorker(o, withDesk) {
+  const [tx, ty] = o.desk, x = tx * T + T, y = (ty + 1) * T + 14;
+  if (withDesk) { addEnt(DESK, tx * T, (ty + 1) * T - 26, (ty + 1) * T, 'soft'); solid(tx, ty, 2, 1, Infinity); }
+  addEnt(CHAIR, x - 5, y - 10, y, 'soft', x);
+  const n = { kind: 'person', team: o.name, x, y, dir: 'u', home: 'u', sit: true, set: buildFrames(o.pal), keyAdd: 0 };
+  actors.push(n); hs[I(tx, ty + 1)] = Infinity; hs[I(tx + 1, ty + 1)] = Infinity; // the chair: not walked through
+  interact.push({ id: 'npc', ref: n, r: 24 });
+}
 function buildOffice() {
   beginMap(22, 15);
   fill(0, 0, 22, 15, 6); fill(0, 0, 22, 4, 7); fill(6, 6, 10, 7, 8); fill(10, 13, 2, 1, 8);
@@ -39,7 +55,8 @@ function buildOffice() {
   interact.push({ id: 'board', x: 11 * T, y: 4 * T + 10, r: 26 });
   interact.push({ id: 'shelf', x: 16 * T + 8, y: 4 * T + 10, r: 22 });
   actors.filter(a => a.kind === 'person').forEach(a => interact.push({ id: 'team', ref: a, r: 24 }));
+  OFFICE_NPCS.forEach(o => deskWorker(o, false)); // at the desks that are already there
   return endMap('office', { x: 11 * T, y: 13 * T + 4, dir: 'u' });
 }
 
-export { buildOffice };
+export { buildOffice, deskWorker, mkTeam };

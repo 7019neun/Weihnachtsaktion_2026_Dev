@@ -3,7 +3,7 @@ import { T } from '../engine/canvas.js';
 import { interact } from '../engine/tilemap.js';
 import { GATE_C, GATE_O, PERCH_Y, SLOT_X } from '../scenes/garden/sprites.js';
 import { Ln, tr } from '../engine/i18n.js';
-import { SCENES, TEAM_TALK } from '../data/dialogue.js';
+import { NPC_TALK, SCENES, TEAM_TALK } from '../data/dialogue.js';
 import { maps, story } from './state.js';
 import { TOASTS, thinkShow, tip, toast } from './hud.js';
 import { tone } from '../engine/audio/synth.js';
@@ -108,6 +108,7 @@ function useThing() {
   else if (id === 'board') say(SCENES.board);
   else if (id === 'shelf') say(SCENES.shelf);
   else if (id === 'team') say([TEAM_TALK[it.ref.team]]);
+  else if (id === 'npc') say([NPC_TALK[it.ref.team]]); // a colleague at a desk (Dec 8)
 }
 // after the meeting the map stage starts: hens that are not home yet go into the coop by themselves (their 'petted' stays)
 function hensHome() {

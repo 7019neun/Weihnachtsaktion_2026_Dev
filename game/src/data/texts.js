@@ -6,12 +6,14 @@ const UI = {
 };
 const NAMES = {
   florian: { en: 'Florian', de: 'Florian' }, ari: { en: 'Ari', de: 'Ari' }, valentin: { en: 'Valentin', de: 'Valentin' }, jonathan: { en: 'Jonathan', de: 'Jonathan' },
-  nico: { en: 'Nico', de: 'Nico' }, joel: { en: 'Joel', de: 'Joel' }, fabio: { en: 'Fabio', de: 'Fabio' }, ariV: { en: 'Ari (on the phone)', de: 'Ari (am Telefon)' }, trumpeter: { en: 'Trumpeter', de: 'Trompeter' }, cat: { en: 'Cat', de: 'Katze' }
+  nico: { en: 'Nico', de: 'Nico' }, joel: { en: 'Joel', de: 'Joel' }, fabio: { en: 'Fabio', de: 'Fabio' }, ariV: { en: 'Ari (on the phone)', de: 'Ari (am Telefon)' }, trumpeter: { en: 'Trumpeter', de: 'Trompeter' },
+  // the four new colleagues (Dec 8): placeholder names until their descriptions are in (data/dialogue.js: NPC_TALK)
+  office1: { en: 'Colleague', de: 'Kollegin' }, office2: { en: 'Colleague', de: 'Kollege' }, studio1: { en: 'Colleague', de: 'Kollegin' }, studio2: { en: 'Colleague', de: 'Kollege' }, cat: { en: 'Cat', de: 'Katze' }
 };
 const PROMPT = {
   gate: { en: 'Open gate', de: 'Tor öffnen' }, gateC: { en: 'Close gate', de: 'Tor schließen' }, pengate: { en: 'Open gate', de: 'Gatter öffnen' }, pengateC: { en: 'Close gate', de: 'Gatter schließen' }, door: { en: 'Door', de: 'Tür' }, hen: { en: 'Pet hen', de: 'Henne streicheln' }, pick: { en: 'Pick up hen', de: 'Henne aufheben' }, full: { en: 'Arms full', de: 'Arme voll' },
   roost: { en: 'Place hen', de: 'Auf die Stange setzen' }, bench: { en: 'Sit down', de: 'Hinsetzen' }, hammock: { en: 'Lie down', de: 'Hinlegen' }, standUp: { en: 'Stand up', de: 'Aufstehen' }, getUp: { en: 'Get up', de: 'Aufstehen' }, nest: { en: 'Look', de: 'Ansehen' },
-  snowman: { en: 'Look', de: 'Ansehen' }, exit: { en: 'Leave', de: 'Verlassen' }, board: { en: 'Look', de: 'Ansehen' }, shelf: { en: 'Look', de: 'Ansehen' }, team: { en: 'Talk', de: 'Reden' }, cat: { en: 'Pet cat', de: 'Katze streicheln' }
+  snowman: { en: 'Look', de: 'Ansehen' }, exit: { en: 'Leave', de: 'Verlassen' }, board: { en: 'Look', de: 'Ansehen' }, shelf: { en: 'Look', de: 'Ansehen' }, team: { en: 'Talk', de: 'Reden' }, npc: { en: 'Talk', de: 'Reden' }, cat: { en: 'Pet cat', de: 'Katze streicheln' }
 };
 
 export { NAMES, PROMPT, UI };

@@ -1,5 +1,5 @@
 /* Forest mission: follow the singing bird up the giant tree / TV tower (Doodle-Jump style). */
-import { $, VH, VW, ctx } from '../../engine/canvas.js';
+import { $, VH, VW as SW, ctx } from '../../engine/canvas.js';
 import { INK } from '../../engine/palette.js';
 import { tgR } from '../../engine/gfx.js';
 import { FR } from '../../sprites/player.js';
@@ -29,6 +29,14 @@ const hjDisc = (x, y, r, c) => gDisc(Math.round(x), Math.round(y), r, c);
 const HJ_G = 520, HJ_V = 300, HJ_SPR = 470, HJ_GOAL = 1680, HJ_CP = 420, /* simpler (Nov 10): the last lantern removed (3 lanterns), */ /* easier (Nov 10): a lantern every 420 px = 4 checkpoints */ HJ_AX = 950, HJ_VX = 138;
 // shorter climb (Nov 10): half height. The scenery zones (roots, canopy, night, dawn) were tuned for 4200 px, so they scale with the goal.
 const HJ_ZS = HJ_GOAL / 4200;
+/* the same level on every screen (Dec 8): the playfield is HJ_W game pixels wide everywhere (it was the whole screen width, so
+   the gaps between branches grew and shrank with the device). Upright phones show 183-212 px, so 180 fits all of them without
+   zooming; on wider screens the field is centred and the sides are dimmed. VW below is the field, SW the screen. The camera and
+   the fall limit are in fixed pixels too (they followed the screen height). */
+const HJ_W = 180, VW = HJ_W, HJ_LEAD = 150, HJ_FALL = 180; // HJ_FALL: how far below your highest point you may drop before it counts as a fall
+/* how far each branch is to the side of the one below, in px (Dec 8, easy): at least 56, so bouncing straight up always misses
+   (branch 52 wide), at most 70, so a short push in the right direction reaches it */
+const HJ_DX0 = 56, HJ_DX1 = 70;
 const hjH = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 const HJ_STOPS = [[0, [40, 31, 38]], [500, [34, 52, 44]], [1100, [30, 72, 54]], [1800, [46, 106, 72]], [2500, [96, 150, 98]], [2850, [78, 100, 130]], [3150, [56, 62, 122]], [3500, [38, 36, 92]], [3800, [138, 88, 112]], [4000, [236, 152, 96]], [4300, [252, 220, 146]]];
 function hjBg(a) {
@@ -39,28 +47,34 @@ function hjBg(a) {
 }
 const hjCss = (c, k) => { k = k == null ? 1 : k; return 'rgb(' + Math.max(0, Math.min(255, Math.round(c[0] * k))) + ',' + Math.max(0, Math.min(255, Math.round(c[1] * k))) + ',' + Math.max(0, Math.min(255, Math.round(c[2] * k))) + ')'; };
 const hjMix = (c, d, t) => [c[0] + (d[0] - c[0]) * t, c[1] + (d[1] - c[1]) * t, c[2] + (d[2] - c[2]) * t];
+/* the level (Dec 8): the same on every screen (px, not screen fractions) and easy, but it never climbs by itself:
+   no branch can be reached by bouncing straight up from any branch below it (wrapping round the edges included). Each
+   branch sits HJ_DX0-HJ_DX1 px to the side of the one below, so a short push in the right direction is all it takes. */
+const HJ_REACH = 88;                                 // a bounce lifts ~86.5 px: every pair of branches closer than this in height is kept apart sideways
+const hjNear = (a, b) => { const d = Math.abs(a - b) % (HJ_W + 14); return Math.min(d, HJ_W + 14 - d); }; // sideways distance in px, the wrap included
+const hjApart = (L, x, y, w) => L.every(q => q.type === 'goal' || Math.abs(q.y - y) > HJ_REACH || (q.id === 0 ? hjNear(x, q.fx * HJ_W) > w / 2 + 3 + 26 : hjNear(x, q.fx * HJ_W) >= (q.w + w) / 2 + 4)); // the start: you stand in its middle
 function hjBuild() {
   const L = [{ fx: 0.5, y: 0, w: 120, type: 'cp', spring: false, amp: 0, spd: 0, ph: 0, off: 0, bt: 0, dead: false, id: 0, idx: 0 }];
-  let y = 0, fx = 0.5, seed = 1, nextCp = HJ_CP, id = 1;
+  let y = 0, x = HJ_W / 2, seed = 1, nextCp = HJ_CP, id = 1;
+  const X0 = 0.1 * HJ_W, X1 = 0.9 * HJ_W;
   while (y < HJ_GOAL - 70) {
-    const a = y / HJ_GOAL;
-    y += 34 + hjH(seed++) * 12; // the same all the way up (Nov 10): 34-46 px apart, sometimes you can skip one (a bounce lifts ~86 px)
+    y += 45 + hjH(seed++) * 5; // 45-50 px apart (Dec 8; was 34-46): a bounce lifts ~86 px, so only the next row is in reach, never the one after
     if (y > HJ_GOAL - 40) y = HJ_GOAL - 40;
-    const w = 52; // the same width all the way up
-    // every main branch sits clearly to the side of the one below (14-28 % of the width): bouncing straight up misses, you have to steer
-    let dx = (0.14 + hjH(seed++) * 0.14) * (hjH(seed++) < 0.5 ? -1 : 1); if (fx + dx < 0.12 || fx + dx > 0.88) dx = -dx; fx = Math.max(0.1, Math.min(0.9, fx + dx));
-    const r = hjH(seed++);
-    let type = 'solid', spring = false, amp = 0, spd = 0;
-    const mv = 0; // no moving branches (keep it simple)
-    if (r < mv) { type = 'move'; amp = 18 + 12 * a; spd = 0.9 + hjH(seed++) * 0.8; }
-    else if (hjH(seed++) < 0.08 && y > 300) spring = true;
-    if (y >= nextCp) { type = 'cp'; nextCp += HJ_CP; spring = false; amp = 0; }
-    L.push({ fx, y, w: type === 'cp' ? 72 : w, type, spring, amp, spd, ph: hjH(seed++) * 6.28, off: 0, bt: 0, dead: false, id: id++ });
-    // an extra branch some rows: crumbling (never the only way up) or plain
-    if (type !== 'cp' && hjH(seed++) < 0.45 && y > 200) { // an extra branch on some rows
-      let fx2 = fx + (hjH(seed++) < 0.5 ? -1 : 1) * (0.3 + hjH(seed++) * 0.22); if (fx2 < 0.1 || fx2 > 0.9) fx2 = fx > 0.5 ? fx - 0.38 : fx + 0.38; fx2 = Math.max(0.1, Math.min(0.9, fx2));
-      const crumb = false; hjH(seed++); // no crumbling branches (keep it simple)
-      L.push({ fx: fx2, y: y + (hjH(seed++) - 0.5) * 18, w: Math.max(26, w - 6), type: crumb ? 'crumb' : 'solid', spring: !crumb && hjH(seed++) < 0.1, amp: 0, spd: 0, ph: 0, off: 0, bt: 0, dead: false, id: id++ });
+    const cp = y >= nextCp, w = cp ? 72 : 52; // the same width all the way up; the lantern branches are wider
+    // the main branch: HJ_DX0-HJ_DX1 px to the side (a little further only if that is the only way to keep it apart)
+    const mag0 = HJ_DX0 + hjH(seed++) * (HJ_DX1 - HJ_DX0), s0 = hjH(seed++) < 0.5 ? -1 : 1;
+    let nx = null;
+    for (let k = 0; k < 8 && nx === null; k++) for (const sg of [s0, -s0]) { const c = x + sg * (mag0 + k * 4); if (c >= X0 && c <= X1 && hjApart(L, c, y, w)) { nx = c; break; } }
+    if (nx === null) { let best = -1e9; nx = x > HJ_W / 2 ? X0 : X1; for (let c = X0; c <= X1; c += 2) { const d = hjNear(c, x); if (d >= HJ_DX0 && d <= HJ_DX1 + 30) { const sc = Math.min(...L.filter(q => q.id && Math.abs(q.y - y) <= HJ_REACH).map(q => hjNear(c, q.fx * HJ_W) - (q.w + w) / 2), 99); if (sc > best) { best = sc; nx = c; } } } }
+    x = nx;
+    let type = 'solid', spring = false;
+    if (cp) { type = 'cp'; nextCp += HJ_CP; }
+    else if (hjH(seed++) < 0.08 && y > 300) spring = L.every(q => q.y <= y || q.y - y > 220 || hjNear(x, q.fx * HJ_W) > q.w / 2 + 14); // a spring only where its big jump lands nowhere by itself
+    L.push({ fx: x / HJ_W, y, w, type, spring, amp: 0, spd: 0, ph: hjH(seed++) * 6.28, off: 0, bt: 0, dead: false, id: id++ });
+    // an extra branch on some rows (never the only way up), only where it keeps apart from the others
+    if (!cp && hjH(seed++) < 0.45 && y > 200) {
+      const y2 = y + (hjH(seed++) - 0.5) * 18, w2 = 46, sg = hjH(seed++) < 0.5 ? -1 : 1;
+      for (const c of [x + sg * (0.3 + hjH(seed++) * 0.22) * HJ_W, x - sg * 0.38 * HJ_W]) if (c >= X0 && c <= X1 && hjApart(L, c, y2, w2)) { L.push({ fx: c / HJ_W, y: y2, w: w2, type: 'solid', spring: false, amp: 0, spd: 0, ph: 0, off: 0, bt: 0, dead: false, id: id++ }); break; }
     }
   }
   L.push({ fx: 0.5, y: HJ_GOAL, w: 104, type: 'goal', spring: false, amp: 0, spd: 0, ph: 0, off: 0, bt: 0, dead: false, id: id++ });
@@ -75,7 +89,7 @@ function hjStart() {
   story.place = 'forest'; setQSig('#'); setNear(null); story.think = 0; try { $('think').hidden = true; } catch (e) {}
   story.recording = null; try { $('rec').hidden = true; } catch (e) {}
   const P = hjBuild();
-  story.mg = { hj: true, phase: 'play', t: 0, P, x: VW / 2, y: 0, py: 0, vx: 0, vy: HJ_V, dir: 'r', cam: 0, maxY: 0, cp: P[0], bounces: 0, falls: 0, dead: false, bird: { x: VW / 2, y: 90, t: 0, sing: 1.2, mode: 'guide' }, parts: [], bt: 0, kp: {}, notes: 0, flash: 0, spr: null };
+  story.mg = { hj: true, phase: 'play', t: 0, P, x: VW / 2, y: 0, py: 0, vx: 0, vy: HJ_V, dir: 'r', cam: 0, maxY: 0, cp: P[0], peak: 0, bounces: 0, falls: 0, dead: false, bird: { x: VW / 2, y: 90, t: 0, sing: 1.2, mode: 'guide' }, parts: [], bt: 0, kp: {}, notes: 0, flash: 0, spr: null };
   story.mg.cam = 0;
 }
 const HJ_PENTA = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.7, 1318.5];
@@ -87,7 +101,7 @@ function hjFall(m) {
   toast(tr({ en: 'Whoops! Back to the last lantern.', de: 'Hoppla! Zurück zur letzten Laterne.' }), 2.2);
   tone(330, 0.16, 'triangle', 0.04); tone(220, 0.22, 'triangle', 0.04, 0.1);
   story.fadeDir = 1;
-  story.fadeCb = () => { const c = m.cp; m.x = hjX(m, c); m.y = c.y; m.py = c.y; m.vx = 0; m.vy = HJ_V; m.cam = Math.max(0, c.y - VH * 0.34); m.dead = false; m.parts = []; if (c.type === 'crumb') m.cp = m.P[0]; };
+  story.fadeCb = () => { const c = m.cp; m.x = hjX(m, c); m.y = c.y; m.py = c.y; m.vx = 0; m.vy = HJ_V; m.cam = Math.max(0, c.y - Math.min(HJ_LEAD, VH * 0.6) * 0.6); m.peak = c.y; m.dead = false; m.parts = []; if (c.type === 'crumb') m.cp = m.P[0]; };
 }
 /* the landing at the top: the player turns to the open side of the branch and holds out the microphone,
    the bird swoops down in an arc, flaps to brake, touches down in front of the mic, hops once, turns to face it and sings */
@@ -157,12 +171,13 @@ function hjUpdate(dt) {
       break;
     }
     if (m.y > m.maxY) m.maxY = m.y;
-    // camera climbs, never falls
-    const lead = VH * 0.55; if (m.y - m.cam > lead) m.cam = m.y - lead;
-    if (m.y < m.cam - 26) hjFall(m);
+    if (m.y > m.peak) m.peak = m.y;
+    // the camera climbs with you (HJ_LEAD below the top, less on very short screens) and only follows you down while you fall
+    const lead = Math.min(HJ_LEAD, VH * 0.6); if (m.y - m.cam > lead) m.cam = m.y - lead; if (m.y < m.cam) m.cam = Math.max(0, m.y);
+    if (m.y < m.peak - HJ_FALL) hjFall(m); // the same on every screen (was: dropping out of the picture)
     if (m.phase === 'play') bird.mode = 'guide'; // (reaching the goal this frame switched it to 'come': keep that)
   } else if (m.phase === 'catch') {
-    m.bt += dt; m.y = HJ_GOAL; m.cam += (Math.max(0, HJ_GOAL - VH * 0.45) - m.cam) * Math.min(1, dt * 3);
+    m.bt += dt; m.y = HJ_GOAL; m.cam += (Math.max(0, HJ_GOAL - Math.min(HJ_LEAD, VH * 0.6) * 0.8) - m.cam) * Math.min(1, dt * 3);
     if (m.bt > HJ_LAND.rec) { m.phase = 'rec'; startRecord('bird'); }
   } else if (m.phase === 'rec') {
     // the bird sits on your hand and sings
@@ -181,13 +196,14 @@ function hjUpdate(dt) {
 }
 function hjRender() {
   const m = story.mg; if (!m) return;
+  const ox = Math.floor((SW - HJ_W) / 2); ctx.save(); ctx.translate(ox, 0); // the field, centred (x = 0 … HJ_W); -ox … SW - ox is the whole screen
   const cam = m.cam, sy = y => Math.round(VH - 10 - (y - cam)), top = cam + VH - 10 + 6, aMid = cam + VH * 0.5, aZ = aMid / HJ_ZS;
   const bgm = hjBg(aMid), cxT = Math.floor(VW / 2);
   // sky bands
-  for (let s = 0; s < VH; s += 6) { const a = cam + (VH - 10 - s - 3), c = hjBg(a); ctx.fillStyle = hjCss(c, 1 + 0.05 * ((s / 6) & 1)); hjFr(0, s, VW, 6); }
+  for (let s = 0; s < VH; s += 6) { const a = cam + (VH - 10 - s - 3), c = hjBg(a); ctx.fillStyle = hjCss(c, 1 + 0.05 * ((s / 6) & 1)); hjFr(-ox, s, SW, 6); }
   // stars, only at night and dawn
   const st = Math.max(0, Math.min(1, (aZ - 2700) / 500)) * Math.max(0, Math.min(1, (3950 - aZ) / 400));
-  if (st > 0) for (let i = 0; i < 46; i++) { const wy = Math.floor((cam * 0.3) / 260) * 260; const x = hjH(i * 3.7) * VW, yy = ((hjH(i * 9.1) * 260 * 2 - (cam * 0.3) % 260 * 1) + 520) % (VH + 30); ctx.globalAlpha = st * (0.5 + 0.5 * Math.sin(story.t * 2 + i)); tgR(x, yy, 1, 1, '#fffbe0'); if (i % 7 === 0) tgR(x - 1, yy, 3, 1, '#fffbe0'); }
+  if (st > 0) for (let i = 0; i < 46; i++) { const wy = Math.floor((cam * 0.3) / 260) * 260; const x = -ox + hjH(i * 3.7) * SW, yy = ((hjH(i * 9.1) * 260 * 2 - (cam * 0.3) % 260 * 1) + 520) % (VH + 30); ctx.globalAlpha = st * (0.5 + 0.5 * Math.sin(story.t * 2 + i)); tgR(x, yy, 1, 1, '#fffbe0'); if (i % 7 === 0) tgR(x - 1, yy, 3, 1, '#fffbe0'); }
   ctx.globalAlpha = 1;
   // far trunks (parallax)
   const fcol = hjMix(bgm, [10, 12, 20], 0.35);
@@ -195,9 +211,9 @@ function hjRender() {
   // ground below the start
   const g0 = sy(0);
   if (g0 < VH + 40) {
-    ctx.fillStyle = '#2a2024'; hjFr(0, g0 + 2, VW, VH - g0); ctx.fillStyle = '#3a2c30'; hjFr(0, g0 + 2, VW, 3); ctx.fillStyle = '#4a7a4a'; hjFr(0, g0 - 1, VW, 3);
-    for (let i = 0; i < 18; i++) { const x = hjH(i * 5.3) * VW, h = 3 + ((hjH(i * 2.1) * 6) | 0); tgR(x, g0 - 1 - h, 1, h, '#5fa05a'); tgR(x + 1, g0 - h, 1, h - 1, '#4a8a4a'); }
-    for (let i = 0; i < 7; i++) { const x = hjH(i * 11.3 + 2) * VW; if (Math.abs(x - cxT) < 46) continue; ctx.globalAlpha = 0.25 + 0.15 * Math.sin(story.t * 2 + i); hjDisc(x, g0 - 4, 6, '#ff9ad5'); ctx.globalAlpha = 1; tgR(x - 2, g0 - 5, 5, 2, '#ff9ad5'); tgR(x, g0 - 3, 1, 3, '#f0e6d8'); }
+    ctx.fillStyle = '#2a2024'; hjFr(-ox, g0 + 2, SW, VH - g0); ctx.fillStyle = '#3a2c30'; hjFr(-ox, g0 + 2, SW, 3); ctx.fillStyle = '#4a7a4a'; hjFr(-ox, g0 - 1, SW, 3);
+    for (let i = 0; i < 18; i++) { const x = -ox + hjH(i * 5.3) * SW, h = 3 + ((hjH(i * 2.1) * 6) | 0); tgR(x, g0 - 1 - h, 1, h, '#5fa05a'); tgR(x + 1, g0 - h, 1, h - 1, '#4a8a4a'); }
+    for (let i = 0; i < 7; i++) { const x = -ox + hjH(i * 11.3 + 2) * SW; if (Math.abs(x - cxT) < 46) continue; ctx.globalAlpha = 0.25 + 0.15 * Math.sin(story.t * 2 + i); hjDisc(x, g0 - 4, 6, '#ff9ad5'); ctx.globalAlpha = 1; tgR(x - 2, g0 - 5, 5, 2, '#ff9ad5'); tgR(x, g0 - 3, 1, 3, '#f0e6d8'); }
     ctx.fillStyle = '#8f8a82'; hjFr(cxT - 46, g0 - 2, 92, 8); ctx.fillStyle = '#b8b2a8'; hjFr(cxT - 46, g0 - 2, 92, 1); ctx.fillStyle = '#6e6a64'; hjFr(cxT - 46, g0 + 5, 92, 1); // the tower's concrete foundation
   }
   // THE STUTTGART TV TOWER (Nov 30, after a reference photo), drawn instead of the big tree; the layout (all platforms) is unchanged.
@@ -264,7 +280,7 @@ function hjRender() {
   ctx.globalAlpha = 1;
   // fireflies at dusk
   const ff = Math.max(0, Math.min(1, (aZ - 2800) / 300)) * Math.max(0, Math.min(1, (4000 - aZ) / 300));
-  if (ff > 0) for (let i = 0; i < 16; i++) { const x = hjH(i * 4.4) * VW + Math.sin(story.t * 0.7 + i) * 10, y2 = ((hjH(i * 6.6) * VH * 1.2 + cam * 0.6 * (0.5 + hjH(i) * 0.5)) % (VH + 20)); ctx.globalAlpha = ff * (0.35 + 0.35 * Math.sin(story.t * 3 + i * 2)); hjDisc(Math.round(x), Math.round(VH - y2), 3, '#e8ff9a'); ctx.globalAlpha = ff; tgR(x, VH - y2, 1, 1, '#ffffe0'); }
+  if (ff > 0) for (let i = 0; i < 16; i++) { const x = -ox + hjH(i * 4.4) * SW + Math.sin(story.t * 0.7 + i) * 10, y2 = ((hjH(i * 6.6) * VH * 1.2 + cam * 0.6 * (0.5 + hjH(i) * 0.5)) % (VH + 20)); ctx.globalAlpha = ff * (0.35 + 0.35 * Math.sin(story.t * 3 + i * 2)); hjDisc(Math.round(x), Math.round(VH - y2), 3, '#e8ff9a'); ctx.globalAlpha = ff; tgR(x, VH - y2, 1, 1, '#ffffe0'); }
   ctx.globalAlpha = 1;
   // branches
   for (const p of m.P) {
@@ -326,13 +342,16 @@ function hjRender() {
   }
   // wrap ghost at the screen edge
   if (px0 < 9) ctx.drawImage(FR[m.dir][pose], px0 - 9 + VW + 14, py0 - 25); else if (px0 > VW - 9) ctx.drawImage(FR[m.dir][pose], px0 - 9 - VW - 14, py0 - 25);
-  // progress strip
-  const hx = VW - 7, hy0 = 34, hy1 = Math.round(VH * 0.55), pr = Math.max(0, Math.min(1, m.maxY / HJ_GOAL));
+  // outside the field (wide screens): dimmed, so its edges (where you wrap round) are clear
+  if (ox > 0) { ctx.fillStyle = 'rgba(8,6,20,.45)'; hjFr(-ox, 0, ox, VH); hjFr(HJ_W, 0, SW - ox - HJ_W, VH); }
+  // progress strip (at the screen's right edge)
+  const hx = SW - ox - 7, hy0 = 34, hy1 = Math.round(VH * 0.55), pr = Math.max(0, Math.min(1, m.maxY / HJ_GOAL));
   ctx.globalAlpha = 0.55; tgR(hx, hy0, 3, hy1 - hy0, '#0e0c18'); ctx.globalAlpha = 1;
   for (let k = 1; k * HJ_CP < HJ_GOAL; k++) tgR(hx - 1, hy1 - Math.round((k * HJ_CP / HJ_GOAL) * (hy1 - hy0)), 5, 1, '#ffd25a');
   tgR(hx - 1, hy1 - Math.round(pr * (hy1 - hy0)) - 1, 5, 3, '#f6ecd9'); tgR(hx - 2, hy0 - 3, 7, 3, '#4fa6e8');
-  if (story.fade > 0) { ctx.globalAlpha = Math.min(1, story.fade); ctx.fillStyle = INK; hjFr(0, 0, VW, VH); ctx.globalAlpha = 1; }
-  p.x = px0; p.y = py0; p.z = 0; view.cx = 0; view.cy = 0; // speech bubbles and Ari's phone anchor on the player (screen coords)
+  if (story.fade > 0) { ctx.globalAlpha = Math.min(1, story.fade); ctx.fillStyle = INK; hjFr(-ox, 0, SW, VH); ctx.globalAlpha = 1; }
+  ctx.restore();
+  p.x = px0 + ox; p.y = py0; p.z = 0; view.cx = 0; view.cy = 0; // speech bubbles and Ari's phone anchor on the player (screen coords)
 }
 function forestBoot() {
   if (!FOREST_ONLY) return;
@@ -344,7 +363,7 @@ function forestBoot() {
 /* forest soundtrack layers by height: the scale on the right has 4 points (3 lanterns, then the top).
    Layer 0 from the start, one more per point passed: all 4 layers from the 3rd lantern on, and at the top. */
 const hjLayers = m => { const passed = Math.min(4, Math.floor(Math.max(0, m.maxY) / HJ_CP)); return Array.from({ length: Math.min(4, 1 + passed) }, (_, i) => i); };
-registerMinigame({ key: 'hj', update: hjUpdate, render: hjRender, pad: () => 'lr', audio: 'forest_climb', layers: hjLayers });
+registerMinigame({ key: 'hj', update: hjUpdate, render: hjRender, pad: () => 'lr', audio: 'forest_climb', layers: hjLayers, minVW: HJ_W }); // minVW: a screen narrower than the field zooms out (ui/layout.js)
 registerMission('forest', startForestRun, () => HJ_ON);
 
 export { forestBoot };
