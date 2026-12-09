@@ -1,0 +1,11 @@
+{
+  "$schema": "../../../docs/schema/ke-soundtrack.schema.json",
+  "type": "ke-soundtrack",
+  "scene": "studio",
+  "bpm": 100,
+  "bars": 16,
+  "beatsPerBar": 6,
+  "layers": [
+    { "layer": 0, "name": "base" }
+]
+}

@@ -1,0 +1,12 @@
+{
+  "$schema": "../../../docs/schema/ke-soundtrack.schema.json",
+  "type": "ke-soundtrack",
+  "scene": "church_rosewindow",
+  "key": "Eb major",
+  "bpm": 100,
+  "bars": 33,
+  "beatsPerBar": 6,
+  "layers": [
+    { "layer": 0, "name": "base" }
+  ]
+}

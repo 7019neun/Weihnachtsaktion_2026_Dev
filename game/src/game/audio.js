@@ -75,7 +75,7 @@ let ducked = false;
 /* after a scene's audio is loaded, its likely next scenes are downloaded in the background (then all the others):
    compressed they are small, and the switch then only has to decode. Not decoded ahead: that would cost memory. */
 const NEXT = {
-  title: ['garden_dark'],
+  title: ['garden_dark', 'map'],
   garden_dark: ['garden_bright', 'office'],
   garden_bright: ['forest', 'market', 'race'],
   map: ['forest', 'market', 'race', 'garden_bright'],
