@@ -1,0 +1,16 @@
+{
+  "$schema": "../../../docs/schema/ke-sampler.schema.json",
+  "type": "ke-sampler",
+  "instrument": "percsaw",
+  "description": "Hey I am a hand saw!",
+  "pitched": true,
+  "release": 0.25,
+  "range": 1,
+  "zones": [
+    {
+      "name": "percsaw",
+      "rootNote": "C3",
+      "files": ["ke_percsaw_sampler_c4_0.wav", "ke_percsaw_sampler_c4_1.wav"]
+    }
+  ]
+}

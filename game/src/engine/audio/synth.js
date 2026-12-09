@@ -1,5 +1,6 @@
 /* The built-in synth of the game (tone, bell, the hen scale) and the sound on/off setting. */
 import { acx, synthOut } from './context.js';
+import { SYNTH } from '../../AudioSettings.js';   // attack, bell partials
 
 /* ---------- sound: a tiny synth, seven hen notes ---------- */
 let snd = true; // the sound switch in the menu (saved as fp-snd)
@@ -9,11 +10,11 @@ function tone(f, dur, type, gain, delay) {
   try {
     const t = a.currentTime + (delay || 0), o = a.createOscillator(), g = a.createGain();
     o.type = type || 'sine'; o.frequency.setValueAtTime(f, t);
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain || 0.1, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain || 0.1, t + SYNTH.attack); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g); g.connect(synthOut(a)); o.start(t); o.stop(t + dur + 0.05);
   } catch (e) {}
 }
-function bell(f, gain, delay) { tone(f, 1.2, 'sine', gain, delay); tone(f * 2, 0.6, 'sine', gain * 0.3, delay); tone(f * 3, 0.3, 'sine', gain * 0.1, delay); }
+function bell(f, gain, delay) { for (const [m, d, g] of SYNTH.bellPartials) tone(f * m, d, 'sine', gain * g, delay); }
 const SCALE = [261.63, 293.66, 329.63, 349.23, 392.0, 440.0, 493.88];
 function setSnd(v) { snd = v; return v; }
 

@@ -5,6 +5,7 @@
   "description": "Bell Sampler! Lol",
   "release": 0.25,
   "zones": [
-    { "file": "ke_bell_sampler_c2.wav", "name": "bell_low",  "rootNote": "C4" }
+    { "file": "ke_bell_sampler_d2.wav", "name": "bell_low",  "rootNote": "D2" },
+    { "file": "ke_bell_sampler_d3.wav", "name": "bell_high", "rootNote": "D3" }
   ]
 }

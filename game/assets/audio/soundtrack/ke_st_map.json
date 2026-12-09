@@ -1,7 +1,7 @@
 {
   "$schema": "../../../docs/schema/ke-soundtrack.schema.json",
   "type": "ke-soundtrack",
-  "scene": "menu",
+  "scene": "map",
   "key": "Eb major",
   "bpm": 62,
   "bars": 16,

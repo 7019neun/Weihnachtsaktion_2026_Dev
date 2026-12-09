@@ -19,7 +19,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { isPcm16, parseWavHeader } from '../src/engine/wage/src/wav.js';
 
 const VERSION = 1;                       // bump to re-encode everything (changes every hash)
-const KINDS = ['soundtrack', 'ambience', 'fx', 'stinger', 'sampler'];
+const KINDS = ['soundtrack', 'ambience', 'loop', 'fx', 'stinger', 'sampler'];
 const PAD_SECONDS = 0.25;                // soundtracks: wrap-around pad on each side (AAC priming is ~0.045 s)
 const FORMATS = [
   { ext: 'ogg', mime: 'audio/ogg; codecs=opus', encoder: 'libopus',
@@ -95,7 +95,7 @@ export async function convertAudio({ root, src, out, log = s => console.log(s) }
       let info; try { info = parseWavHeader(head.buffer.slice(head.byteOffset, head.byteOffset + head.byteLength)); } catch (e) { continue; }
       if (!isPcm16(info)) { log(`audio: ${key} is not 16-bit PCM, left as WAV`); continue; }
       wavBytes += st.size;
-      const pad = (kind === 'soundtrack' || kind === 'ambience') ? Math.min(Math.round(PAD_SECONDS * info.sampleRate), Math.floor(info.frames / 2)) : 0;
+      const pad = (kind === 'soundtrack' || kind === 'ambience' || kind === 'loop') ? Math.min(Math.round(PAD_SECONDS * info.sampleRate), Math.floor(info.frames / 2)) : 0;
       const settings = JSON.stringify({ VERSION, pad, f: formats.map(f => [f.ext, f.args(kind)]) });
       const memo = index[key];
       const hash = memo && memo.mtime === st.mtimeMs && memo.size === st.size && memo.settings === settings ? memo.hash
