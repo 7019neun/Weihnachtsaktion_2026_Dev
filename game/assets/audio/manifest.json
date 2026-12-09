@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "generated": "2026-12-09T12:35:42.409Z",
+  "generated": "2026-12-09T15:28:15.523Z",
   "scenes": {
     "church_rosewindow": {
       "layers": [
@@ -8,7 +8,17 @@
       ],
       "fx": [],
       "stingers": [],
-      "loopSeconds": 59.4
+      "loopSeconds": 59.4,
+      "bpm": 100,
+      "bars": 33,
+      "beatsPerBar": 6,
+      "key": "Eb major",
+      "layerInfo": [
+        {
+          "layer": 0,
+          "name": "base"
+        }
+      ]
     },
     "fight": {
       "layers": [
@@ -114,16 +124,7 @@
         }
       ]
     },
-    "market": {
-      "layers": [],
-      "fx": [],
-      "stingers": [],
-      "ambience": {
-        "file": "ke_amb_market.wav",
-        "seconds": 29.214
-      }
-    },
-    "menu": {
+    "map": {
       "layers": [
         0
       ],
@@ -140,6 +141,15 @@
           "name": "base"
         }
       ]
+    },
+    "market": {
+      "layers": [],
+      "fx": [],
+      "stingers": [],
+      "ambience": {
+        "file": "ke_amb_market.wav",
+        "seconds": 29.214
+      }
     },
     "office": {
       "layers": [
@@ -170,6 +180,9 @@
       "stingers": [
         "loose",
         "win"
+      ],
+      "loops": [
+        "engine"
       ],
       "loopSeconds": 44.1379,
       "ambience": {
@@ -246,9 +259,14 @@
       },
       "zones": [
         {
-          "file": "ke_bell_sampler_c2.wav",
+          "file": "ke_bell_sampler_d2.wav",
           "name": "bell_low",
-          "rootNote": 60
+          "rootNote": 38
+        },
+        {
+          "file": "ke_bell_sampler_d3.wav",
+          "name": "bell_high",
+          "rootNote": 50
         }
       ]
     },
@@ -259,14 +277,19 @@
       },
       "zones": [
         {
-          "files": [
-            "ke_bird_sampler_c4_0.wav",
-            "ke_bird_sampler_c4_1.wav",
-            "ke_bird_sampler_c4_2.wav",
-            "ke_bird_sampler_c4_3.wav"
-          ],
-          "name": "bird",
+          "file": "ke_bird_sampler_c3.wav",
+          "name": "bird_low",
+          "rootNote": 48
+        },
+        {
+          "file": "ke_bird_sampler_c4.wav",
+          "name": "bird_mid",
           "rootNote": 60
+        },
+        {
+          "file": "ke_bird_sampler_c5.wav",
+          "name": "bird_high",
+          "rootNote": 72
         }
       ]
     },
@@ -288,29 +311,54 @@
         }
       ]
     },
+    "percmetal": {
+      "options": {
+        "release": 0.25,
+        "range": 1
+      },
+      "zones": [
+        {
+          "files": [
+            "ke_percmetal_sampler_c4_0.wav",
+            "ke_percmetal_sampler_c4_1.wav",
+            "ke_percmetal_sampler_c4_2.wav",
+            "ke_percmetal_sampler_c4_3.wav"
+          ],
+          "name": "percmetal",
+          "rootNote": 60
+        }
+      ]
+    },
+    "percsaw": {
+      "options": {
+        "release": 0.25,
+        "range": 1
+      },
+      "zones": [
+        {
+          "files": [
+            "ke_percsaw_sampler_c4_0.wav",
+            "ke_percsaw_sampler_c4_1.wav"
+          ],
+          "name": "percsaw",
+          "rootNote": 48
+        }
+      ]
+    },
     "trumpet": {
       "options": {
         "release": 0.25
       },
       "zones": [
         {
-          "file": "ke_trumpet_sampler_c2.wav",
-          "name": "trumpet_low",
-          "rootNote": 60,
-          "keyLow": 52,
-          "tune": -7
-        },
-        {
           "file": "ke_trumpet_sampler_c3.wav",
           "name": "trumpet_mid",
-          "rootNote": 72,
-          "tune": -7
+          "rootNote": 48
         },
         {
           "file": "ke_trumpet_sampler_c4.wav",
           "name": "trumpet_high",
-          "rootNote": 84,
-          "tune": -7
+          "rootNote": 60
         }
       ]
     },

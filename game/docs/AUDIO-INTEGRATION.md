@@ -8,6 +8,8 @@ delivers for, and an inventory of every sound the game makes (most of them are s
 
 ## How it is connected
 
+**All audio settings are in `src/AudioSettings.js`:** mixer levels (buses, atmospheres, FX, loops), engine options, transition and fade times, ducking, the race engine, which sampler plays which melody, the KE Studio tracks, the speech voices and the built-in synth. The developer menu's "Copy levels" output is pasted there.
+
 | Piece | File | What it does |
 |---|---|---|
 | Engine | `src/engine/wage/` | The engine with its tools and tests. Game code imports it as `@wage` (alias in `tools/build.mjs` → `src/engine/wage/src/index.js`). |
@@ -100,6 +102,26 @@ no soundtrack (today: `market`, `garden_bright`).
 
 The race's FX `ke_fx_race_honk_0..2.wav`: the car you hit honks (`rcCrash` in `scenes/race/race.js`), one of the three
 in turn, a little pitch variation and panned to the side of the hit; the synth crash noise stays under it.
+
+## Held loops: the race car's engine
+
+A held loop is one recording that keeps playing while the game changes its pitch, volume and tone (a car engine,
+a motor). File: `assets/audio/loop/ke_loop_[scene]_[name].wav`, a seamless loop (16-bit, like everything else).
+`npm run audio:check` lists it with its scene (`loops engine`), the build encodes it with the same wrap-around pad as
+the soundtracks, so the compressed file loops without a gap.
+
+- **Engine:** `scene.loops.start(name, { rate, volume, tone, fadeIn })` returns a voice; `voice.set({ rate, volume, tone }, glide)`
+  glides there (every frame is fine), `voice.setPitch(semitones)`, `voice.stop({ fade })`. One voice per name; the loops
+  stop with their scene and are silent while the menu is open.
+- **Game:** `gameAudio.loop('engine', {...})` returns a handle, or null until the scene's audio has loaded (keep a fallback
+  and try again next frame).
+- **Race:** `src/scenes/race/audio.js`. The pitch follows the speed (`rateIdle` 0.8 standing, `rateTop` 1.6 at top
+  speed); speeding up adds up to `accelSemis` (+1.5), braking or rolling `brakeSemis` (-1), with a brighter or duller
+  lowpass and a little more or less volume. All values are in `RACE_ENGINE` in `src/AudioSettings.js`; at a steady speed the volume ramps down (steadyAfter 1 s, then over steadyFade 2 s to steadyVolume). Until the
+  recording has loaded, the old synth engine plays.
+- **Level:** `LOOPS.race.engine` in `src/AudioSettings.js`, live under Developer menu > Audio > "This scene".
+- **Source:** the recording as delivered is kept in `source-audio/loop/ke_car_engine_0.wav`; the game file is a 2.63 s
+  crossfaded loop cut from it (from 0.1 s, 0.25 s crossfade at a point that matches the engine's cycle).
 
 ## KE Studio: the samplers as instruments
 

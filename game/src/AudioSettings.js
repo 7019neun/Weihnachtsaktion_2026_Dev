@@ -1,0 +1,186 @@
+/* ============================================================================================================
+   AudioSettings.js: every audio setting of the game in one place.
+   Levels, fades and transition times, ducking, the race engine, the samplers (melodies, KE Studio, voices) and
+   the built-in synth. The code that plays the sounds reads its numbers from here; change them here.
+
+   Levels are 0..1 (1 = as delivered), times in seconds unless the name says ms, pitches as MIDI notes (60 = C4)
+   or semitones. The developer menu (Audio) changes the LEVELS live; "Copy levels" puts the current BUSES /
+   AMBIENCE / FX / LOOPS tables on the clipboard, ready to paste over the ones below.
+   ============================================================================================================ */
+
+/* ---------------------------------------------------------------- levels (mixer) */
+
+/* the mixer faders at start and what "Reset mixer" goes back to (missing = 1):
+   master, music, ambience, fx, stinger, sampler, synth (the built-in synth's sounds) */
+const BUSES = { ambience: 0.3 };            // atmospheres: well under the music (Dec 3: half of 0.6)
+
+/* each scene's atmosphere (ambience/ke_amb_[scene].wav), on top of the ambience bus */
+const AMBIENCE = {
+  garden_dark: 1.0,
+  garden_bright: 1.0,
+  forest: 1.0,
+  market: 1.0,
+  race: 1.0,
+  studio: 1.0,
+  menu: 1.0,
+};
+
+/* each FX per scene (fx/ke_fx_[scene]_[name].wav), on top of the fx bus */
+const FX = {
+  race: { honk_0: 1, honk_1: 1, honk_2: 1 },
+};
+
+/* each held loop per scene (loop/ke_loop_[scene]_[name].wav), on top of the fx bus */
+const LOOPS = {
+  race: { engine: 1 },
+};
+
+/* ---------------------------------------------------------------- the audio engine (wage) */
+
+/* options for new AudioEngine() (src/engine/wage/src/AudioEngine.js DEFAULT_OPTIONS has them all) */
+const ENGINE_OPTIONS = {
+  stingerDuck: 0.0,              // music level while a stinger plays (0 = silent)
+  fxVoicesPerSound: 4,           // one FX at most this many times at once (the oldest is cut)
+  fxMaxVoices: 16,               // all FX of a scene at once
+  loadConcurrency: 4,            // files downloaded at the same time
+  prefetchBudget: 32 * 1024 * 1024,   // bytes of other scenes downloaded ahead (not decoded)
+  maxLoopSeconds: 90,            // longest soundtrack / atmosphere loop
+};
+
+/* ---------------------------------------------------------------- transitions and fades */
+
+const TRANSITIONS = {
+  sceneCrossfade: 1,             // one scene's music and atmosphere into the next
+  devOverrideCrossfade: 0.6,     // developer menu: switching the auditioned scene
+  layerFade: 2,                  // soundtrack layers that come and go with the game (hens, climb height, places)
+  layerQuantize: 'bar',          // ... starting on the next 'bar' | 'beat' | 'now'
+  menuFade: 0.25,                // the menu turns music, atmosphere and held loops down / up again
+  quietAfterMenuMs: 500,         // a scene change this soon after the menu closed cuts the old scene instead of crossfading
+  quietCut: 0.03,                // ... that cut
+  busFade: 0.05,                 // a mixer fader / the player's volume sliders
+  soundSwitchFade: 0.05,         // the sound on/off switch
+};
+
+/* ---------------------------------------------------------------- ducking */
+
+/* while a recording plays its melody through the sampler (the bird at the top of the forest climb) */
+const SAMPLER_DUCK = {
+  level: 0.1,                    // music x 0.1
+  fadeDown: 0.4,
+  fadeUp: 1.5,
+};
+
+/* ---------------------------------------------------------------- race: the car's engine */
+
+/* loop/ke_loop_race_engine.wav: one held note. Pitch follows the speed, speeding up adds a little strain
+   (higher, brighter, louder), braking or rolling takes a little away. At a steady speed it gets quieter. */
+const RACE_ENGINE = {
+  rateIdle: 0.8,                 // playback rate standing still (1 = as recorded)
+  rateTop: 1.6,                  // ... at top speed; the boost goes a little beyond cruise
+  accelSemis: 1.5,               // extra semitones at full acceleration
+  brakeSemis: -1,                // semitones while braking / slowing down
+  loadSpeed: 0.5,                // change of speed (share of top speed per second) that counts as full acceleration
+  loadSmooth: 6,                 // how fast the strain follows the pedal (1/s)
+  volIdle: 0.75, volTop: 0.9, volLoad: 0.89,       // volume standing, at top speed, extra at full acceleration
+  toneIdle: 1400, toneTop: 5500, toneLoad: 2500,    // lowpass cutoff in Hz: duller when slow or rolling
+  glide: 0.08,                   // how quickly pitch / volume / tone follow (higher = heavier engine)
+  fadeIn: 0.3,                   // when the recording takes over from the synth engine
+  fadeOut: 0.4,                  // at the end of the race
+  // a steady speed: after steadyAfter seconds without a change, the volume ramps down to steadyVolume over
+  // steadyFade seconds; any change of speed brings it back within steadyBack seconds
+  steadyAfter: 1,
+  steadyFade: 2,
+  steadyVolume: 0.85,             // engine level lowers when not braking or accelerating
+  steadyBack: 0.25,
+  steadyThreshold: 0.02,         // change of speed (share of top speed per second) still counted as steady
+  // a slow, constant drift of pitch and volume so the held note never sounds frozen: each is the sum of two slow
+  // sine waves (rates in Hz, not multiples of each other, random start per race), so the pattern doesn't repeat
+  wobble: {
+    pitchCents: 120,              // up to +-12 cents (an eighth of a semitone)
+    pitchHz: [0.13, 0.37],
+    volume: 0.1,                // up to +-6 % volume
+    volumeHz: [0.11, 0.29],
+  },
+};
+
+/* the synth engine: plays until the recording has loaded, and without the audio engine */
+const RACE_SYNTH_ENGINE = {
+  sawBase: 52, sawSpan: 200,     // sawtooth Hz at standstill, + span at top speed
+  sineBase: 150, sineSpan: 640,  // sine overtone
+  lpBase: 480, lpSpan: 1900,     // lowpass Hz
+  gainBase: 0.02, gainSpan: 0.014,
+  glide: 0.08,
+};
+
+/* ---------------------------------------------------------------- samplers: scene melodies (MIDI) */
+
+/* audio/midi/ke_midi_[scene].midi and the sampler that plays it (game/melodies.js).
+   opts: sampler options (range: semitones the outer zones may be transposed), velocity 1..127,
+   release: end each note after its MIDI length, shift: semitones added to the file's notes */
+const MELODIES = {
+  church: { instrument: 'bell', opts: { range: 24 }, velocity: 100 },            // the bell ringers' peal (C3..C4)
+  market: { instrument: 'trumpet', velocity: 105, release: true },              // Jingle Bells on the trumpet
+  forest: { instrument: 'bird', velocity: 110 },                                // the bird's song (A3..G4 on the sampler)
+  station: { instrument: 'bell', opts: { range: 24 }, velocity: 100 },           // the station gong (G4..G5)
+  studio: { tracks: { 0: { instrument: 'bell', opts: { range: 24 }, shift: -24 }, 1: { instrument: 'trumpet', release: true }, 3: { instrument: 'bird' } } },
+};
+/* MIDI channel 10 (drums): note -> the noise it names */
+const DRUMS = { 36: 'kick', 38: 'snare', 42: 'hat', 75: 'flap', 76: 'drill' };
+
+/* ---------------------------------------------------------------- samplers: KE Studio (the DAW) */
+
+/* the four tracks of the studio's step sequencer (scenes/studio/daw.js). The notes of each step come from
+   ke_midi_studio.midi (channels 1 bells, 2 trumpet, 4 bird, 10 machines); until it is loaded, the synth's notes.
+   shift: semitones added to every note (the bell recordings sit two octaves below the synth's bells). */
+const DAW = {
+  stepMs: 300,                   // one step (an eighth note)
+  bells: { instrument: 'bell', velocity: 100, shift: -24, opts: { range: 24 } },
+  trumpet: { instrument: 'trumpet', velocity: 105 },
+  bird: { instrument: 'bird', velocity: 100 },
+  // the machines track: each drum hit of the pattern played by a percussion sampler (note: the sampler's root)
+  machines: {
+    kick: { instrument: 'percmetal', note: 60, velocity: 120 },   // the metal hammer
+    snare: { instrument: 'percsaw', note: 48, velocity: 115 },    // the hand saw
+    hat: { instrument: 'percmetal', note: 60, velocity: 55 },     // the hammer, softly
+  },
+};
+
+/* ---------------------------------------------------------------- samplers: voices */
+
+/* while a line types out, the "voice" sampler plays a syllable for the letters that appear (game/voice.js) */
+const VOICE = {
+  instrument: 'voice',
+  gap: 0.075,                    // seconds between syllables at least
+  velocity: 80,
+  center: 60, spread: 5,         // pitches around C4, one per speaker picked from the name
+  pitches: {},                   // { who: MIDI note } to give someone a fixed pitch, e.g. { santa: 52 }
+  // speakers with their own sampler: the cats meow their lines (4 meows in turn)
+  speakers: { cat: { instrument: 'cat', pitch: 60, spread: 1, gap: 0.22, velocity: 90 } },
+};
+
+/* ---------------------------------------------------------------- the built-in synth */
+
+/* the synth plays the UI chimes and every sound that has no recording yet (engine/audio/synth.js, sounds.js).
+   Its overall level is BUSES.synth (mixer: "Synth"). */
+const SYNTH = {
+  attack: 0.012,                 // tone(): attack time
+  // bell(): partials [frequency x, length s, level x]
+  //bellPartials: [[1, 1.2, 1], [2, 0.6, 0.3], [3, 0.3, 0.1]],
+  // bigBell(): the church bells' partials [frequency x, level x, length s]
+  //bigBellPartials: [[0.5, 1, 2.6], [1, 0.9, 2.3], [1.19, 0.45, 1.6], [1.56, 0.3, 1.2], [2, 0.45, 1.0], [2.51, 0.15, 0.7], [3.2, 0.08, 0.4]],
+  //trumpet: { gain: 0.09, attack: 0.03, vibratoHz: 5.2, vibratoDepth: 0.011, q: 2, filterStart: 500, filterPeak: 2600, filterEnd: 1500, filterRise: 0.05 },
+  birdFullGain: 0.05,            // birdCall(): todo: delete birdCall()
+};
+
+/* ---------------------------------------------------------------- helpers (used by the code, not settings) */
+
+const LEVELS = { BUSES, AMBIENCE, FX, LOOPS };
+const busLevel = b => (BUSES[b] != null ? BUSES[b] : 1);
+const ambienceLevel = scene => (AMBIENCE[scene] != null ? AMBIENCE[scene] : 1);
+const fxLevel = (scene, name) => (FX[scene] && FX[scene][name] != null ? FX[scene][name] : 1);
+const loopLevel = (scene, name) => (LOOPS[scene] && LOOPS[scene][name] != null ? LOOPS[scene][name] : 1);
+
+export {
+  AMBIENCE, BUSES, DAW, DRUMS, ENGINE_OPTIONS, FX, LEVELS, LOOPS, MELODIES, RACE_ENGINE, RACE_SYNTH_ENGINE,
+  SAMPLER_DUCK, SYNTH, TRANSITIONS, VOICE, ambienceLevel, busLevel, fxLevel, loopLevel,
+};

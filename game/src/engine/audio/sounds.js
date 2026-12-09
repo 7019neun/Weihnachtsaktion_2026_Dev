@@ -2,6 +2,7 @@
 import { acx, synthOut } from './context.js';
 import { snd, tone } from './synth.js';
 import { gameAudio } from './audio.js';
+import { SYNTH } from '../../AudioSettings.js';   // bell partials, the synth trumpet, the bird's level
 
 /* ---------- a tiny synth for the sounds you record ---------- */
 let NB = null;
@@ -25,18 +26,17 @@ function sweep(f0, f1, dur, type, gain, delay) {
   } catch (e) {}
 }
 
-function bigBell(f, gain, delay) { 
-  [[0.5, 1, 2.6], [1, 0.9, 2.3], [1.19, 0.45, 1.6], [1.56, 0.3, 1.2], 
-  [2, 0.45, 1.0], [2.51, 0.15, 0.7], [3.2, 0.08, 0.4]].forEach(([m, gn, d]) => tone(f * m, d, 'sine', gain * gn, delay)); 
+function bigBell(f, gain, delay) {
+  SYNTH.bigBellPartials.forEach(([m, gn, d]) => tone(f * m, d, 'sine', gain * gn, delay));
 }
 
 function trumpetNote(f, dur, delay, gain) {
   if (!snd) return; const a = acx(); if (!a) return;
   try {
-    const t = a.currentTime + (delay || 0), o = a.createOscillator(), fl = a.createBiquadFilter(), g = a.createGain(), lfo = a.createOscillator(), lg = a.createGain(), gn = gain || 0.09;
-    o.type = 'sawtooth'; o.frequency.setValueAtTime(f, t); lfo.frequency.value = 5.2; lg.gain.value = f * 0.011; lfo.connect(lg); lg.connect(o.frequency);
-    fl.type = 'lowpass'; fl.Q.value = 2; fl.frequency.setValueAtTime(500, t); fl.frequency.exponentialRampToValueAtTime(2600, t + 0.05); fl.frequency.exponentialRampToValueAtTime(1500, t + dur);
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gn, t + 0.03); g.gain.setValueAtTime(gn, t + Math.max(0.04, dur - 0.06)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    const t = a.currentTime + (delay || 0), o = a.createOscillator(), fl = a.createBiquadFilter(), g = a.createGain(), lfo = a.createOscillator(), lg = a.createGain(), T = SYNTH.trumpet, gn = gain || T.gain;
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(f, t); lfo.frequency.value = T.vibratoHz; lg.gain.value = f * T.vibratoDepth; lfo.connect(lg); lg.connect(o.frequency);
+    fl.type = 'lowpass'; fl.Q.value = T.q; fl.frequency.setValueAtTime(T.filterStart, t); fl.frequency.exponentialRampToValueAtTime(T.filterPeak, t + T.filterRise); fl.frequency.exponentialRampToValueAtTime(T.filterEnd, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gn, t + T.attack); g.gain.setValueAtTime(gn, t + Math.max(0.04, dur - 0.06)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(fl); fl.connect(g); g.connect(synthOut(a)); o.start(t); lfo.start(t); o.stop(t + dur + 0.03); lfo.stop(t + dur + 0.03);
   } catch (e) {}
 }
@@ -64,7 +64,7 @@ const BIRD_NOTE = 'C4'; // the root note in ke_bird_sampler.json: the recordings
 function birdCall(delay, gain) { // -> true when the sampler played it
   if (!snd) return false;
   const g = gain || 0.045;
-  const velocity = Math.max(1, Math.round(127 * Math.sqrt(Math.min(1, g / 0.05)))); // sampler level = (v/127)^2 = g / 0.05
+  const velocity = Math.max(1, Math.round(127 * Math.sqrt(Math.min(1, g / SYNTH.birdFullGain)))); // sampler level = (v/127)^2 = g / birdFullGain
   if (gameAudio.noteOn(BIRD_NOTE, velocity, { delay: delay || 0 })) return true;
   birdSong(delay, g); return false;
 }

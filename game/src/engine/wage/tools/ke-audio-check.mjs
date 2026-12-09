@@ -176,11 +176,11 @@ function checkFolder(w, kind) {
 
 const scenes = new Map();
 const scene = (n) => {
-  if (!scenes.has(n)) scenes.set(n, { layers: new Map(), fx: [], stingers: [] });
+  if (!scenes.has(n)) scenes.set(n, { layers: new Map(), fx: [], stingers: [], loops: [] });
   return scenes.get(n);
 };
 const samplerFiles = new Map(); // instrument -> [w]
-const st = [], fx = [], stingers = [], ambiences = [];
+const st = [], fx = [], stingers = [], ambiences = [], loops = [];
 for (const w of wavs) {
   let m;
   if ((m = w.name.match(filePattern.soundtrack))) {
@@ -193,9 +193,13 @@ for (const w of wavs) {
     if (!samplerFiles.has(m[1])) samplerFiles.set(m[1], []);
     samplerFiles.get(m[1]).push({ ...w, noteToken: m[2], rr: m[3] == null ? null : Number(m[3]) });
   } else if ((m = w.name.match(filePattern.ambience))) { checkFolder(w, 'ambience'); ambiences.push({ ...w, scene: m[1] }); }
+  else if ((m = w.name.match(filePattern.loop))) {
+    checkFolder(w, 'loop'); loops.push({ ...w, rest: m[1] });
+    if (w.info.loopJump > 0.1) warn(w.rel, `jump of ${(w.info.loopJump * 100).toFixed(0)}% FS between last and first sample - may click at loop point`);
+  }
   else if ((m = w.name.match(filePattern.stinger))) { checkFolder(w, 'stinger'); stingers.push({ ...w, rest: m[1] }); }
   else if ((m = w.name.match(filePattern.fx))) { checkFolder(w, 'fx'); fx.push({ ...w, rest: m[1] }); }
-  else err(w.rel, 'does not match the naming convention (ke_st_ / ke_amb_ / ke_fx_ / ke_stinger_ / ke_<instrument>_sampler_)');
+  else err(w.rel, 'does not match the naming convention (ke_st_ / ke_amb_ / ke_fx_ / ke_stinger_ / ke_loop_ / ke_<instrument>_sampler_)');
 }
 for (const s of st) scene(s.scene).layers.set(s.layer, s);
 // atmospheres: one loop per scene (a scene may have an ambience and no soundtrack)
@@ -217,7 +221,7 @@ function splitSceneName(w) {
   warn(w.rel, `no soundtrack for a scene matching this name; read as scene "${sc}", sound "${name}"`);
   return [sc, name];
 }
-for (const [list, key] of [[fx, 'fx'], [stingers, 'stingers']]) {
+for (const [list, key] of [[fx, 'fx'], [stingers, 'stingers'], [loops, 'loops']]) {
   for (const w of list) {
     const r = splitSceneName(w);
     if (!r) { err(w.rel, 'expected <prefix>_[scene]_[name].wav'); continue; }
@@ -340,6 +344,7 @@ for (const [name] of stDescs) if (!scenes.has(name) || !scenes.get(name).layers.
 
 for (const [name, s] of [...scenes].sort(([a], [b]) => a.localeCompare(b))) {
   const entry = { layers: [], fx: s.fx.map((f) => f.sound).sort(), stingers: s.stingers.map((f) => f.sound).sort() };
+  if (s.loops.length) entry.loops = s.loops.map((f) => f.sound).sort();
   const idx = [...s.layers.keys()].sort((a, b) => a - b);
 
   if (idx.length) {
@@ -404,7 +409,7 @@ console.log(`${n(wavs.length, 'WAV file')}, ${n(jsons.length, 'description')}, $
 for (const [name, e] of Object.entries(manifest.scenes)) {
   const loop = e.layers.length ? `${e.layers.length} layer(s), ${e.loopSeconds.toFixed(2)} s loop` : 'no soundtrack';
   const tempo = e.bpm ? `${e.bpm} bpm${e.bars ? `, ${e.bars} bars` : ''}` : e.bars ? `${e.bars} bars` : '';
-  console.log(`  ${name.padEnd(14)} ${loop.padEnd(26)} ${tempo.padEnd(18)} ${e.fx.length} FX, ${n(e.stingers.length, 'stinger')}${e.sampler ? `, sampler ${e.sampler}` : ''}${e.ambience ? `, ambience ${e.ambience.seconds} s` : ''}`);
+  console.log(`  ${name.padEnd(14)} ${loop.padEnd(26)} ${tempo.padEnd(18)} ${e.fx.length} FX, ${n(e.stingers.length, 'stinger')}${e.sampler ? `, sampler ${e.sampler}` : ''}${e.ambience ? `, ambience ${e.ambience.seconds} s` : ''}${e.loops ? `, loops ${e.loops.join(' ')}` : ''}`);
 }
 for (const [instr, zones, hasDesc] of samplerReport) {
   console.log(`\n  sampler ${instr}${hasDesc ? '' : ' (no description)'}`);

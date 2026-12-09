@@ -14,6 +14,7 @@ import { allHens, placedN } from './hens.js';
 import { prepareMelody } from './melodies.js';
 import { creditsOpen } from './ui/credits.js';
 import { prepareVoice } from './voice.js';
+import { SAMPLER_DUCK } from '../AudioSettings.js';
 
 /* walking scenes whose audio scene is not simply the map's name: a scene id, or a function of the story.
    The garden is dark (the garden soundtrack, the dark atmosphere) for the whole game, the hen hunt and the way to the
@@ -69,7 +70,7 @@ function audioLayers(scene) {
 let dawPanel = null, devPanel = null;
 /* while a recording plays its melody through the sampler (the bird at the top of the forest climb), the soundtrack
    is ducked so the melody stands out; it comes back when the recording ends (or is cut off) */
-const SAMPLER_DUCK = 0.1, DUCK_IN = 0.4, DUCK_OUT = 1.5;   // music x0.1, fade down 0.4 s, back up 1.5 s
+/* level and fades: SAMPLER_DUCK in src/AudioSettings.js */
 let ducked = false;
 
 /* after a scene's audio is loaded, its likely next scenes are downloaded in the background (then all the others):
@@ -95,7 +96,7 @@ function prefetchNext(scene) {
 function duckForSampler() {
   const want = !!(story.recording && story.recording.sampler);
   if (want === ducked) return;
-  ducked = want; gameAudio.duckMusic(want ? SAMPLER_DUCK : 1, want ? DUCK_IN : DUCK_OUT);
+  ducked = want; gameAudio.duckMusic(want ? SAMPLER_DUCK.level : 1, want ? SAMPLER_DUCK.fadeDown : SAMPLER_DUCK.fadeUp);
 }
 
 function syncAudio(away) {

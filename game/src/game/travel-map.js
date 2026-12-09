@@ -33,7 +33,11 @@ function drawStuttgart(g, W, H, places) {
 }
 
 /* ---------- travelling: a mission starts, or the place is entered with a fade ---------- */
+/* menu > Map (Dec 9): the map is a page of the menu. Closing it goes back to the menu; travelling does not. */
+let returnTo = null, travelled = false;
+function openFromMenu(back) { returnTo = back; travelled = false; travelMap.open(); if (!travelMap.isOpen) { returnTo = null; back(); } }
 function travel(k) {
+  travelled = true; returnTo = null;
   if (startMission(k)) return; // the place's mission (rose window, jump and run, …), see game/minigames.js
   if (cur.name === k && !story.mg) return;
   tone(392, 0.1, 'triangle', 0.05); tone(587, 0.14, 'triangle', 0.05, 0.08);
@@ -57,9 +61,14 @@ const travelMap = new TravelMap({
   hintText: () => tr({ en: 'Choose a place. You can visit them in any order.', de: 'Wähle einen Ort. Du kannst sie in beliebiger Reihenfolge besuchen.' }),
   goText: k => 'ENTER · ' + (k ? tr(PLACES.find(x => x.k === k).n) : tr({ en: 'Choose a place', de: 'Wähle einen Ort' })),
   onOpen: () => setOv('map'),
-  onClose: () => { setOv(null); setPrev(performance.now()); },
+  onClose: () => {
+    setOv(null); setPrev(performance.now());
+    const back = returnTo; returnTo = null;
+    if (back) setTimeout(() => { if (!travelled) back(); }, 0);   // (goTo closes first, then travels: wait for that)
+  },
   focus: focusSoon,
 });
 onOverlayEscape('map', () => travelMap.close());
+export { openFromMenu };
 
 export { travelMap };

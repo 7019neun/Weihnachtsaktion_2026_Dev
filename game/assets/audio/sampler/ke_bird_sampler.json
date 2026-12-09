@@ -7,10 +7,8 @@
   "release": 0.25,
   "range": 12,
   "zones": [
-    {
-      "name": "bird",
-      "rootNote": "C4",
-      "files": ["ke_bird_sampler_c4_0.wav", "ke_bird_sampler_c4_1.wav", "ke_bird_sampler_c4_2.wav", "ke_bird_sampler_c4_3.wav"]
-    }
+    { "file": "ke_bird_sampler_c3.wav", "name": "bird_low",  "rootNote": "C3"},
+    { "file": "ke_bird_sampler_c4.wav", "name": "bird_mid",  "rootNote": "C4"},
+    { "file": "ke_bird_sampler_c5.wav", "name": "bird_high", "rootNote": "C5"}
   ]
 }

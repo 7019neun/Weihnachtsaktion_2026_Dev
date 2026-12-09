@@ -15,7 +15,7 @@
 import { AudioEngine } from '@wage';
 import { acx, setSynthTarget } from './context.js';
 import { gameAudio } from './audio.js';
-import { LEVELS, ambienceLevel, busLevel, fxLevel } from './levels.js';
+import { ENGINE_OPTIONS, LEVELS, TRANSITIONS, ambienceLevel, busLevel, fxLevel, loopLevel } from '../../AudioSettings.js';
 import { VOL, onPlayerVolume } from './volume.js';
 
 const BUSES = ['master', 'music', 'ambience', 'fx', 'stinger', 'sampler', 'synth'];
@@ -30,8 +30,8 @@ const wageStatus = { state: 'off', note: '' };
  * @param {{synthBus?: GainNode}} [o]  the node the built-in synth plays into (the "synth" bus of the mixer)
  */
 function createWageBackend(audio, { synthBus = null } = {}) {
-  const mix = Object.fromEntries(BUSES.map(b => [b, busLevel(b)]));   // start levels: engine/audio/levels.js
-  // each scene's atmosphere at its level (levels.js), before the scene first plays
+  const mix = Object.fromEntries(BUSES.map(b => [b, busLevel(b)]));   // start levels: src/AudioSettings.js
+  // each scene's atmosphere at its level (AudioSettings.js AMBIENCE), before the scene first plays
   for (const [id, sc] of Object.entries((audio.manifest && audio.manifest.scenes) || {})) {
     if (sc.ambience) sc.ambience = { ...(typeof sc.ambience === 'object' ? sc.ambience : {}), volume: ambienceLevel(id) };
   }
@@ -45,7 +45,7 @@ function createWageBackend(audio, { synthBus = null } = {}) {
   const scene = () => (playing && audio.scenes.get(playing)) || audio.activeScene || null;
 
   /* Bug fixed: mix.master min was set to 0.1f */
-  function applyBus(bus, fade = 0.05) {
+  function applyBus(bus, fade = TRANSITIONS.busFade) {
     let v = bus === 'master' ? (enabled ? mix.master : 0.0) : bus === 'music' ? (menuPaused ? 0 : mix.music * musicDuck)
       : bus === 'ambience' ? (menuPaused ? 0 : mix.ambience) : mix[bus];            // the menu silences music and atmospheres
     // the player's sliders (menu > Settings > Sound): Music = the music bus, Sounds = the rest (the synth's own gain does that one)
@@ -57,11 +57,20 @@ function createWageBackend(audio, { synthBus = null } = {}) {
   /* the game's own layer wishes apply only to the scene it asked for, never to one forced in the developer menu */
   const forced = () => !!override && override !== requested;
 
+  /* A scene change while the menu has the music turned down (or just after it closed: Menu > Map) must not bring the
+     old scene back for the moment the new one takes to load. So the old scene stops quietly right away, and the new
+     one fades in when it is ready, instead of the usual crossfade from the old one. */
+  let unduckedAt = -1e9;
+  const QUIET_AFTER_MENU = TRANSITIONS.quietAfterMenuMs;         // ms after the menu closed
   function sync(opts = {}) {
     const id = override || requested;
     if (id === playing) return;
     playing = id;
-    const fade = opts.crossfade != null ? opts.crossfade : 1;
+    const fade = opts.crossfade != null ? opts.crossfade : TRANSITIONS.sceneCrossfade;
+    if (menuPaused || performance.now() - unduckedAt < QUIET_AFTER_MENU) {
+      const s = audio.activeScene;
+      if (s && s.name !== id) s.stop({ fade: TRANSITIONS.quietCut });   // silent anyway: cut it before the music bus comes back up
+    }
     if (delivered(id)) {
       loading = id; loadingSince = performance.now();
       audio.enter(id, { crossfade: fade, layers: id === requested ? opts.layers : undefined })
@@ -117,10 +126,28 @@ function createWageBackend(audio, { synthBus = null } = {}) {
     // fx, stingers and the sampler come from the scene that plays (a forced one too); layers only from the game's own
     fx(name, opts) {
       const s = scene(); if (!s) return null;
-      const o = { ...(opts || {}) }; o.volume = (o.volume != null ? o.volume : 1) * fxLevel(s.name, name);   // levels.js
+      const o = { ...(opts || {}) }; o.volume = (o.volume != null ? o.volume : 1) * fxLevel(s.name, name);   // AudioSettings.js FX
       return s.fx.play(name, o);
     },
     stinger(name, opts) { const s = scene(); return s ? s.stingers.play(name, opts) : null; },
+    /* a held loop of the scene that plays (loop/ke_loop_[scene]_[name].wav) -> handle { set({rate, volume, tone}, glide),
+       setPitch(semitones, glide), stop({fade}), playing } or null while it is not loaded. Its level (AudioSettings.js LOOPS)
+       applies to every volume; the menu silences the scene's loops like the music. */
+    loop(name, opts) {
+      const s = scene(); if (!s || !s.loops || !s.loops.has(name)) return null;
+      const lv = () => loopLevel(s.name, name);
+      const o = { ...(opts || {}) }; o.volume = (o.volume != null ? o.volume : 1) * lv();
+      s.loops.setLevel(menuPaused ? 0 : 1, 0);
+      const v = s.loops.start(name, o); if (!v) return null;
+      let vol = opts && opts.volume != null ? opts.volume : 1;
+      return {
+        voice: v,
+        get playing() { return !v.stopped; },
+        set(p = {}, glide) { if (p.volume != null) vol = p.volume; v.set({ ...p, volume: vol * lv() }, glide); },
+        setPitch(semitones, glide) { v.setPitch(semitones, glide); },
+        stop(o2) { v.stop(o2); },
+      };
+    },
     setLayers(layers, opts) { const s = scene(); if (s && !forced()) s.soundtrack.setLayers(layers, opts); notify(); },
     setLayer(layer, on, opts) { const s = scene(); if (s && !forced()) s.soundtrack.setLayer(layer, on, opts); notify(); },
     noteOn(note, velocity, opts) {
@@ -149,10 +176,13 @@ function createWageBackend(audio, { synthBus = null } = {}) {
     setPaused(paused, kind) {
       const away = !!paused && kind === 'away', menu = !!paused && kind !== 'away';
       if (away !== awayPaused) { awayPaused = away; if (away) audio.pause(); else audio.resume(); }
-      if (menu !== menuPaused) { menuPaused = menu; applyBus('music', 0.25); applyBus('ambience', 0.25); }
+      if (menu !== menuPaused) {
+        menuPaused = menu; if (!menu) unduckedAt = performance.now(); applyBus('music', TRANSITIONS.menuFade); applyBus('ambience', TRANSITIONS.menuFade);
+        const s = scene(); if (s && s.loops) s.loops.setLevel(menu ? 0 : 1, TRANSITIONS.menuFade);   // held loops (the race engine) too
+      }
       notify();
     },
-    setEnabled(on) { enabled = !!on; applyBus('master', 0.05); notify(); },
+    setEnabled(on) { enabled = !!on; applyBus('master', TRANSITIONS.soundSwitchFade); notify(); },
     setVolume(bus, value) { if (!(bus in mix)) return; mix[bus] = clamp01(value); applyBus(bus); notify(); },
 
     /* for the developer menu (src/debug/audio-dev.js) */
@@ -178,11 +208,11 @@ function createWageBackend(audio, { synthBus = null } = {}) {
       /** play this delivered scene whatever the game asks for (null: follow the game again) */
       setOverride(id) {
         override = id && delivered(id) ? id : null;
-        sync({ crossfade: 0.6, layers: gameAudio.layers || undefined });   // back to following: the game's current layers
+        sync({ crossfade: TRANSITIONS.devOverrideCrossfade, layers: gameAudio.layers || undefined });   // back to following: the game's current layers
         notify();
       },
       resetMix() { for (const b of BUSES) { mix[b] = busLevel(b); applyBus(b); } notify(); },
-      /* per-scene levels (levels.js), changed live from the developer menu */
+      /* per-scene levels (AudioSettings.js), changed live from the developer menu */
       levels: LEVELS,
       setAmbienceLevel(id, v) {
         LEVELS.AMBIENCE[id] = v;
@@ -192,11 +222,12 @@ function createWageBackend(audio, { synthBus = null } = {}) {
         notify();
       },
       setFxLevel(id, name, v) { (LEVELS.FX[id] || (LEVELS.FX[id] = {}))[name] = v; notify(); },
-      /* the current levels as a levels.js table, to paste */
+      setLoopLevel(id, name, v) { (LEVELS.LOOPS[id] || (LEVELS.LOOPS[id] = {}))[name] = v; notify(); },   // applies with the loop's next set() (the race: every frame)
+      /* the current levels as AudioSettings.js tables, to paste */
       levelsText() {
         const bus = Object.fromEntries(BUSES.filter(b => mix[b] !== 1).map(b => [b, Math.round(mix[b] * 100) / 100]));
         const r = o => JSON.stringify(o, (k, v) => (typeof v === 'number' ? Math.round(v * 100) / 100 : v)).replace(/"(\w+)":/g, '$1: ').replace(/"/g, "'").replace(/,(?=\w)/g, ', ');
-        return `const BUSES = ${r(bus)};\nconst AMBIENCE = ${r(LEVELS.AMBIENCE)};\nconst FX = ${r(LEVELS.FX)};`;
+        return `const BUSES = ${r(bus)};\nconst AMBIENCE = ${r(LEVELS.AMBIENCE)};\nconst FX = ${r(LEVELS.FX)};\nconst LOOPS = ${r(LEVELS.LOOPS)};`;
       },
       subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
     },
@@ -222,7 +253,7 @@ function startWage({ baseUrl = 'audio/' } = {}) {
   return fetch(baseUrl + 'manifest.json', { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(manifest => {
     const ctx = acx();
     if (!ctx) throw new Error('no Web Audio');
-    const audio = new AudioEngine({ context: ctx, baseUrl, ignoreMuteSwitch: true });
+    const audio = new AudioEngine({ ...ENGINE_OPTIONS, context: ctx, baseUrl, ignoreMuteSwitch: true });   // AudioSettings.js
     audio.setManifest(manifest);
     audio.on('error', ({ scene, error }) => { try { console.warn('[audio]', scene ? scene.name : '', error && error.message); } catch (x) {} });
     const synthBus = ctx.createGain();

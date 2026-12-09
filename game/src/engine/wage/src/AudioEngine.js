@@ -232,7 +232,7 @@ export class AudioEngine extends Emitter {
     if (pre) {
       this._prefetched.delete(url);
       this._prefetchBytes -= pre.byteLength;
-      return { ok: true, status: 200, data: pre };
+      return { ok: true, status: 200, data: pre, prefetched: true };
     }
     const res = await this._fetch(url);
     if (!res.ok) return { ok: false, status: res.status, data: null };
@@ -251,6 +251,7 @@ export class AudioEngine extends Emitter {
     for (const i of layers) urls.push(this.resolveUrl(fileName.soundtrack(name, i), 'soundtrack'));
     for (const n of def.fx || []) urls.push(this.resolveUrl(fileName.fx(name, n), 'fx'));
     for (const n of def.stingers || []) urls.push(this.resolveUrl(fileName.stinger(name, n), 'stinger'));
+    for (const n of def.loops || []) urls.push(this.resolveUrl(fileName.loop(name, n), 'loop'));
     if (def.ambience) urls.push(this.resolveUrl((def.ambience && def.ambience.file) || fileName.ambience(name), 'ambience'));
     const instrument = typeof def.sampler === 'string' ? def.sampler : def.sampler && def.sampler.instrument;
     const entry = instrument && this.manifest?.samplers?.[instrument];
