@@ -52,6 +52,7 @@ import './scenes/garden/map.js';
 import { enterMap } from './game/world.js';
 import './game/actors.js';
 import './scenes/cutscenes/arrival.js';
+import './scenes/cutscenes/intro.js';
 import './game/places.js';
 import './game/quest.js';
 import './engine/audio/sounds.js';

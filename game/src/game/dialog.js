@@ -6,7 +6,7 @@ import { NAMES, UI } from '../data/texts.js';
 import { voiceLetters } from './voice.js';
 
 /* ---------- dialogue ---------- */
-const dlg = { open: false, lines: [], i: 0, shown: 0, full: '', done: null, shownInt: -1 };
+const dlg = { open: false, lines: [], i: 0, shown: 0, full: '', done: null, shownInt: -1, auto: false };
 function dlgOpen() { return dlg.open; }
 function setLine() {
   const l = dlg.lines[dlg.i]; dlg.full = l[lang]; dlg.shown = RM ? dlg.full.length : 0; dlg.shownInt = -1;
@@ -14,9 +14,10 @@ function setLine() {
   $('dn').textContent = l.who ? tr(NAMES[l.who]) : ''; $('dn').hidden = !l.who;
   $('sr').textContent = (l.who ? tr(NAMES[l.who]) + ': ' : '') + dlg.full; $('dh').textContent = tr(UI).next;
 }
-function say(lines, done) { dlg.lines = lines; dlg.i = 0; dlg.done = done || null; dlg.open = true; $('dlg').hidden = false; setLine(); }
-function advance() {
-  if (!dlg.open) return;
+/* opt.auto: a cutscene moves the bubbles on itself (advance(true)); ENTER and taps don't (scenes/cutscenes/intro.js) */
+function say(lines, done, opt) { dlg.lines = lines; dlg.i = 0; dlg.done = done || null; dlg.auto = !!(opt && opt.auto); $('dlg').classList.toggle('auto', dlg.auto); dlg.open = true; $('dlg').hidden = false; setLine(); }
+function advance(force) {
+  if (!dlg.open || (dlg.auto && !force)) return;
   if (dlg.shown < dlg.full.length) { dlg.shown = dlg.full.length; return; }
   dlg.i++;
   if (dlg.i >= dlg.lines.length) { dlg.open = false; setGearAt(0); $('dlg').hidden = true; const d = dlg.done; dlg.done = null; if (d) d(); }

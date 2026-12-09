@@ -26,15 +26,16 @@ function headBubble(el, extraLift, who) {
   const w = el.offsetWidth, h = el.offsetHeight;
   const A = who || p, head = who ? (who.sit ? 26 : 30) : 30 + Math.max(0, p.z || 0);
   const ax = (A.x - view.cx) * sc;
-  const x = Math.max(6, Math.min(W - w - 6, ax - w / 2));
+  const bx = who && who.bx != null ? (who.bx - view.cx) * sc : ax; // who.bx: the bubble's own centre, when it is not over the point (the intro call)
+  const x = Math.max(6, Math.min(W - w - 6, bx - w / 2));
   const y = Math.max(9 * sc, (A.y - view.cy - head) * sc - h - sc * 7 - (extraLift || 0));
-  el.style.setProperty('--ax', Math.round(ax - x) + 'px');
+  el.style.setProperty('--ax', Math.round(bx === ax ? ax - x : Math.max(sc * 4, Math.min(w - sc * 6, ax - x))) + 'px');
   el.style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px)';
   return h;
 }
 function placeDlg() { if (!dlg.open) return; const l = dlg.lines[dlg.i]; let who = l && l.who ? actors.find(n => n.team === l.who) : null;
   if (dlg.lines === SCENES.phone && !$('toast').hidden) $('toast').hidden = true; /* the 'Ari is calling' line would sit on her bubble */
-  if (l && l.who === 'ariV') { const q = callPos(); who = { x: q.x, y: q.y + 30 - 2 }; } /* Ari on the phone: the bubble points at the phone next to the player */ $('dlg').classList.toggle('office', !!(cur && cur.name === 'office') || dlg.lines === SCENES.phone); /* the compact bubble: office scenes and Ari's call */ headBubble($('dlg'), 0, who || null); }
+  if (l && l.who === 'ariV') { const q = callPos(); who = { x: q.x, y: q.y + 30 - 2 }; } /* Ari on the phone: the bubble points at the phone next to the player */ if (l && l.at) who = typeof l.at === 'function' ? l.at() : l.at; /* a line with its own anchor (the intro call) */ $('dlg').classList.toggle('office', !!(cur && cur.name === 'office') || dlg.lines === SCENES.phone || !!(l && l.at)); /* the compact bubble: office scenes and Ari's call */ headBubble($('dlg'), 0, who || null); }
 function placeThink() {
   const el = $('think');
   if (!(story.think > 0) || dlg.open || story.fadeDir !== 0) { el.hidden = true; return; }

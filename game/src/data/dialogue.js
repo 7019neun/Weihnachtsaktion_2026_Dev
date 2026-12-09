@@ -4,6 +4,20 @@ import { Ln } from '../engine/i18n.js';
 /* ---------- story data ---------- */
 const TH = { check: { en: 'Let\'s see how the hens are doing.', de: 'Mal sehen, wie es den Hühnern geht.' } };
 const SCENES = {
+  // the intro: Santa calls the studio on 23 December (scenes/cutscenes/intro.js); Santa can't be understood on the line (his bubbles: ...)
+  intro: [
+    Ln('ari', 'Klangerfinder, Ari speaking.', 'Klangerfinder, hier spricht Ari.'),
+    Ln('santa', '...', '...'),
+    Ln('ari', 'Oh, hi Santa. What can I do for you?', 'Oh, hi Santa. Was kann ich für dich tun?'),
+    Ln('santa', '...', '...'),
+    Ln('ari', 'That\'s terrible. Don\'t worry, I\'ll get the guys together right away and we\'ll work on a solution!', 'Das ist ja schlimm. Mach dir keine Sorgen, ich rufe sofort die Jungs zusammen, dann arbeiten wir an einer Lösung!')
+  ],
+  // the outro: after the studio, Ari calls Santa about the new jingle (scenes/cutscenes/intro.js); Santa: ...
+  outro: [
+    Ln('ari', 'Hi Santa. We\'ve uploaded the files for the new jingle.', 'Hi Santa. Wir haben dir die Files für den neuen Jingle hochgeladen.'),
+    Ln('santa', '...', '...'),
+    Ln('ari', 'We\'re so glad you like the new jingle. Merry Christmas, Santa!', 'Das freut uns sehr, dass dir der neue Jingle gefällt. Frohe Weihnachten Santa!')
+  ],
   doorLocked: [Ln(null, 'First the hens. The office can wait.', 'Erst die Hühner. Das Büro kann warten.')],
   pen: [
     Ln(null, '1, 2, 3, 4... where are the others?', '1, 2, 3, 4... wo sind die anderen?'),
@@ -18,10 +32,9 @@ const SCENES = {
   board: [Ln(null, 'A whiteboard: seven doodled hens in a row, with seven little notes below them, C to B. Underlined twice: "ALL SEVEN".', 'Ein Whiteboard: sieben gekritzelte Hühner in einer Reihe, darunter sieben kleine Noten, C bis H. Doppelt unterstrichen: "ALLE SIEBEN".')],
   shelf: [Ln(null, 'Golden records, row after row. Every jingle ever made here started with seven cluck notes.', 'Goldene Schallplatten, Reihe um Reihe. Jeder Jingle, der hier je entstand, begann mit sieben Gacker-Tönen.')],
   meeting: [
-    Ln(null, 'Hi, everyone! Did anybody notice that it is as dark as midnight out there? And the chickens were acting so weird...', 'Hi zusammen! Hat jemand gemerkt, dass es draußen dunkel ist wie um Mitternacht? Und die Hühner haben sich so komisch benommen...'),
-    Ln('jonathan', 'No time for that. We need your help.', 'Dafür ist keine Zeit. Wir brauchen deine Hilfe.'),
-    Ln('ari', 'Santa Claus just called us. All his data was erased by a swarm of AI agents!!! So, guess what?', 'Der Weihnachtsmann hat gerade angerufen. Alle seine Daten wurden von einem Schwarm KI-Agenten gelöscht!!! Und jetzt ratet mal?'),
-    Ln('valentin', 'We need to create a brand new X-Mas jingle, but...', 'Wir müssen einen komplett neuen Weihnachtsjingle machen, aber...'),
+    Ln('ari', 'You\'re finally here! We really need to talk.', 'Da bist du ja endlich! Wir müssen unbedingt was besprechen.'),
+    Ln('ari', 'Santa just called us. All his data was erased by a swarm of AI agents!!!', 'Santa hat gerade angerufen. Alle seine Daten wurden von einem Schwarm KI-Agenten gelöscht!!!'),
+    Ln('valentin', 'We need to create a brand new X-Mas jingle, but...', 'Wir müssen einen komplett neuen Weihnachtsjingle bauen, aber...'),
     Ln('nico', 'It seems that our server and infrastructure are down too!', 'Es sieht so aus, als wären auch unser Server und unsere Infrastruktur down!'),
     Ln('florian', 'We have to deliver the jingle tonight. Tomorrow is Christmas.', 'Wir müssen den Jingle heute Abend liefern. Morgen ist Weihnachten.'),
     Ln('fabio', 'It\'s time to do it the old way: tape recorder, microphone and headphones.', 'Es wird Zeit, es auf die alte Art zu machen: Tonbandgerät, Mikrofon und Kopfhörer.'),
@@ -35,20 +48,19 @@ const SCENES = {
     Ln('ariV', 'Great! Our servers are back! Please come back to the office as fast as you can and finish the song in the studio!', 'Super! Unsere Server laufen wieder! Komm bitte so schnell du kannst zurück ins Büro und mach den Song im Studio fertig!')
   ],
   after: [
-    Ln('florian', 'Santa just called me: We saved Christmas!!', 'Der Weihnachtsmann hat mich gerade angerufen: Wir haben Weihnachten gerettet!!'),
-    Ln('nico', 'Yeeeeiiii!!', 'Yeeeeiiii!!'), Ln('ari', 'Yeeeeiiii!!', 'Yeeeeiiii!!'), Ln('valentin', 'Yeeeeiiii!!', 'Yeeeeiiii!!'), Ln('jonathan', 'Yeeeeiiii!!', 'Yeeeeiiii!!'),
+    Ln('ari', 'I just talked to Santa: he\'s really happy. We saved Christmas!!', 'Ich habe gerade mit Santa gesprochen: Er ist sehr zufrieden. Wir haben Weihnachten gerettet!!'),
+    Ln('nico', 'Yeeeeiiii!!', 'Yeeeeiiii!!'), Ln('florian', 'Yeeeeiiii!!', 'Yeeeeiiii!!'), Ln('valentin', 'Yeeeeiiii!!', 'Yeeeeiiii!!'), Ln('jonathan', 'Yeeeeiiii!!', 'Yeeeeiiii!!'),
     Ln('fabio', 'The old way still works. I told you.', 'Die alte Art funktioniert immer noch. Hab ich doch gesagt.'),
-    Ln('joel', 'Four sounds, seven hens, one jingle. Not bad for a 23rd of December.', 'Vier Klänge, sieben Hühner, ein Jingle. Nicht schlecht für einen 23. Dezember.'),
-    Ln(null, 'Let me go and see the hens. I have a feeling something changed out there.', 'Ich schaue mal nach den Hühnern. Ich habe das Gefühl, da draußen hat sich etwas verändert.')
+    Ln('joel', 'Four sounds, one jingle. Not bad for a 23rd of December.', 'Vier Klänge, ein Jingle. Nicht schlecht für einen 23. Dezember.')
   ]
 };
 const TEAM_TALK = {
   florian: Ln('florian', 'Tomorrow is the 24th. Please, no more surprises. Except nice ones.', 'Morgen ist der 24. Bitte keine Überraschungen mehr. Außer nette.'),
-  ari: Ln('ari', 'AI agents hacked Santa. I always said the robots had a sense of humor.', 'KI-Agenten haben den Weihnachtsmann gehackt. Ich hab immer gesagt, die Roboter haben Humor.'),
+  ari: Ln('ari', 'AI agents hacked Santa. I always said the robots had a sense of humor.', 'KI-Agenten haben Santa gehackt. Ich hab immer gesagt, die Roboter haben Humor.'),
   valentin: Ln('valentin', 'Four sounds, one jingle. How hard can it be? Famous last words.', 'Vier Klänge, ein Jingle. Wie schwer kann das sein? Berühmte letzte Worte.'),
   jonathan: Ln('jonathan', 'No time for chatting. Go! The map is in your pocket.', 'Keine Zeit zum Plaudern. Los! Die Karte ist in deiner Tasche.'),
   nico: Ln('nico', 'I tried turning the servers off and on again. Twice. For luck.', 'Ich habe die Server aus- und wieder eingeschaltet. Zweimal. Für das Glück.'),
-  joel: Ln('joel', 'Bells, a trumpet, machines and a bird. Sounds like a band.', 'Glocken, eine Trompete, Maschinen und ein Vogel. Klingt nach einer Band.'),
+  joel: Ln('joel', 'There are lots of sounds in Stuttgart. You just have to find the right ones.', 'In Stuttgart gibt es viele Klänge. Du musst nur die passenden finden.'),
   fabio: Ln('fabio', 'Tape recorders are making a comeback. I am very ahead of my time.', 'Tonbandgeräte feiern ein Comeback. Ich bin meiner Zeit weit voraus.')
 };
 

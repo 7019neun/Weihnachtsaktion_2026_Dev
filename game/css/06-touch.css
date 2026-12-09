@@ -8,6 +8,7 @@ body.tc .touch, body.padsforce .touch { display: flex; } /* padsforce: developer
 .touch[data-ctx="lr"] .dpad .up, .touch[data-ctx="lr"] .dpad .down, .touch[data-ctx="enter"] .dpad { visibility: hidden; }
 .touch[data-ctx="market"] [data-k="use"], .touch[data-ctx="station"] [data-k="use"], .touch[data-ctx="station"] [data-k="sprint"], .touch[data-ctx="station"] [data-k="duck"],
 .touch[data-ctx="enter"] [data-k="sprint"], .touch[data-ctx="enter"] [data-k="jump"], .touch[data-ctx="enter"] [data-k="duck"] { display: none; }
+.touch[data-ctx="none"] .dpad, .touch[data-ctx="none"] .acts, .touch[data-ctx="none"] .stick { display: none; } /* a cutscene: no buttons */
 .touch[data-ctx="dpad"] .acts, .touch[data-ctx="race"] .acts, .touch[data-ctx="lr"] .acts { display: none; }
 /* rhythm games (Nov 30): bigger arrows (still within a third of the width) and a smart hit area, 50 % beyond the cross on every side (Dec 3) */
 .touch[data-ctx="rhythm"] { --pd: clamp(56px, min(26vmin, 10.5vw), 116px); }

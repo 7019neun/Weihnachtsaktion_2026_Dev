@@ -19,6 +19,7 @@
 .dlg.office .dh { position: absolute; right: calc(var(--u, 3) * 3px); bottom: calc(var(--u, 3) * 0.6px); margin: 0; font-size: 0; opacity: .6; pointer-events: none; }
 .dlg.office .dh::after { font-size: max(13px, calc(var(--u, 3) * 3.6px)); content: "\25BC"; }
 .dlg .rest { visibility: hidden; }
+.dlg.auto .dh { display: none; } /* a cutscene moves on by itself: no ENTER hint */
 .dlg .dh { text-align: right; margin-top: calc(var(--u, 3) * 1px); font-size: max(17px, calc(var(--u, 3) * 4.8px)); letter-spacing: .08em; text-transform: uppercase; opacity: .75; }
 .dlg .dh::after { content: " \25BC"; animation: blink 1s steps(2) infinite; }
 @keyframes blink { 50% { opacity: 0; } }

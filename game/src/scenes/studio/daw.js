@@ -11,6 +11,7 @@ import { beep, chirp, clack, thump, tick, trumpetNote } from '../../engine/audio
 import { focusSoon, onOverlayEscape, setOv } from '../../game/ui/overlays.js';
 import { gameAudio } from '../../engine/audio/audio.js';
 import { prepareMelody, stepNotes } from '../../game/melodies.js';
+import { outroOn, startOutro } from '../cutscenes/intro.js';
 
 /* the studio and its little DAW */
 const TRACKS = [
@@ -108,7 +109,8 @@ function startExport() {
 }
 function finishStudio() {
   dawStop(); stopJingle(); // Continue must silence a loop started with Play after the export
-  daw.busy = false; $('dawov').hidden = true; setOv(null); setPrev(performance.now()); story.stage = 10; setQSig('#'); changeMap('office', maps.office.start);
+  daw.busy = false; $('dawov').hidden = true; setOv(null); setPrev(performance.now()); story.stage = 10; setQSig('#');
+  if (outroOn()) startOutro(); else changeMap('office', maps.office.start); // the outro: Ari calls Santa, then the office (scenes/cutscenes/intro.js)
 }
 
 onOverlayEscape('daw', () => { if (!daw.busy) closeDaw(); });

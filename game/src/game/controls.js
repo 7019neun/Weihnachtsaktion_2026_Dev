@@ -12,6 +12,7 @@ import { RH } from '../minigames/rhythm.js';
 /* ---------- the on-screen buttons and keys of the game ---------- */
 /* which buttons the current scene needs */
 function padCtx() {
+  { const g = story.mg && activeMinigame(story.mg); if (g && g.cutscene) return 'none'; } // a cutscene plays by itself: no buttons
   if (story.cut || (typeof dlg !== 'undefined' && dlg.open)) return 'enter'; // cutscene or a speech bubble: the ENTER button to go on
   const m = story.mg; if (!m) return 'walk';
   if (typeof RH !== 'undefined' && RH) return 'rhythm'; // a rhythm recording: bigger arrows with a smart hit area (Nov 30)

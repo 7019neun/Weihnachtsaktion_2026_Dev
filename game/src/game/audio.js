@@ -76,6 +76,8 @@ let ducked = false;
    compressed they are small, and the switch then only has to decode. Not decoded ahead: that would cost memory. */
 const NEXT = {
   title: ['garden_dark', 'map'],
+  intro: ['garden_dark', 'map'], // the intro cutscene has no sound of its own
+  outro: ['office'], // nor does the outro
   garden_dark: ['garden_bright', 'office'],
   garden_bright: ['forest', 'market', 'race'],
   map: ['forest', 'market', 'race', 'garden_bright'],

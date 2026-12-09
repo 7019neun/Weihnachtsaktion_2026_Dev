@@ -43,15 +43,18 @@ function showTitle() {
   const sn = $('snow'); if (!sn.children.length) for (let i = 0; i < 36; i++) { const f = document.createElement('i'); f.style.left = (i * 97 % 100) + '%'; f.style.animationDuration = (6 + (i * 7) % 9) + 's'; f.style.animationDelay = '-' + ((i * 5) % 11) + 's'; f.style.width = f.style.height = (2 + (i % 3) * 2) + 'px'; sn.appendChild(f); }
   focusSoon($('tplay'));
 }
+const START_HOOKS = []; // things that start with Play (the intro cutscene: scenes/cutscenes/intro.js)
+function onGameStart(fn) { START_HOOKS.push(fn); }
 let runT0 = 0, runTime = null; // how long it took to save Christmas: from Play to the end card (Nov 10)
 function startGame() {
   if (!runT0) runT0 = performance.now();
   acx(); document.body.classList.remove('intitle'); $('title').hidden = true; setOv(null); story.started = true; setPrev(performance.now());
   tone(523.25, 0.12, 'triangle', 0.06); tone(659.25, 0.12, 'triangle', 0.06, 0.1); tone(783.99, 0.2, 'triangle', 0.06, 0.2);
+  START_HOOKS.forEach(fn => fn());
 }
 
 // the Klangerfinder mark on the title screen and as the signature on the end card
 kfLogoCanvas($('tlogo'), 32, 16, '#fff6e6'); kfLogoCanvas($('elogo'), 32, 16, '#3a2a3c'); // the wider updated mark (about 2:1)
 function setRunTime(v) { runTime = v; return v; }
 
-export { escOverlay, focusSoon, onOverlayEscape, runT0, runTime, setOv, setRunTime, showHelp, showTitle, startGame };
+export { escOverlay, focusSoon, onGameStart, onOverlayEscape, runT0, runTime, setOv, setRunTime, showHelp, showTitle, startGame };

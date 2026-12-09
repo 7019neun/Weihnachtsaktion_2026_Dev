@@ -20,11 +20,14 @@ import { rcStart } from '../scenes/race/race.js';
 import { setQuestDirty } from '../game/recording.js';
 import { invSync } from '../scenes/garage/garage.js';
 import { travelMap } from '../game/travel-map.js';
+import { startIntro, startOutro } from '../scenes/cutscenes/intro.js';
 import './audio-dev.js'; // the Audio section: engine state, audio scene, layers, mixer
 
 /* ---------- developer menu: jump straight to a level (tap the menu title 5 times, press + or open the page with #dev) ---------- */
 const DEV_ITEMS = [
   { g: { en: 'Story', de: 'Story' } },
+  { k: 'intro', n: { en: 'Intro: the phone call', de: 'Intro: der Anruf' } },
+  { k: 'outro', n: { en: 'Outro: Ari calls Santa', de: 'Outro: Ari ruft Santa an' } },
   { k: 'g0', n: { en: 'Garden: very start', de: 'Garten: ganz am Anfang' } },
   { k: 'hens', n: { en: 'Garden: hen hunt (4/7 home)', de: 'Garten: Hühnersuche (4/7 daheim)' } },
   { k: 'homeall', n: { en: 'Garden: all hens home', de: 'Garten: alle Hühner daheim' } },
@@ -93,6 +96,8 @@ function devEnter(name, spawn, after) {
 function devGo(k) {
   const lv = { church: 1, market: 1, station: 1, forest: 1 };
   if (lv[k]) { devReset(7, 'keep', true); travelMap.goTo(k); return; }
+  if (k === 'outro') { devReset(10, 'all', true); startOutro(); return; }
+  if (k === 'intro') { devReset(0, 'none', false); story.introDone = false; devEnter('garden', maps.garden.start, () => startIntro()); return; }
   if (k === 'g0') { devReset(0, 'none', false); devEnter('garden', maps.garden.start); }
   else if (k === 'hens') { devReset(4, 'none', false); devEnter('garden', DEV_HOME); }
   else if (k === 'homeall') { devReset(6, 'none', true); devEnter('garden', DEV_HOME); }
