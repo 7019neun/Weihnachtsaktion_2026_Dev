@@ -135,7 +135,7 @@ function hudLines() {
     const load = a.renderLoad ? `  load ${a.renderLoad.average}% (peak ${a.renderLoad.peak}%)` : '';
     const v = a.voices || {};
     L.push(`AUDIO ${a.state} ${a.sampleRate / 1000}k  latency ${lat}${load}  voices ${v.total} (fx ${v.fx} smp ${v.sampler} loop ${v.loops})`);
-    L.push(`      scene ${a.scene || '–'}${a.loading ? ' (loading ' + a.loading + ')' : ''}  last load ${a.lastSceneLoad ? a.lastSceneLoad.name + ' ' + a.lastSceneLoad.ms + ' ms' : '–'}  prefetched ${MB(a.prefetched ? a.prefetched.bytes : 0)} MB  ${a.format || ''}`);
+    L.push(`      scene ${a.scene || '–'}${a.loading ? ' (loading ' + a.loading + ')' : ''}  last load ${a.lastSceneLoad ? a.lastSceneLoad.name + ' ' + a.lastSceneLoad.ms + ' ms' : '–'}  prefetched ${MB(a.prefetched ? a.prefetched.bytes : 0)} MB  ${a.format || ''}${a.halfLoops ? '  HALF LOOPS' : ''}`);
   } else L.push(`AUDIO ${a ? a.engine : '–'}`);
   return L;
 }

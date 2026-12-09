@@ -4,7 +4,7 @@
 import { $ } from '../engine/canvas.js';
 import { tr } from '../engine/i18n.js';
 import { gameAudio } from '../engine/audio/audio.js';
-import { wageStatus } from '../engine/audio/wage-backend.js';
+import { halfLoops, setHalfLoops, wageStatus } from '../engine/audio/wage-backend.js';
 
 const L = {
   head: { en: 'Audio', de: 'Audio' },
@@ -34,6 +34,12 @@ Object.assign(L, {
   noFx: { en: 'no ambience, no FX', de: 'keine Atmo, keine FX' },
   copy: { en: 'Copy levels', de: 'Pegel kopieren' },
   copied: { en: 'Copied: paste into src/AudioSettings.js', de: 'Kopiert: in src/AudioSettings.js einfügen' },
+  exp: { en: 'Experimental', de: 'Experimentell' },
+  halfOn: { en: 'Half-length loops: on (reloads)', de: 'Halbe Loops: an (lädt neu)' },
+  halfOff: { en: 'Half-length loops: off (reloads)', de: 'Halbe Loops: aus (lädt neu)' },
+  halfNote: { en: 'Soundtracks and atmospheres loop at half length: half the audio memory, for phones short on RAM.', de: 'Soundtracks und Atmos loopen mit halber Länge: halber Audio-Speicher, für Handys mit wenig RAM.' },
+  halfHave: { en: 'This build has # half files.', de: 'Dieser Build hat # halbe Dateien.' },
+  halfNone: { en: 'This build has none (npm run build with ffmpeg makes them; not in npm run dev without conversion).', de: 'Dieser Build hat keine (npm run build mit ffmpeg erzeugt sie).' },
 });
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -56,7 +62,12 @@ const reset = el('button', 'mb'); reset.type = 'button'; reset.id = 'damixreset'
 const hereHead = el('div', 'dsub');
 const hereFaders = el('div', 'dafad');
 const copyBtn = el('button', 'mb'); copyBtn.type = 'button'; copyBtn.id = 'dacopy';
-root.append(head, status, sceneRow, layHead, layers, layFaders, mixHead, faders, reset, hereHead, hereFaders, copyBtn);
+/* experimental: half-length loops (low RAM); takes effect after the reload this button does */
+const expHead = el('div', 'dsub');
+const halfBtn = el('button', 'mb'); halfBtn.type = 'button'; halfBtn.id = 'dahalf';
+const halfNote = el('p', 'dast');
+halfBtn.addEventListener('click', () => { setHalfLoops(!halfLoops()); try { location.reload(); } catch (e) {} });
+root.append(head, status, sceneRow, layHead, layers, layFaders, mixHead, faders, reset, hereHead, hereFaders, copyBtn, expHead, halfBtn, halfNote);
 $('dp').querySelector('.mc').insertBefore(root, $('dback'));
 
 function fader(label, value, onInput) {
@@ -91,6 +102,10 @@ let builtFor = null;
 function build() {
   head.textContent = tr(L.head); sceneName.textContent = tr(L.scene); layHead.textContent = tr(L.layers);
   mixHead.textContent = tr(L.mixer); reset.textContent = tr(L.reset); hereHead.textContent = tr(L.here); copyBtn.textContent = tr(L.copy);
+  expHead.textContent = tr(L.exp);
+  halfBtn.textContent = tr(halfLoops() ? L.halfOn : L.halfOff); halfBtn.classList.toggle('prim', halfLoops());
+  { const d0 = dev(), n = d0 && d0.audio && d0.audio.manifest && d0.audio.manifest.delivery ? Object.values(d0.audio.manifest.delivery.files || {}).filter(f => f.half).length : 0;
+    halfNote.textContent = tr(L.halfNote) + ' ' + (n ? tr(L.halfHave).replace('#', n) : tr(L.halfNone)); }
   const d = dev();
   for (const n of [sceneRow, layHead, layers, layFaders, mixHead, faders, reset, hereHead, hereFaders, copyBtn]) n.hidden = !d;
   if (!d) { builtFor = null; refresh(); return; }

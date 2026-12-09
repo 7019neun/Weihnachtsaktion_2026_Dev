@@ -43,6 +43,9 @@ export const DEFAULT_OPTIONS = {
   canPlayType: null,
   /** Bytes of not-yet-decoded files that prefetch() keeps in memory (more is left to the browser's HTTP cache). */
   prefetchBudget: 32 * 1024 * 1024,
+  /** Experimental: play the half-length variants of soundtracks and atmospheres where the delivery has them
+   *  (manifest.delivery.files[..].half, built by the game's tools/audio-convert.mjs): half the memory. */
+  reducedLoops: false,
 
   /** Brickwall-ish limiter on the master bus against clipping when many sounds overlap. */
   limiter: true,
@@ -211,6 +214,14 @@ export class AudioEngine extends Emitter {
     const d = this._delivery, key = this._fileKeys.get(url), entry = d && key && d.files && d.files[key];
     const out = [];
     if (entry) {
+      // reducedLoops: the half-length loop first (all layers of a scene have one, or none does)
+      const half = this.options.reducedLoops && entry.half;
+      if (half) {
+        const meta = { ...entry, frames: half.frames, pad: half.pad, reducedFrom: entry.frames };
+        for (const f of this._formats()) {
+          if (half[f.ext]) out.push({ url: joinUrl(this.options.baseUrl, half[f.ext]), ext: f.ext, meta });
+        }
+      }
       for (const f of this._formats()) {
         if (entry[f.ext]) out.push({ url: joinUrl(this.options.baseUrl, entry[f.ext]), ext: f.ext, meta: entry });
       }

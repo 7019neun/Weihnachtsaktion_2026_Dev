@@ -36,6 +36,7 @@ export class Soundtrack extends SceneComponent {
       volume: info.get(index)?.volume ?? 1,
     }));
     this.bars = def.bars ?? null;
+    this.def0Bars = this.bars;
     this.bpm = def.bpm ?? null;
     this.beatsPerBar = def.beatsPerBar ?? 4;
     this.volume = def.volume ?? 1;
@@ -79,6 +80,9 @@ export class Soundtrack extends SceneComponent {
     // compressed delivery: the loop is the source WAV's length, inside the decoded (padded) buffer
     const i0 = this.layers[0].info;
     this.duration = i0 && i0.compressed ? i0.duration : this.layers[0].buffer.duration;
+    // reducedLoops: the half-length variant has half the bars (bar and beat quantizing stay right)
+    this.reduced = i0 && i0.reduced ? i0.reduced : null;
+    if (this.reduced && this.def0Bars) this.bars = Math.max(1, Math.round(this.def0Bars * this.reduced));
     this.ready = true;
   }
 

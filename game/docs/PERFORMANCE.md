@@ -53,3 +53,21 @@ browser's frame times. While the pause menu is open it draws at most 30 fps. The
 `npm run dev` and `--no-minify` keep them readable, and `dist/test.html` is never minified.
 A large part of the rest is the arcade games, inlined as HTML text (several hundred kB): loading them only when the arcade opens
 would be the next saving at first load.
+
+## Experimental: half-length loops (low RAM)
+
+Developer menu > Audio > Experimental > "Half-length loops" (the page reloads; `#halfloops` in the URL works too).
+Soundtracks and atmospheres then loop at half their length, so decoded audio needs half the memory.
+
+- **Build** (`tools/audio-convert.mjs`, needs ffmpeg like the other compressed files): every soundtrack layer whose
+  loop has a known, even number of bars (`bars`, or `bpm` + `beatsPerBar`) and is at least 16 s long, and every
+  atmosphere of at least 16 s, gets a second compressed file `….half.<hash>.ogg/.m4a`: the first half of the loop.
+  Its seam is crossfaded (equal power, 80 ms for music, 1 s for atmospheres) with what follows the half in the full
+  loop, so the end of the half flows into its start the way it flowed into the second half, reverb tails included.
+  Scenes with an odd number of bars (church_rosewindow: 33) or no bar information (market) stay full length.
+- **Engine** (`reducedLoops` option): loads the half files where the delivery has them; a soundtrack's bar count is
+  halved with it, so layer changes still land on bar lines. Without half files (npm run dev without conversion) it
+  plays the full loops as before.
+- **Musically** the second half of each loop is never heard in this mode. That suits loops whose halves are
+  variations of the same phrase; a loop that builds over its whole length loses its second half. Listen to each scene
+  before shipping it as the phone default.

@@ -23,6 +23,14 @@ const BUSES = ['master', 'music', 'ambience', 'fx', 'stinger', 'sampler', 'synth
 const PLAYER_SOUND = ['ambience', 'fx', 'stinger', 'sampler']; // the Sounds slider (the synth: engine/audio/context.js)
 const clamp01 = v => Math.min(1, Math.max(0, Number(v) || 0));
 
+/* experimental (developer menu > Audio): half-length soundtrack and atmosphere loops for phones short on memory.
+   Read once at start (the engine decodes what it loads with it); the developer menu sets it and reloads. #halfloops too. */
+const HALF_KEY = 'fp-halfloops';
+function halfLoops() {
+  try { if (/(^|[#&])halfloops\b/.test(location.hash)) return true; return localStorage.getItem(HALF_KEY) === '1'; } catch (e) { return false; }
+}
+function setHalfLoops(on) { try { localStorage.setItem(HALF_KEY, on ? '1' : '0'); } catch (e) {} }
+
 /** status of the engine for the developer menu: 'off' | 'loading' | 'on' | 'failed' */
 const wageStatus = { state: 'off', note: '' };
 
@@ -264,6 +272,8 @@ function createWageBackend(audio, { synthBus = null } = {}) {
       prefetched: audio.prefetched, format: (audio.deliveryFormats || [])[0] || 'wav',
       voices: v, instruments: [...instruments.keys()], melodies: [...melodies.keys()],
       mix: { ...mix }, menuPaused, musicDuck,
+      halfLoops: !!audio.options.reducedLoops,
+      halfVariants: Object.values((audio.manifest && audio.manifest.delivery && audio.manifest.delivery.files) || {}).filter(f => f.half).length,
     };
   });
   onPlayerVolume(k => { if (k === 'music') applyBus('music', 0.05); else PLAYER_SOUND.forEach(b => applyBus(b, 0.05)); });
@@ -288,7 +298,7 @@ function startWage({ baseUrl = 'audio/' } = {}) {
     perfEvent('audio', 'manifest', performance.now() - t0, { scenes: Object.keys(manifest.scenes || {}).length });
     const ctx = acx();
     if (!ctx) throw new Error('no Web Audio');
-    const audio = new AudioEngine({ ...ENGINE_OPTIONS, context: ctx, baseUrl, ignoreMuteSwitch: true });   // AudioSettings.js
+    const audio = new AudioEngine({ ...ENGINE_OPTIONS, context: ctx, baseUrl, ignoreMuteSwitch: true, reducedLoops: halfLoops() });   // AudioSettings.js
     audio.setManifest(manifest);
     audio.on('error', ({ scene, error }) => { perfEvent('audio-error', scene ? scene.name : '', null, { error: error && error.message }); try { console.warn('[audio]', scene ? scene.name : '', error && error.message); } catch (x) {} });
     // every decoded file: download + decode time (performance monitor)
@@ -308,4 +318,4 @@ function startWage({ baseUrl = 'audio/' } = {}) {
   });
 }
 
-export { BUSES, createWageBackend, startWage, wageStatus };
+export { BUSES, createWageBackend, halfLoops, setHalfLoops, startWage, wageStatus };

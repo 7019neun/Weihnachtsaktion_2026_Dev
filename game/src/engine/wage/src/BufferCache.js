@@ -89,7 +89,8 @@ export class BufferCache {
         const m = c.meta;
         // the source WAV's numbers (checked at build time); the buffer itself may be longer (pad, codec padding)
         const info = { compressed: true, format: c.ext, url: c.url, sampleRate: m.sampleRate, channels: m.channels,
-          bitsPerSample: 16, audioFormat: 1, frames: m.frames, duration: m.frames / m.sampleRate, pad: m.pad || 0 };
+          bitsPerSample: 16, audioFormat: 1, frames: m.frames, duration: m.frames / m.sampleRate, pad: m.pad || 0,
+          reduced: m.reducedFrom ? m.frames / m.reducedFrom : null };   // reducedLoops: the half variant (0.5)
         return { buffer, info };
       } catch (e) { /* network error: next candidate */ }
     }
