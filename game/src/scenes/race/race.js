@@ -37,7 +37,7 @@ function rcCrash(m, nudge) {
   noiseHit(0.32, 0.1, 520, 0.7, 0, 'lowpass'); tone(90, 0.25, 'sawtooth', 0.07); sweep(220, 60, 0.3, 'square', 0.04, 0);
   // the car you hit honks: one of three recordings (fx/ke_fx_race_honk_0..2), never the same twice in a row
   m.honk = ((m.honk == null ? -1 : m.honk) + 1 + Math.floor(Math.random() * 2)) % 3;
-  gameAudio.fx('honk_' + m.honk, { randomPitch: 50, pan: Math.max(-0.6, Math.min(0.6, -(nudge || 0) * 3)) });
+  gameAudio.fx('honk_' + m.honk, { randomPitch: 50, pan: Math.max(-0.6, Math.min(0.6, (nudge || 0) * 3)) }); 
   for (let i = 0; i < 16; i++) m.parts.push({ x: VW / 2 + (Math.random() - 0.5) * 36, y: VH - 18 + Math.random() * 8, vx: (Math.random() - 0.5) * 110, vy: -30 - Math.random() * 70, life: 0.5 + Math.random() * 0.5, c: i % 3 ? '#ffd25a' : '#ff8a3a' });
   if (m.cr === 1) toast(tr({ en: 'Careful! Watch the traffic.', de: 'Vorsicht! Achte auf den Verkehr.' }), 2.4);
 }

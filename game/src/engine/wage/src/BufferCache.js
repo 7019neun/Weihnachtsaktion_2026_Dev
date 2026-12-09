@@ -30,7 +30,7 @@ export class BufferCache {
       const queued = now();
       entry = { refs: 0, value: null, promise: this._limit(() => this._timed(url, queued)) };
       this.entries.set(url, entry);
-      entry.promise.then((r) => { entry.value = r; }, () => {});
+      entry.promise.then((r) => { entry.value = r; }, () => { entry.failed = true; });
       // Don't keep failures cached; a later scene may retry.
       entry.promise.catch(() => { if (this.entries.get(url) === entry && entry.refs <= 0) this.entries.delete(url); });
     }
@@ -48,13 +48,13 @@ export class BufferCache {
 
   /** Decoded audio held right now: files and bytes (32-bit float per sample and channel, as the browser keeps it). */
   stats() {
-    let files = 0, bytes = 0, seconds = 0, pending = 0;
+    let files = 0, bytes = 0, seconds = 0, pending = 0, failed = 0;
     for (const e of this.entries.values()) {
       const b = e.value && e.value.buffer;
-      if (!b) { pending++; continue; }
+      if (!b) { if (e.failed) failed++; else pending++; continue; }
       files++; bytes += b.length * b.numberOfChannels * 4; seconds += b.duration;
     }
-    return { files, bytes, seconds, pending };
+    return { files, bytes, seconds, pending, failed };
   }
 
   /* _load with its timing, reported as a 'fileload' event: { url, format, ms (total), waitMs (queued behind other
@@ -76,7 +76,7 @@ export class BufferCache {
   async _load(url, t = {}) {
     const cands = this.engine._candidates(url);
     for (const c of cands) {
-      if (c.ext === 'wav') return this._loadWav(url);
+      if (c.ext === 'wav') return this._loadWav(url, t);
       try {
         let t0 = now();
         const r = await this.engine._fetchBytes(c.url);

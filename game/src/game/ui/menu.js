@@ -8,6 +8,7 @@ import { UI } from '../../data/texts.js';
 import { story } from '../state.js';
 import { setSnd, snd, tone } from '../../engine/audio/synth.js';
 import { VOL, setPlayerVolume } from '../../engine/audio/volume.js';
+import { cycleFpsCap, fpsCap } from '../../engine/framerate.js';
 
 /* (Dec 8) the menu's pages and their words */
 UI.en.mSet = 'Settings'; UI.de.mSet = 'Einstellungen';
@@ -15,8 +16,18 @@ UI.en.mCred = 'Credits'; UI.de.mCred = 'Credits';
 UI.en.mCredT = 'The Klangerfinder Team'; UI.de.mCredT = 'Das Klangerfinder-Team';
 UI.en.mMusic = 'Music'; UI.de.mMusic = 'Musik';
 UI.en.mSounds = 'Sounds'; UI.de.mSounds = 'Geräusche';
+UI.en.mFps = 'Frame rate'; UI.de.mFps = 'Bildrate';
+UI.en.mFpsSave = 'battery saver'; UI.de.mFpsSave = 'Akku sparen';   // (the button's tooltip; the label stays one line)
 
+/* Settings > Frame rate: 60 fps, 30 fps (battery saver), max (engine/framerate.js) */
+function fpsLabel() {
+  const c = fpsCap(), b = $('mfps'); if (!b) return;
+  b.textContent = UI[lang].mFps + ': ' + (c === 30 ? '30 · ' + (lang === 'de' ? 'Akku' : 'saver') : c ? c + ' fps' : 'max');
+  b.title = c === 30 ? UI[lang].mFpsSave : '';
+}
+$('mfps').addEventListener('click', () => { cycleFpsCap(); fpsLabel(); });
 function sndLabel() { const b = $('snd'); b.textContent = '♪ ' + UI[lang].mSndT + ': ' + (snd ? UI[lang].mOn : UI[lang].mOff); b.setAttribute('aria-pressed', snd ? 'true' : 'false'); }
+fpsLabel();
 $('snd').addEventListener('click', e => { setSnd(!snd); try { localStorage.setItem('fp-snd', snd ? '1' : '0'); } catch (x) {} sndLabel(); if (snd) tone(523.25, 0.3, 'sine', 0.1); });
 /* the two volume sliders (Settings > Sound): Music and Sounds (engine/audio/volume.js) */
 function volUI() {
@@ -58,4 +69,4 @@ $('rst').addEventListener('click', () => { $('rst').hidden = true; $('rc').hidde
 $('rno').addEventListener('click', () => { $('rc').hidden = true; $('rst').hidden = false; try { $('rst').focus(); } catch (x) {} });
 $('ryes').addEventListener('click', () => { try { location.reload(); } catch (x) {} });
 
-export { menuBack, menuOpen, onMenuOpen, setMenu, showPage, sndLabel, toggleMenu };
+export { fpsLabel, menuBack, menuOpen, onMenuOpen, setMenu, showPage, sndLabel, toggleMenu };
