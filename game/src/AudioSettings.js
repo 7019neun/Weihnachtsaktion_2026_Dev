@@ -75,8 +75,8 @@ const SAMPLER_DUCK = {
 /* loop/ke_loop_race_engine.wav: one held note. Pitch follows the speed, speeding up adds a little strain
    (higher, brighter, louder), braking or rolling takes a little away. At a steady speed it gets quieter. */
 const RACE_ENGINE = {
-  rateIdle: 0.8,                 // playback rate standing still (1 = as recorded)
-  rateTop: 1.6,                  // ... at top speed; the boost goes a little beyond cruise
+  rateIdle: 1.0,                 // playback rate standing still (1 = as recorded)
+  rateTop: 2.0,                  // ... at top speed; the boost goes a little beyond cruise
   accelSemis: 1.5,               // extra semitones at full acceleration
   brakeSemis: -1,                // semitones while braking / slowing down
   loadSpeed: 0.5,                // change of speed (share of top speed per second) that counts as full acceleration
