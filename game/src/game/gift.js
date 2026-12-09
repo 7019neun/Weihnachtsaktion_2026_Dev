@@ -19,7 +19,7 @@ import { UI } from '../data/texts.js';
 UI.en.iBell = 'Santa\'s bell'; UI.de.iBell = 'Glöckchen';
 
 const TW = 0.9, FALL = 3.0, HOVER = 2.4, LOWER = 0.7, HOLD = 0.9;   // the stages, in seconds
-const TEXT = { en: 'A little bell from Santa! His thank-you for saving Christmas.', de: 'Ein kleines Glöckchen vom Weihnachtsmann! Sein Dankeschön fürs Retten von Weihnachten.' };
+const TEXT = { en: 'A little bell from Santa! His thank-you for saving Christmas.', de: 'Ein kleines Glöckchen von Santa! Sein Dankeschön fürs Retten von Weihnachten.' };
 let G = null;
 /* the top of the rainbow, in the world (game/effects.js draws it: its feet on the map edges, standing below the hen pen) */
 const rainbowTop = () => ({ x: MW * T / 2, y: ROOST_TOP + 34 - MW * T / 2 + 21 });

@@ -22,6 +22,8 @@ const OFFICE_NPCS = [
   { name: 'office1', desk: [1, 6], pal: mkTeam({ style: 'long', hair: '#3f2f2f', shirt: '#e0a0b0', stripe: '#f6ecd9', arm: '#e0a0b0', pants: '#3a4a6a', scarf: '#79b08e' }) },
   { name: 'office2', desk: [18, 10], pal: mkTeam({ style: 'hair', hair: '#c9a25a', shirt: '#5a8a7a', stripe: '#f6ecd9', arm: '#5a8a7a', pants: '#4f4a5e', scarf: '#e8707c' }) }
 ];
+/* Dome (Dec 9): smoking in front of the office door until the meeting (scenes/garden/map.js), later at his desk in the studio */
+const DOME_PAL = mkTeam({ style: 'beanie', hat: '#f0d98a', band: '#5a4a6a', hair: '#6a4a3e', shirt: '#4a6a9a', stripe: '#f6ecd9', arm: '#4a6a9a', pants: '#2f2f3f', scarf: '#f0b26a' });
 /* a desk at tile (tx, ty) (2 tiles wide), unless the room has it already, and a colleague working at it */
 function deskWorker(o, withDesk) {
   const [tx, ty] = o.desk, x = tx * T + T, y = (ty + 1) * T + 14;
@@ -59,4 +61,4 @@ function buildOffice() {
   return endMap('office', { x: 11 * T, y: 13 * T + 4, dir: 'u' });
 }
 
-export { buildOffice, deskWorker, mkTeam };
+export { DOME_PAL, buildOffice, deskWorker, mkTeam };

@@ -18,13 +18,17 @@ const SCENES = {
     Ln('santa', '...', '...'),
     Ln('ari', 'We\'re so glad you like the new jingle. Merry Christmas, Santa!', 'Das freut uns sehr, dass dir der neue Jingle gefällt. Frohe Weihnachten Santa!')
   ],
+  // Dome, smoking in front of the office door until the meeting (scenes/colleagues.js): the office door or talking to him
+  dome: [Ln('dome', 'Hi, everyone\'s already here. Let\'s go in.', 'Hi, es sind schon alle da. Lass uns reingehen.')],
+  // Swobi at the mixing desk, when you first come into the studio (scenes/colleagues.js)
+  swobi: [Ln('swobi', 'You do the arrangement, I\'ll take care of the mix for you.', 'Kümmere du dich um das Arrangement, ich mische dann alles für dich ab.')],
   doorLocked: [Ln(null, 'First the hens. The office can wait.', 'Erst die Hühner. Das Büro kann warten.')],
   pen: [
     Ln(null, '1, 2, 3, 4... where are the others?', '1, 2, 3, 4... wo sind die anderen?'),
     Ln(null, 'Better find them before going to the office.', 'Die suche ich besser, bevor ich ins Büro gehe.')
   ],
   done: [
-    Ln(null, 'There you are. I wonder why they were acting so weird.', 'Da seid ihr ja. Ich frage mich, warum ihr euch so komisch benommen habt.'),
+    Ln(null, 'Good, now everyone is safely back in the pen.', 'Gut, jetzt sind alle wieder sicher im Gehege.'),
     Ln(null, 'Time to see what the team is up to.', 'Mal sehen, was das Team so treibt.')
   ],
   nest: [Ln(null, 'An empty nest. Not a single egg, not a single feather.', 'Ein leeres Nest. Kein einziges Ei, keine einzige Feder.')],
@@ -64,13 +68,13 @@ const TEAM_TALK = {
   fabio: Ln('fabio', 'Tape recorders are making a comeback. I am very ahead of my time.', 'Tonbandgeräte feiern ein Comeback. Ich bin meiner Zeit weit voraus.')
 };
 
-/* the four colleagues at the desks (Dec 8): two in the office, two in the studio. Placeholder lines until their
+/* the colleagues at the desks (Dec 8; Dec 9: in the studio Dome at his desk and Swobi at the mixing desk). Placeholder lines until their
    descriptions are in; their names are in data/texts.js (NAMES), their look and desk in scenes/office/map.js and scenes/studio/map.js */
 const NPC_TALK = {
   office1: Ln('office1', 'Sorry, deadline. Talk later?', 'Sorry, Deadline. Später reden?'),
   office2: Ln('office2', 'Almost done with this. Just one more thing.', 'Gleich fertig. Nur noch eine Sache.'),
-  studio1: Ln('studio1', 'Shh, I am listening to a mix.', 'Psst, ich höre gerade einen Mix.'),
-  studio2: Ln('studio2', 'This take is the one. I can feel it.', 'Dieser Take ist es. Ich spüre das.')
+  dome: Ln('dome', 'Shh, I am listening to a mix.', 'Psst, ich höre gerade einen Mix.'), // Dome at his desk in the studio
+  swobi: Ln('swobi', 'You do the arrangement, I\'ll take care of the mix for you.', 'Kümmere du dich um das Arrangement, ich mische dann alles für dich ab.')
 };
 
 export { NPC_TALK, SCENES, TEAM_TALK, TH };

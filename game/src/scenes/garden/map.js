@@ -4,6 +4,8 @@ import { I, MH, MW, actors, addEnt, beginMap, endMap, fill, ground, hs, interact
 import { tree } from '../../sprites/objects.js';
 import { BENCH, BUSH, CAT_DARK, ENYAQ, GARAGE1, GARAGE2, GATE_C, GIFT1, GIFT2, GIFT3, HAMMOCK, HAMMOCK_CLOTH, HENHOUSE, LAMP, LIE, MOUNDS, OFFICE, PERCH_Y, PLANTER, REEDS, ROOST, ROOST_TOP, ROOST_X, SLOT_X, SNOWMAN, TRAIN_S, XMAS, mkFence, mkFenceV } from './sprites.js';
 import { p } from '../../game/player.js';
+import { buildFrames } from '../../sprites/player.js';
+import { DOME_PAL } from '../office/map.js';
 import { drawRoostExtras } from './finale.js';
 
 /* ---------- the garden ---------- */
@@ -103,6 +105,9 @@ function buildGarden() {
   interact.push({ id: 'garage', x: 4 * T + 76 + 10 + 20, y: 38 * T + 6, r: 20 }); // the small garage (part_j.js)
   interact.push({ id: 'enyaq', x: 14 * T + 8, y: 39 * T + 10, r: 26 }); // the car: replay the drive (part_j.js)
   interact.push({ id: 'door', x: 10 * T, y: 8 * T + 6, r: 24 });
+  // Dome, smoking next to the office door until the meeting (kind 'dome': scenes/colleagues.js)
+  { const dome = { kind: 'dome', team: 'dome', x: 12 * T + 4, y: 8 * T + 14, dir: 'd', home: 'd', set: buildFrames(DOME_PAL), keyAdd: 0, t: 0, smoke: 0.5, tile: I(12, 8) };
+    dome.hs0 = hs[dome.tile]; hs[dome.tile] = Infinity; actors.push(dome); interact.push({ id: 'npc', ref: dome, r: 24 }); }
   interact.push({ id: 'pengate', x: 9 * T + 8, y: 29 * T, r: 24 });
   interact.push({ id: 'roost', x: 6 * T + 8, y: 29 * T + 8, r: 56 });
   interact.push({ id: 'snowman', x: 9 * T + 8, y: 17 * T + 8, r: 20 });

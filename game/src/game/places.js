@@ -19,7 +19,7 @@ Object.assign(UI.en, {
 });
 Object.assign(UI.de, {
   tTitle: 'Santa braucht Hilfe', tSub: 'Ein Klangerfinder-Weihnachtsabenteuer', tPlay: 'Spielen', tHow: 'Anleitung', tBack: 'Zurück',
-  tGoal: 'Der Weihnachtsmann hat seinen Jingle verloren. Hilf dem Klangerfinder-Team, Weihnachten zu retten: Erkunde, nimm Klänge auf und baue einen brandneuen Jingle.',
+  tGoal: 'Santa hat seinen Jingle verloren. Hilf dem Klangerfinder-Team, Weihnachten zu retten: Erkunde, nimm Klänge auf und baue einen brandneuen Jingle.',
   kSprint: 'Rennen', kSprintN: 'beim Laufen gedrückt halten', kMenuN: 'Ton, Sprache, Karte, Neustart',
   mapT: 'Karte', mClose: 'Schließen', mMap: 'Karte', dawT: 'KE Studio', dClear: 'Leeren', dExp: 'Exportieren', dGo: 'Weiter',
   eText: 'Klangerfinder wünscht dir frohe Weihnachten und ein glückliches neues Jahr voller unglaublicher Klänge', eEnd: 'Ende', eKeep: 'Weiter erkunden', eAgain: 'Nochmal spielen'

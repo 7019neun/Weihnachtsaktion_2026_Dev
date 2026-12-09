@@ -112,10 +112,10 @@ function closeDaw() { dawStop(); $('dawov').hidden = true; setOv(null); setPrev(
 function startExport() {
   dawStop(); daw.busy = true; $('dup').hidden = false; $('dgo').hidden = true; dawRefresh();
   story.jingle = daw.grid.map(r => r.slice()); let t = 0; const total = 4;
-  const msg = [{ en: 'Mixing down your jingle...', de: 'Mische deinen Jingle ab...' }, { en: 'Uploading to the Klangerfinder server...', de: 'Lade auf den Klangerfinder-Server hoch...' }, { en: 'Sending it to Santa...', de: 'Schicke ihn an den Weihnachtsmann...' }];
+  const msg = [{ en: 'Swobi is mixing down your jingle...', de: 'Swobi mischt deinen Jingle ab...' }, { en: 'Uploading to the Klangerfinder server...', de: 'Lade auf den Klangerfinder-Server hoch...' }, { en: 'Sending it to Santa...', de: 'Schicke ihn an Santa...' }];
   const iv = setInterval(() => {
     t += 0.06; $('dupb').style.width = Math.min(100, t / total * 100) + '%';
-    if (t >= total) { clearInterval(iv); $('dupt').textContent = tr({ en: 'Done! Santa has his new jingle.', de: 'Fertig! Der Weihnachtsmann hat seinen neuen Jingle.' }); $('dgo').hidden = false; playJingle(story.jingle); focusSoon($('dgo')); }
+    if (t >= total) { clearInterval(iv); $('dupt').textContent = tr({ en: 'Done! Santa has his new jingle.', de: 'Fertig! Santa hat seinen neuen Jingle.' }); $('dgo').hidden = false; playJingle(story.jingle); focusSoon($('dgo')); }
     else $('dupt').textContent = tr(msg[Math.min(2, Math.floor(t / total * 3))]);
   }, 60);
 }

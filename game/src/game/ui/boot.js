@@ -17,8 +17,8 @@ import { drawStartPattern } from './start-pattern.js';
 Object.assign(UI.en, { bStart: 'Start', bLoad: 'Loading music …', bHint: 'Sound on!', aLoad: 'Loading music …' });
 Object.assign(UI.de, { bStart: 'Start', bLoad: 'Musik wird geladen …', bHint: 'Ton an!', aLoad: 'Musik wird geladen …' });
 // the start screen's title and subtitle, broken the same way in both languages (shown with white-space: pre-line)
-Object.assign(UI.en, { bTitle: 'Santa\nneeds help', bSub: 'A Klangerfinder\nChristmas adventure' });
-Object.assign(UI.de, { bTitle: 'Santa\nbraucht Hilfe', bSub: 'Ein Klangerfinder-\nWeihnachtsabenteuer' });
+Object.assign(UI.en, { bTitle: 'Santa needs\nyour help', bSub: 'A Klangerfinder\nChristmas adventure' });
+Object.assign(UI.de, { bTitle: 'Santa braucht\ndeine Hilfe', bSub: 'Ein Klangerfinder-\nWeihnachtsabenteuer' });
 
 const BOOT_MAX_MS = 8000, BADGE_AFTER_MS = 1200, POLL_MS = 150;
 const t0 = performance.now();

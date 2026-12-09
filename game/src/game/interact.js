@@ -22,6 +22,7 @@ function registerUseHandler(fn) { USE_HANDLERS.push(fn); }
 /* ---------- using things ---------- */
 const ipos = it => it.ref ? { x: it.ref.x, y: it.ref.y } : { x: it.x, y: it.y };
 function enabled(it) {
+  if (it.ref && it.ref.gone) return false; // someone who is not there now (Dome after the meeting)
   if (it.id === 'gate') return story.gateOpen ? !playerOnTiles(gateTiles) : true;
   if (it.id === 'pengate') return story.penOpen ? !carrying() && !playerOnTiles(penTiles) : true; // opening works with hens in your arms too (Dec 9: closing it before all hens were in was a dead end); closing as before
   if (it.id === 'hen') { const h = it.ref; if (h.st === 'hop' || h.st === 'carried') return false; return !(h.freeze > 0); }

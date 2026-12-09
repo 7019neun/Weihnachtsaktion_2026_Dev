@@ -53,6 +53,7 @@ import { enterMap } from './game/world.js';
 import './game/actors.js';
 import './scenes/cutscenes/arrival.js';
 import './scenes/cutscenes/intro.js';
+import './scenes/colleagues.js';
 import './game/places.js';
 import './game/quest.js';
 import './engine/audio/sounds.js';
