@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "generated": "2026-12-09T15:28:15.523Z",
+  "generated": "2026-12-09T16:25:41.221Z",
   "scenes": {
     "church_rosewindow": {
       "layers": [
@@ -20,20 +20,10 @@
         }
       ]
     },
-    "fight": {
-      "layers": [
-        0
-      ],
-      "fx": [],
-      "stingers": [],
-      "loopSeconds": 58
-    },
     "forest": {
       "layers": [
         0,
-        1,
-        2,
-        3
+        1
       ],
       "fx": [],
       "stingers": [],
@@ -54,14 +44,6 @@
         {
           "layer": 1,
           "name": "pads"
-        },
-        {
-          "layer": 2,
-          "name": "keys"
-        },
-        {
-          "layer": 3,
-          "name": "brass"
         }
       ]
     },
@@ -91,8 +73,7 @@
       "layers": [
         0,
         1,
-        2,
-        3
+        2
       ],
       "fx": [],
       "stingers": [],
@@ -117,10 +98,6 @@
         {
           "layer": 2,
           "name": "keys"
-        },
-        {
-          "layer": 3,
-          "name": "brass"
         }
       ]
     },
@@ -130,7 +107,7 @@
       ],
       "fx": [],
       "stingers": [],
-      "loopSeconds": 77.4194,
+      "loopSeconds": 61.9355,
       "bpm": 62,
       "bars": 16,
       "beatsPerBar": 4,
@@ -200,6 +177,23 @@
         }
       ]
     },
+    "station": {
+      "layers": [
+        0
+      ],
+      "fx": [],
+      "stingers": [],
+      "loopSeconds": 8,
+      "bpm": 120,
+      "bars": 4,
+      "beatsPerBar": 4,
+      "layerInfo": [
+        {
+          "layer": 0,
+          "name": "base"
+        }
+      ]
+    },
     "studio": {
       "layers": [
         0
@@ -223,27 +217,10 @@
       ],
       "fx": [],
       "stingers": [],
-      "loopSeconds": 77.3285,
+      "loopSeconds": 57.6,
       "bpm": 100,
       "bars": 44,
       "beatsPerBar": 6,
-      "layerInfo": [
-        {
-          "layer": 0,
-          "name": "base"
-        }
-      ]
-    },
-    "title_epic": {
-      "layers": [
-        0
-      ],
-      "fx": [],
-      "stingers": [],
-      "loopSeconds": 72,
-      "bpm": 80,
-      "bars": 16,
-      "beatsPerBar": 4,
       "layerInfo": [
         {
           "layer": 0,
