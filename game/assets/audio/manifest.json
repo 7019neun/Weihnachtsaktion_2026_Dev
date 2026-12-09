@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "generated": "2026-12-09T16:37:53.279Z",
+  "generated": "2026-12-09T16:56:57.930Z",
   "scenes": {
     "church_rosewindow": {
       "layers": [
@@ -35,7 +35,6 @@
       "bpm": 80,
       "bars": 16,
       "beatsPerBar": 4,
-      "sampler": "bird",
       "layerInfo": [
         {
           "layer": 0,

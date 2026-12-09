@@ -9,6 +9,7 @@ import { gameAudio } from '../engine/audio/audio.js';
 import { bigBell, clack, noiseHit, sweep, thump } from '../engine/audio/sounds.js';
 import { arcText, arcTextW } from '../engine/font3x5.js';
 import { melodyNotes, noteOf, playMelodyNote } from '../game/melodies.js';
+import { SAMPLER_DUCK } from '../AudioSettings.js';
 
 const MG_SLOW = 1.7, MG_SPD = 100, MG_ZX = 96, MG_COL = { left: '#7ec8ff', up: '#9be37d', down: '#ffb05c', right: '#ff7e9a' };
 function mgArrow(dir, cx, cy, col) {
@@ -29,9 +30,8 @@ const RH_SONGS = {
   bird: { notes: [[1568, .22, 'up'], [1760, .22, 'up'], [2093, .4, 'right'], [1760, .22, 'down'], [1568, .22, 'left'], [1319, .4, 'down'], [1568, .22, 'up'], [2093, .22, 'right'], [2349, .6, 'up']],
     // the melody: audio/midi/ke_midi_forest.midi on the bird sampler (its G6 is the recordings' own pitch, C4 in the
     // file: 31 semitones below f). Older fallback: the forest scene's own sampler with the same mapping.
-    // The soundtrack ducks to 0.1 while a sampler plays it.
     melody: { scene: 'forest', shift: -31 },
-    sampler: { ref: 1568, root: 60, velocity: 110, duck: 0.1 },
+    sampler: { ref: 1568, root: 60, velocity: 110 },
     play: (f, d) => { sweep(f, f * 1.25, Math.min(0.16, d * 0.7), 'sine', 0.05, 0); sweep(f * 1.25, f, 0.06, 'sine', 0.03, Math.min(0.16, d * 0.7)); }, miss: () => sweep(900, 600, 0.12, 'triangle', 0.03, 0) },
   // the station roof: the station gong, the departure board flapping, a drill on the building site
   // the melody: audio/midi/ke_midi_station.midi, the gong on the bell sampler; flap and drill (channel 10) stay synth
@@ -45,12 +45,16 @@ const RH_MISSES = 2;
 const rhMissed = song => song.reduce((k, n) => k + (n.res === 2 ? 1 : 0), 0);
 function rhStart(id) {
   const S = RH_SONGS[id]; if (!S) return false;
-  const smp = !!(S.sampler && (gameAudio.hasSampler() || (S.melody && gameAudio.midi(S.melody.scene))));
-  RH = { id, S, tries: 0, kp: {}, smp };
-  if (smp) gameAudio.duckMusic(S.sampler.duck, 0.4);
+  // smp: the scene's own sampler plays the notes (older fallback); duck: a sampler plays the melody (the MIDI melody on
+  // its instrument, or the scene sampler), so the soundtrack ducks (SAMPLER_DUCK in src/AudioSettings.js) until the
+  // song ends. Dec 9: the church bells did not duck: only songs with a scene sampler did.
+  const smp = !!(S.sampler && gameAudio.hasSampler());
+  const duck = smp || !!(S.melody && gameAudio.midi(S.melody.scene));
+  RH = { id, S, tries: 0, kp: {}, smp, duck };
+  if (duck) gameAudio.duckMusic(SAMPLER_DUCK.level, SAMPLER_DUCK.fadeDown);
   rhReset(); return true;
 }
-function rhStop() { if (RH && RH.smp) gameAudio.duckMusic(1, 0.8); RH = null; }
+function rhStop() { if (RH && RH.duck) gameAudio.duckMusic(1, SAMPLER_DUCK.fadeUp); RH = null; }
 /* a hit: the scene's sampler when the song has one and it is loaded, else the song's synth sound */
 function rhPlay(n) {
   const mel = RH.S.melody;

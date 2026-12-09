@@ -190,7 +190,7 @@ function hjUpdate(dt) {
     bird.x += (tx - bird.x) * Math.min(1, dt * 1.8); bird.y += (ty - bird.y) * Math.min(1, dt * 2.2);
   } else hjBirdLand(m, bird, dt);
   bird.sing -= dt; if (bird.sing <= 0 && m.phase === 'play') {
-    bird.sing = 3.6; birdCall(0, 0.03); /* the guide bird: the forest's bird sampler (4 recordings in turn), else the synth birdSong */ hjSpark(m, bird.x, bird.y, 5, '#bfe8ff');
+    bird.sing = 3.6; birdCall(0, 0.03); /* the guide bird: the synth birdSong (Dec 9: the forest has no scene sampler any more; the bird sampler only plays the melody you record) */ hjSpark(m, bird.x, bird.y, 5, '#bfe8ff');
   }
   if (Math.random() < dt * 14) hjSpark(m, bird.x, bird.y - 1, 1, Math.random() < 0.5 ? '#ffe27a' : '#bfe8ff');
 }
