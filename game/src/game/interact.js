@@ -23,7 +23,7 @@ function registerUseHandler(fn) { USE_HANDLERS.push(fn); }
 const ipos = it => it.ref ? { x: it.ref.x, y: it.ref.y } : { x: it.x, y: it.y };
 function enabled(it) {
   if (it.id === 'gate') return story.gateOpen ? !playerOnTiles(gateTiles) : true;
-  if (it.id === 'pengate') return !carrying() && (story.penOpen ? !playerOnTiles(penTiles) : true);
+  if (it.id === 'pengate') return story.penOpen ? !carrying() && !playerOnTiles(penTiles) : true; // opening works with hens in your arms too (Dec 9: closing it before all hens were in was a dead end); closing as before
   if (it.id === 'hen') { const h = it.ref; if (h.st === 'hop' || h.st === 'carried') return false; return !(h.freeze > 0); }
   if (it.id === 'cat') return !(it.ref.freeze > 0);
   if (it.id === 'roost') return !!carrying();

@@ -56,3 +56,8 @@
 .mvol input::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 22px; margin-top: -7px; background: #3a2a3c; border: 0; border-radius: 0; box-shadow: inset 0 0 0 3px #fff6e6, 0 0 0 2px #3a2a3c; }
 .mvol input::-moz-range-thumb { width: 18px; height: 22px; background: #3a2a3c; border: 0; border-radius: 0; box-shadow: inset 0 0 0 3px #fff6e6, 0 0 0 2px #3a2a3c; }
 .mvol input:focus-visible { outline: 3px solid #c4565f; outline-offset: 3px; }
+/* the ? in the menu (Dec 9): the current level's hint again; a small circle at the top right of the main page */
+#mpmain { position: relative; }
+.mhelp { position: absolute; top: 0; right: 0; width: 38px; height: 38px; padding: 0; border: 3px solid #3a2a3c; border-radius: 50%; background: #fff6e6; color: #3a2a3c; font-size: 24px; font-weight: 700; line-height: 1; cursor: pointer; }
+.mhelp[hidden] { display: none; }
+.mhelp:hover, .mhelp:focus-visible { background: #f3d98a; outline: none; }

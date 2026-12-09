@@ -12,12 +12,12 @@ import { frozen } from '../player.js';
 import { dlg } from '../dialog.js';
 import { RH } from '../../minigames/rhythm.js';
 import { onOverlayEscape, setOv } from './overlays.js';
-import { menuOpen } from './menu.js';
+import { menuOpen, onMenuOpen, setMenu } from './menu.js';
 
 const L = (en, de) => ({ en, de });
 /* when: is this hint due now (the level has just started)? kb / tc: the text for keyboard / touch players */
 const HINTS = [
-  { k: 'walk', when: m => !m && cur.name === 'garden' && story.stage < 3,
+  { k: 'walk', when: m => !m && cur.name === 'garden' && story.stage < 3, now: m => !m && story.stage < 3,
     h: L('Getting around', 'Erste Schritte'),
     kb: L('Walk with WASD or the arrow keys, hold SHIFT to run. Walk up to things and press ENTER to talk, open or look.', 'Lauf mit WASD oder den Pfeiltasten, halte SHIFT zum Rennen. Geh zu Dingen hin und drück ENTER, um zu reden, zu öffnen oder nachzusehen.'),
     tc: L('Drag the joystick to walk, push it to the edge to run. Walk up to things and press ACTION to talk, open or look.', 'Zieh den Joystick zum Laufen, bis zum Rand zum Rennen. Geh zu Dingen hin und drück AKTION, um zu reden, zu öffnen oder nachzusehen.') },
@@ -45,7 +45,7 @@ const HINTS = [
     h: L('Recording', 'Aufnahme'),
     kb: L('Press the matching arrow key when an arrow reaches the frame.', 'Drück die passende Pfeiltaste, wenn ein Pfeil den Rahmen erreicht.'),
     tc: L('Tap the matching arrow when it reaches the frame.', 'Tipp den passenden Pfeil, wenn er den Rahmen erreicht.') },
-  { k: 'race', when: m => m && m.rc && m.phase === 'count',
+  { k: 'race', when: m => m && m.rc && m.phase === 'count', now: m => m && m.rc && m.phase !== 'finish',
     h: L('Back to the office!', 'Zurück ins Büro!'),
     kb: L('LEFT / RIGHT steers, UP goes faster, DOWN brakes. Dodge the traffic!', 'LINKS / RECHTS lenkt, HOCH gibt Gas, RUNTER bremst. Weich dem Verkehr aus!'),
     tc: L('Steer with the joystick: push it up to go faster, pull it down to brake. Dodge the traffic!', 'Lenk mit dem Joystick: nach oben gibt Gas, nach unten bremst. Weich dem Verkehr aus!') },
@@ -78,4 +78,13 @@ $('hintov').addEventListener('pointerdown', e => { e.preventDefault(); closeHint
 window.addEventListener('keydown', e => { if (open && (e.code === 'Enter' || e.code === 'Space' || e.code === 'NumpadEnter')) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) closeHint(); } }, true);
 onOverlayEscape('hint', closeHint);
 
-export { closeHint, hintTick };
+/* the ? in the menu (Dec 9): the hint of the level you are in, again (shown only where there is one) */
+function currentHint() {
+  const m = story.mg;
+  for (const H of HINTS) { let on = false; try { on = !!(H.now || H.when)(m); } catch (e) {} if (on) return H; }
+  return null;
+}
+onMenuOpen(() => { $('mhelp').hidden = !currentHint(); });
+$('mhelp').addEventListener('click', () => { const H = currentHint(); if (!H) return; setMenu(false); showHint(H); });
+
+export { closeHint, currentHint, hintTick };
