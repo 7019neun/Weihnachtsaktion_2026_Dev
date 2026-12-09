@@ -44,8 +44,9 @@ function createWageBackend(audio, { synthBus = null } = {}) {
   /* the scene the game should hear: the one being entered or playing (it may still be loading) */
   const scene = () => (playing && audio.scenes.get(playing)) || audio.activeScene || null;
 
+  /* Bug fixed: mix.master min was set to 0.1f */
   function applyBus(bus, fade = 0.05) {
-    let v = bus === 'master' ? (enabled ? mix.master : 0.1) : bus === 'music' ? (menuPaused ? 0 : mix.music * musicDuck)
+    let v = bus === 'master' ? (enabled ? mix.master : 0.0) : bus === 'music' ? (menuPaused ? 0 : mix.music * musicDuck)
       : bus === 'ambience' ? (menuPaused ? 0 : mix.ambience) : mix[bus];            // the menu silences music and atmospheres
     // the player's sliders (menu > Settings > Sound): Music = the music bus, Sounds = the rest (the synth's own gain does that one)
     if (bus === 'music') v *= VOL.music; else if (PLAYER_SOUND.includes(bus)) v *= VOL.sound;

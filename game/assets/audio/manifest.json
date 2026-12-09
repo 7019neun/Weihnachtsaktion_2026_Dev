@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "generated": "2026-12-03T17:45:24.714Z",
+  "generated": "2026-12-09T09:43:16.012Z",
   "scenes": {
     "fight": {
       "layers": [
@@ -53,7 +53,7 @@
       ],
       "fx": [],
       "stingers": [],
-      "loopSeconds": 88.1752,
+      "loopSeconds": 57.6,
       "ambience": {
         "file": "ke_amb_garden_bright.wav",
         "seconds": 30.875
@@ -167,10 +167,10 @@
       ],
       "fx": [],
       "stingers": [],
-      "loopSeconds": 57.6,
-      "bpm": 80,
-      "bars": 16,
-      "beatsPerBar": 4,
+      "loopSeconds": 77.3285,
+      "bpm": 800,
+      "bars": 11,
+      "beatsPerBar": 6,
       "layerInfo": [
         {
           "layer": 0,

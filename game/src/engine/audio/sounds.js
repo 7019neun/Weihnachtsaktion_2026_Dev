@@ -24,7 +24,12 @@ function sweep(f0, f1, dur, type, gain, delay) {
     o.connect(g); g.connect(synthOut(a)); o.start(t); o.stop(t + dur + 0.03);
   } catch (e) {}
 }
-function bigBell(f, gain, delay) { [[0.5, 1, 2.6], [1, 0.9, 2.3], [1.19, 0.45, 1.6], [1.56, 0.3, 1.2], [2, 0.45, 1.0], [2.51, 0.15, 0.7], [3.2, 0.08, 0.4]].forEach(([m, gn, d]) => tone(f * m, d, 'sine', gain * gn, delay)); }
+
+function bigBell(f, gain, delay) { 
+  [[0.5, 1, 2.6], [1, 0.9, 2.3], [1.19, 0.45, 1.6], [1.56, 0.3, 1.2], 
+  [2, 0.45, 1.0], [2.51, 0.15, 0.7], [3.2, 0.08, 0.4]].forEach(([m, gn, d]) => tone(f * m, d, 'sine', gain * gn, delay)); 
+}
+
 function trumpetNote(f, dur, delay, gain) {
   if (!snd) return; const a = acx(); if (!a) return;
   try {
@@ -35,12 +40,22 @@ function trumpetNote(f, dur, delay, gain) {
     o.connect(fl); fl.connect(g); g.connect(synthOut(a)); o.start(t); lfo.start(t); o.stop(t + dur + 0.03); lfo.stop(t + dur + 0.03);
   } catch (e) {}
 }
+
 const chirp = (f0, f1, dur, delay, gain) => sweep(f0, f1, dur, 'sine', gain || 0.05, delay);
-function birdSong(delay, gain) { const d = delay || 0; [[3400, 4600, .07, 0], [4600, 3200, .06, .1], [3600, 4800, .05, .2], [4800, 3800, .05, .27], [3000, 4200, .08, .37], [4200, 4300, .04, .47], [4400, 3400, .07, .54]].forEach(([a, b, du, t]) => chirp(a, b, du, d + t, gain || 0.045)); }
-const thump = (d, g) => { sweep(150, 45, 0.16, 'sine', g || 0.16, d); noiseHit(0.03, (g || 0.16) * 0.4, 800, 1, d); };
+
+function birdSong(delay, gain) { const d = delay || 0; [[3400, 4600, .07, 0], [4600, 3200, .06, .1], [3600, 4800, .05, .2], 
+  [4800, 3800, .05, .27], [3000, 4200, .08, .37], [4200, 4300, .04, .47], [4400, 3400, .07, .54]].forEach(([a, b, du, t]) => chirp(a, b, du, d + t, gain || 0.045)); 
+}
+
+const thump = (d, g) => { sweep(150, 45, 0.16, 'sine', g || 0.16, d); 
+  noiseHit(0.03, (g || 0.16) * 0.4, 800, 1, d); 
+}
+const beep = (d, g) => { 
+  tone(1760, 0.07, 'square', g || 0.05, d); 
+  tone(2093, 0.09, 'square', g || 0.05, (d || 0) + 0.09); 
+}
 const clack = (d, g) => noiseHit(0.035, g || 0.1, 2200, 2, d);
 const tick = (d, g) => noiseHit(0.02, g || 0.06, 5000, 3, d, 'highpass');
-const beep = (d, g) => { tone(1760, 0.07, 'square', g || 0.05, d); tone(2093, 0.09, 'square', g || 0.05, (d || 0) + 0.09); };
 const JB = [[329.63, .22], [329.63, .22], [329.63, .46], [329.63, .22], [329.63, .22], [329.63, .46], [329.63, .22], [392, .22], [261.63, .32], [293.66, .14], [329.63, .8]];
 
 /* a bird call: the bird sampler of the current audio scene (forest: ke_bird_sampler, 4 recordings in turn), or the
