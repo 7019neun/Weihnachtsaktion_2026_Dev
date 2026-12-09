@@ -6,6 +6,7 @@
   "release": 0.25,
   "zones": [
     { "file": "ke_trumpet_sampler_c3.wav", "name": "trumpet_mid",  "rootNote": "C3", "tune": 0 },
-    { "file": "ke_trumpet_sampler_c4.wav", "name": "trumpet_high", "rootNote": "C4", "tune": 0 }
+    { "file": "ke_trumpet_sampler_c4.wav", "name": "trumpet_mid",  "rootNote": "C4", "tune": 0 },
+    { "file": "ke_trumpet_sampler_c5.wav", "name": "trumpet_high", "rootNote": "C5", "tune": 0 }
   ]
 }

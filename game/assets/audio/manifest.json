@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "generated": "2026-12-09T16:25:41.221Z",
+  "generated": "2026-12-09T16:37:53.279Z",
   "scenes": {
     "church_rosewindow": {
       "layers": [
@@ -8,7 +8,7 @@
       ],
       "fx": [],
       "stingers": [],
-      "loopSeconds": 59.4,
+      "loopSeconds": 25.2,
       "bpm": 100,
       "bars": 33,
       "beatsPerBar": 6,
@@ -334,8 +334,13 @@
         },
         {
           "file": "ke_trumpet_sampler_c4.wav",
-          "name": "trumpet_high",
+          "name": "trumpet_mid",
           "rootNote": 60
+        },
+        {
+          "file": "ke_trumpet_sampler_c5.wav",
+          "name": "trumpet_high",
+          "rootNote": 72
         }
       ]
     },
