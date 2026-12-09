@@ -9,7 +9,7 @@ import { activeMinigame } from '../minigames.js';
 import { toast, updateGoal } from '../hud.js';
 import { p } from '../player.js';
 import { view } from '../draw.js';
-import { setMenu, sndLabel } from './menu.js';
+import { fpsLabel, setMenu, sndLabel } from './menu.js';
 import { MAX_CARRY, carriedList } from '../hens.js';
 import { levelHud } from '../../scenes/garden/levels.js';
 import { dlg } from '../dialog.js';
@@ -60,7 +60,7 @@ function applyLang() {
   document.documentElement.lang = lang;
   document.querySelectorAll('[data-i]').forEach(e => { e.textContent = UI[lang][e.dataset.i]; });
   cv.setAttribute('aria-label', UI[lang].alt); $('lang').textContent = UI[lang].mLangT + ': ' + (lang === 'en' ? 'English' : 'Deutsch');
-  updateGoal(); sndLabel(); setQuest(); levelHud(); if (typeof extraLang === 'function') extraLang(); story.lvl = story.lvl; if (dlg.open) { const sh = dlg.shown / Math.max(1, dlg.full.length); const l = dlg.lines[dlg.i]; dlg.full = l[lang]; dlg.shown = dlg.full.length * sh; dlg.shownInt = -1; $('dn').textContent = l.who ? tr(NAMES[l.who]) : ''; $('dh').textContent = tr(UI).next; }
+  updateGoal(); sndLabel(); fpsLabel(); setQuest(); levelHud(); if (typeof extraLang === 'function') extraLang(); story.lvl = story.lvl; if (dlg.open) { const sh = dlg.shown / Math.max(1, dlg.full.length); const l = dlg.lines[dlg.i]; dlg.full = l[lang]; dlg.shown = dlg.full.length * sh; dlg.shownInt = -1; $('dn').textContent = l.who ? tr(NAMES[l.who]) : ''; $('dh').textContent = tr(UI).next; }
 }
 $('lang').addEventListener('click', e => { setLang(lang === 'en' ? 'de' : 'en'); try { localStorage.setItem('fp-lang', lang); } catch (x) {} applyLang(); });
 

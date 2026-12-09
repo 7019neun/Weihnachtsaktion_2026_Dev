@@ -11,6 +11,7 @@ import { beep, chirp, clack, thump, tick, trumpetNote } from '../../engine/audio
 import { focusSoon, onOverlayEscape, setOv } from '../../game/ui/overlays.js';
 import { gameAudio } from '../../engine/audio/audio.js';
 import { prepareMelody, stepNotes } from '../../game/melodies.js';
+import { DAW } from '../../AudioSettings.js';
 import { outroOn, startOutro } from '../cutscenes/intro.js';
 
 /* the studio and its little DAW */
@@ -22,18 +23,22 @@ const BELL_N = [523.25, 659.25, 783.99, 1046.5, 783.99, 659.25, 783.99, 523.25];
 const TRUMP_N = [329.63, 329.63, 329.63, 329.63, 392, 261.63, 293.66, 329.63];
 const MACH = ['k', 'h', 's', 'h', 'k', 'h', 's', 'h'];
 const BIRD_N = [[3400, 4600], [4200, 3300], [3600, 4800], [4700, 3600], [3300, 4500], [4400, 3500], [3500, 4700], [4600, 3400]];
-/* the delivered samplers play the tracks (assets/audio/sampler: bell, trumpet, bird), with the synth's note values;
-   until they are loaded, or without the audio engine, the synth plays. Machines stay synth (no sampler yet). */
+/* the delivered samplers play the tracks (assets/audio/sampler), with the synth's note values until the MIDI file is
+   loaded; without the audio engine (or until a sampler is loaded) the synth plays. Which sampler, velocity and
+   transposition: DAW in src/AudioSettings.js.
+     bells     bell sampler            machines  percmetal (kick, hat) and percsaw (snare)
+     trumpet   trumpet sampler         bird      bird sampler (its recordings take turns) */
 const midi = f => Math.round(69 + 12 * Math.log2(f / 440));
 const BIRD_LOW = Math.min(...BIRD_N.map(b => b[0]));
 const SAMPLED = [
-  { inst: 'bell', notes: BELL_N.map(midi), vel: 100, opts: { range: 24 } },     // C5..C6 from the bell's C4 root
-  { inst: 'trumpet', notes: TRUMP_N.map(midi), vel: 105 },                    // E4 G4 C4 D4: the trumpet's C4 zone
-  null,
+  { ...DAW.bells, notes: BELL_N.map(midi) },
+  { ...DAW.trumpet, notes: TRUMP_N.map(midi) },
+  null,                                                 // the machines: DAW.machines, one sampler per kind of hit
   // the synth bird sweeps around 3.3-4.8 kHz; the bird sampler plays its recordings at C4 with the same contour
   // (semitones above the lowest chirp), and its 4 recordings take turns
-  { inst: 'bird', notes: BIRD_N.map(b => 60 + Math.round(12 * Math.log2(b[0] / BIRD_LOW))), vel: 100 },
-];
+  { ...DAW.bird, notes: BIRD_N.map(b => 60 + Math.round(12 * Math.log2(b[0] / BIRD_LOW))) },
+].map(s => s && { ...s, inst: s.instrument, vel: s.velocity });
+const MACH_KEY = { k: 'kick', s: 'snare', h: 'hat' };
 /* audio/midi/ke_midi_studio.midi sets the note of every step (channels 1 bells, 2 trumpet, 4 bird; 10 machines:
    36 kick, 38 snare, 42 hat), one eighth note per step; until it is loaded the values above play */
 const STUDIO_CH = [0, 1, 9, 3];
@@ -47,10 +52,17 @@ function applyMidi() {
   const m = st[STUDIO_CH[2]]; if (m) m.forEach((k, i) => { if (MACH_KIND[k]) MACH[i] = MACH_KIND[k]; });
 }
 function loadSamplers() {
-  for (const s of SAMPLED) if (s) gameAudio.loadInstrument(s.inst, { ...s.opts, warm: s.notes });
+  for (const s of SAMPLED) if (s) gameAudio.loadInstrument(s.inst, { ...s.opts, warm: s.notes.map(n => n + (s.shift || 0)) });
+  const perc = {};
+  for (const h of Object.values(DAW.machines)) (perc[h.instrument] || (perc[h.instrument] = [])).push(h.note);
+  for (const [inst, notes] of Object.entries(perc)) gameAudio.loadInstrument(inst, { warm: notes });
   prepareMelody('studio');
 }
-function sampled(ti, si) { applyMidi(); const s = SAMPLED[ti]; return !!s && !!gameAudio.playNote(s.inst, s.notes[si], s.vel); }
+function sampled(ti, si) {
+  applyMidi();
+  if (ti === 2) { const h = DAW.machines[MACH_KEY[MACH[si]]]; return !!h && !!gameAudio.playNote(h.instrument, h.note, h.velocity); }
+  const s = SAMPLED[ti]; return !!s && !!gameAudio.playNote(s.inst, s.notes[si] + (s.shift || 0), s.vel);
+}
 const daw = { grid: [0, 1, 2, 3].map(() => new Array(8).fill(false)), playing: false, step: -1, timer: null, busy: false, built: false };
 function dawHit(ti, si) {
   if (snd && sampled(ti, si)) return;
@@ -86,11 +98,11 @@ function dawRefresh() {
   if (!daw.snd0 && !snd) $('dawh').textContent += ' ' + tr({ en: '(Sound is off. Switch it on in the menu.)', de: '(Der Ton ist aus. Schalte ihn im Menü ein.)' });
 }
 function dawStep() { daw.step = (daw.step + 1) % 8; daw.grid.forEach((row, ti) => { if (row[daw.step]) dawHit(ti, daw.step); }); dawRefresh(); }
-function dawPlay() { if (daw.playing) { dawStop(); return; } daw.playing = true; daw.step = -1; dawStep(); daw.timer = setInterval(dawStep, 300); dawRefresh(); }
+function dawPlay() { if (daw.playing) { dawStop(); return; } daw.playing = true; daw.step = -1; dawStep(); daw.timer = setInterval(dawStep, DAW.stepMs); dawRefresh(); }
 function dawStop() { daw.playing = false; daw.step = -1; if (daw.timer) clearInterval(daw.timer); daw.timer = null; dawRefresh(); }
 let jingleT = [];
 function stopJingle() { jingleT.forEach(clearTimeout); jingleT = []; }
-function playJingle(grid) { if (!grid) return; stopJingle(); loadSamplers(); for (let si = 0; si < 8; si++) jingleT.push(setTimeout(() => grid.forEach((row, ti) => { if (row[si]) dawHit(ti, si); }), si * 300)); }
+function playJingle(grid) { if (!grid) return; stopJingle(); loadSamplers(); for (let si = 0; si < 8; si++) jingleT.push(setTimeout(() => grid.forEach((row, ti) => { if (row[si]) dawHit(ti, si); }), si * DAW.stepMs)); }
 function openDaw() {
   if (ovOpen) return; if (!daw.built) buildDaw();
   loadSamplers();      // (once; they stay loaded for the jingle at the end)

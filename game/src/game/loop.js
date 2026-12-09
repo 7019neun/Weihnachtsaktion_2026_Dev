@@ -19,6 +19,8 @@ import { placeDlg, placePrompt, size } from './ui/layout.js';
 import { achTick } from './achievements.js';
 import { syncAudio } from './audio.js';
 import { hintTick } from './ui/hints.js';
+import { perfEvent, perfFrameBegin, perfFrameEnd, perfMark } from '../engine/perf.js';
+import { frameDue } from '../engine/framerate.js';
 
 /* ---------- go ---------- */
 /* errors never stop the game: the next frame is booked first and each frame is caught.
@@ -32,8 +34,12 @@ function noteErr(err) {
 }
 window.addEventListener('error', e => noteErr(e.error || e.message));
 window.addEventListener('unhandledrejection', e => noteErr(e.reason));
+let firstFrame = true;
 function frame(now) {
   requestAnimationFrame(frame);
+  if (!frameDue(now, menuOpen)) return;   // the frame rate cap (Settings > Frame rate, engine/framerate.js)
+  if (firstFrame) { firstFrame = false; perfEvent('boot', 'first frame', performance.now()); }
+  perfFrameBegin(now);   // performance monitor (engine/perf.js): one check while it is off
   try {
     padTick();
     const dt = Math.max(0, Math.min(0.05, (now - prev) / 1000)); setPrev(now); // never negative: after an overlay closes, prev can lie after this frame's timestamp
@@ -44,13 +50,15 @@ function frame(now) {
     document.body.classList.toggle('inrose', !!(story.mg && (story.mg.rw || story.mg.hj)));
     document.body.classList.toggle('inrace', !!(story.mg && story.mg.rc));
     if (story.mg && dlg.open && useEdge && !menuOpen && !ovOpen) { setUseEdge(false); advance(); } // ENTER goes on in speech bubbles inside mini-games too
-    if (story.mg) { if (!menuOpen && !ovOpen && !away) { minigameUpdate(dt); rhUpdate(dt); } setUseEdge(false); if (story.mg) { minigameRender(); rhRender(); drawCallPhone(view.cx, view.cy); setQuest(); } placePrompt(); placeDlg(); }
-    else { if (!menuOpen && !ovOpen && !away) update(dt);
-    render(); placePrompt(); placeDlg(); }
+    if (story.mg) { if (!menuOpen && !ovOpen && !away) { minigameUpdate(dt); rhUpdate(dt); } perfMark('update'); setUseEdge(false); if (story.mg) { minigameRender(); rhRender(); drawCallPhone(view.cx, view.cy); setQuest(); } placePrompt(); placeDlg(); perfMark('render'); }
+    else { if (!menuOpen && !ovOpen && !away) update(dt); perfMark('update');
+    render(); placePrompt(); placeDlg(); perfMark('render'); }
     hintTick(ovOpen); // a level hint that is due pauses the game (game/ui/hints.js)
     syncAudio(away); // the audio scene, pause and the sound switch (game/audio.js)
+    perfMark('audio');
     document.body.classList.toggle('inrhythm', !!(RH || (story.mg && story.mg.song && story.mg.phase === 'rec'))); // the quest card makes room for the arrow strip
   } catch (err) { noteErr(err); setPrev(performance.now()); }
+  perfFrameEnd();
 }
 
 export { frame };

@@ -9,7 +9,6 @@
   "layers": [
     { "layer": 0, "name": "base" },
     { "layer": 1, "name": "pads" },
-    { "layer": 2, "name": "keys" },
-    { "layer": 3, "name": "brass" }
+    { "layer": 2, "name": "keys" }
   ]
 }

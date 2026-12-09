@@ -6,6 +6,7 @@
 // dist/_headers and dist/.htaccess tell the web server how long browsers may cache what (tools/cache-headers.mjs).
 //
 //   --no-audio-convert   (or AUDIO_CONVERT=0) ship the WAVs only
+//   --no-minify          keep dist/index.html readable (npm run dev never minifies: easier debugging)
 //
 //   node tools/build.mjs            build once
 //   node tools/build.mjs --watch    rebuild on every change
@@ -20,6 +21,8 @@ const DIST = path.join(ROOT, 'dist');
 const watch = process.argv.includes('--watch');
 const port = Number((process.argv.find(a => a.startsWith('--port=')) || '').slice(7)) || 8080;
 const audioConvert = !process.argv.includes('--no-audio-convert') && process.env.AUDIO_CONVERT !== '0';
+// the game's script and styles minified (about half the size, faster to parse on phones); not while developing
+const minify = !watch && !process.argv.includes('--no-minify');
 
 const common = {
   bundle: true, write: false, charset: 'utf8', logLevel: 'warning',
@@ -27,8 +30,8 @@ const common = {
   // the wage audio engine lives in src/engine/wage; game code imports it as '@wage'
   alias: { '@wage': path.join(ROOT, 'src/engine/wage/src/index.js') },
 };
-const jsOpts = entry => ({ ...common, entryPoints: [path.join(ROOT, entry)], format: 'iife', banner: { js: "'use strict';" } });
-const cssOpts = { ...common, entryPoints: [path.join(ROOT, 'css/main.css')] };
+const jsOpts = (entry, min = minify) => ({ ...common, minify: min, entryPoints: [path.join(ROOT, entry)], format: 'iife', banner: { js: "'use strict';" } });
+const cssOpts = { ...common, minify, entryPoints: [path.join(ROOT, 'css/main.css')] };
 
 // a script inside <script>: nothing in it may end the element or open an HTML comment
 const safeScript = s => s.replace(/<\/script/gi, '<\\/script').replace(/<script/gi, '\\x3Cscript').replace(/<!--/g, '\\x3C!--');
@@ -53,7 +56,7 @@ function copyDir(from, to) {
 
 async function buildAll() {
   const t0 = Date.now();
-  const [css, game, test] = await Promise.all([esbuild.build(cssOpts), esbuild.build(jsOpts('src/main.js')), esbuild.build(jsOpts('src/debug/test-entry.js'))]);
+  const [css, game, test] = await Promise.all([esbuild.build(cssOpts), esbuild.build(jsOpts('src/main.js')), esbuild.build(jsOpts('src/debug/test-entry.js', false))]);
   const cssText = css.outputFiles[0].text;
   fs.mkdirSync(DIST, { recursive: true });
   fs.writeFileSync(path.join(DIST, 'index.html'), page(cssText, game.outputFiles[0].text));
@@ -64,7 +67,7 @@ async function buildAll() {
     catch (e) { console.warn('audio: conversion failed, shipping the WAVs only:', e.message); }
   }
   writeHeaderFiles(DIST);
-  console.log(`built dist/index.html and dist/test.html in ${Date.now() - t0} ms`);
+  console.log(`built dist/index.html (${Math.round(fs.statSync(path.join(DIST, 'index.html')).size / 1024)} kB${minify ? ', minified' : ''}) and dist/test.html in ${Date.now() - t0} ms`);
 }
 
 try { await buildAll(); } catch (e) { if (!watch) process.exit(1); }

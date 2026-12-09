@@ -14,6 +14,7 @@
  * @property {(scene: string|null, opts?: object) => any} enterScene     make this scene's sounds current (null: silence)
  * @property {(name: string, opts?: object) => any} fx                  a one-shot of the current scene -> voice or null
  * @property {(name: string, opts?: object) => any} stinger             a win/lose jingle (ducks the music) -> voice or null
+ * @property {(name: string, opts?: {rate?: number, volume?: number, tone?: number, fadeIn?: number}) => any} loop   a held loop of the current scene with live pitch -> handle or null
  * @property {(layers: Array<number|string>, opts?: object) => any} setLayers   the exact mix of soundtrack layers
  * @property {(layer: number|string, on: boolean, opts?: object) => any} setLayer
  * @property {(note: number|string, velocity?: number, opts?: {delay?: number}) => any} noteOn   the current scene's sampler (delay: seconds from now)
@@ -32,10 +33,12 @@
  * @property {(bus: string, value: number) => any} setVolume             'master' | 'music' | 'fx' | 'stinger' | 'sampler'
  */
 
+import { TRANSITIONS } from '../../AudioSettings.js';
+
 /** @type {AudioBackend} */
 const NULL_BACKEND = {
   name: 'none',
-  enterScene() {}, fx() { return null; }, stinger() { return null; }, setLayers() {}, setLayer() {},
+  enterScene() {}, fx() { return null; }, stinger() { return null; }, loop() { return null; }, setLayers() {}, setLayer() {},
   noteOn() { return null; }, noteOff() {}, allNotesOff() {}, hasSampler() { return false; }, duckMusic() {}, prefetch() {}, loadInstrument() { return Promise.resolve(null); }, playNote() { return null; }, unloadInstrument() {}, loadMidi() { return Promise.resolve(null); }, midi() { return null; }, setPaused() {}, setEnabled() {}, setVolume() {},
 };
 
@@ -78,14 +81,23 @@ const gameAudio = {
   /** once per frame: the scene the game is in (and the layers it wants), whether (and why) it is paused, whether sound is on.
       A new scene starts with its layers; a change of layers within a scene fades in on the next bar. */
   sync({ scene, layers, paused, pauseKind, enabled }) {
-    this.setEnabled(enabled); this.setPaused(paused, pauseKind);
-    if (scene === undefined) return;
-    if (scene !== state.scene) this.enterScene(scene, layers ? { layers } : undefined);
-    else if (layers && !sameLayers(layers, state.layers)) this.setLayers(layers, { fade: 2, quantize: 'bar' });
+    this.setEnabled(enabled);
+    // leaving the menu into another scene (menu > Map, and back): switch the scene while the music is still paused,
+    // then let it back in, so the old scene's music never comes up for a moment in between
+    const unpausing = !paused && state.paused;
+    if (!unpausing) this.setPaused(paused, pauseKind);
+    if (scene !== undefined) {
+      if (scene !== state.scene) this.enterScene(scene, layers ? { layers } : undefined);
+      else if (layers && !sameLayers(layers, state.layers)) this.setLayers(layers, { fade: TRANSITIONS.layerFade, quantize: TRANSITIONS.layerQuantize });
+    }
+    if (unpausing) this.setPaused(paused, pauseKind);
   },
 
   fx(name, opts) { return guard('fx', () => backend.fx(name, opts), null); },
   stinger(name, opts) { return guard('stinger', () => backend.stinger(name, opts), null); },
+  /* a held loop (the race engine): start once, then handle.set({ rate, volume, tone }) every frame; null while the scene
+     is not loaded or without the engine (keep a synth fallback and try again later) */
+  loop(name, opts) { return guard('loop', () => (backend.loop ? backend.loop(name, opts) : null), null); },
   setLayers(layers, opts) { state.layers = layers ? [...layers] : null; return guard('setLayers', () => backend.setLayers(layers, opts)); },
   setLayer(layer, on, opts) { return guard('setLayer', () => backend.setLayer(layer, on, opts)); },
   noteOn(note, velocity, opts) { return guard('noteOn', () => backend.noteOn(note, velocity, opts), null); },

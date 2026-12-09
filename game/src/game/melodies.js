@@ -11,16 +11,9 @@
 
    Channel 10 (MIDI drums) never goes to a sampler: its notes name a noise the synth makes (DRUMS). */
 import { gameAudio } from '../engine/audio/audio.js';
+import { DRUMS, MELODIES } from '../AudioSettings.js';   // which sampler plays which melody, the drum notes
 
 const DRUM_CH = 9;                                                    // MIDI channel 10, counted from 0
-const DRUMS = { 36: 'kick', 38: 'snare', 42: 'hat', 75: 'flap', 76: 'drill' };
-const MELODIES = {
-  church: { instrument: 'bell', opts: { range: 24 }, velocity: 100 },            // the bell ringers' peal (C3..C4)
-  market: { instrument: 'trumpet', velocity: 105, release: true },              // Jingle Bells on the trumpet
-  forest: { instrument: 'bird', velocity: 110 },                                // the bird's song (A3..G4 on the sampler)
-  station: { instrument: 'bell', opts: { range: 24 }, velocity: 100 },           // the station gong (G4..G5)
-  studio: { tracks: { 0: { instrument: 'bell', opts: { range: 24 } }, 1: { instrument: 'trumpet', release: true }, 3: { instrument: 'bird' } } },
-};
 const freq = n => 440 * Math.pow(2, (n - 69) / 12);
 const noteOf = f => Math.round(69 + 12 * Math.log2(f / 440));
 const instruments = m => (m.tracks ? Object.values(m.tracks) : [m]);
@@ -32,7 +25,7 @@ function prepareMelody(scene) {
   gameAudio.loadMidi(scene).then(song => {
     if (!song) return;
     for (const [ch, i] of Object.entries(m.tracks || { all: m })) {
-      const warm = song.notes.filter(n => n.channel !== DRUM_CH && (ch === 'all' || n.channel === +ch)).map(n => n.note);
+      const warm = song.notes.filter(n => n.channel !== DRUM_CH && (ch === 'all' || n.channel === +ch)).map(n => n.note + (i.shift || 0));
       gameAudio.loadInstrument(i.instrument, { ...i.opts, warm });
     }
   });
@@ -68,7 +61,7 @@ function stepNotes(scene, steps) {
 function playMelodyNote(scene, note, velocity, duration, channel) {
   const m = MELODIES[scene], i = m && instrumentFor(m, channel);
   if (!i || note == null || channel === DRUM_CH) return false;
-  const v = gameAudio.playNote(i.instrument, note, velocity || i.velocity || m.velocity || 100);
+  const v = gameAudio.playNote(i.instrument, note + (i.shift || 0), velocity || i.velocity || m.velocity || 100);
   if (!v) return false;
   if (i.release && duration > 0 && v.release) { try { v.release(0.08, v.startTime + duration); } catch (e) {} }
   return true;
@@ -83,7 +76,7 @@ function playMelody(scene) {
   let ok = false;
   for (const n of song.notes) {
     const i = instrumentFor(m, n.channel); if (!i || n.channel === DRUM_CH) continue;
-    const v = gameAudio.playNote(i.instrument, n.note, n.velocity || i.velocity || m.velocity, { delay: 0.05 + n.time - t0 });
+    const v = gameAudio.playNote(i.instrument, n.note + (i.shift || 0), n.velocity || i.velocity || m.velocity, { delay: 0.05 + n.time - t0 });
     if (!v) continue; ok = true;
     if (i.release && v.release) { try { v.release(0.08, v.startTime + n.duration); } catch (e) {} }
   }

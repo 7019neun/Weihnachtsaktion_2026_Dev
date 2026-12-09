@@ -33,7 +33,7 @@ Object.assign(L, {
   amb: { en: 'Ambience', de: 'Atmo' },
   noFx: { en: 'no ambience, no FX', de: 'keine Atmo, keine FX' },
   copy: { en: 'Copy levels', de: 'Pegel kopieren' },
-  copied: { en: 'Copied: paste into src/engine/audio/levels.js', de: 'Kopiert: in src/engine/audio/levels.js einfügen' },
+  copied: { en: 'Copied: paste into src/AudioSettings.js', de: 'Kopiert: in src/AudioSettings.js einfügen' },
 });
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -74,7 +74,7 @@ reset.addEventListener('click', () => { const d = dev(); if (d) { d.resetMix(); 
 copyBtn.addEventListener('click', () => {
   const d = dev(); if (!d) return;
   const text = d.levelsText();
-  try { console.log('[audio] levels for src/engine/audio/levels.js:\n' + text); } catch (e) {}
+  try { console.log('[audio] levels for src/AudioSettings.js:\n' + text); } catch (e) {}
   const done = () => { copyBtn.textContent = tr(L.copied); setTimeout(() => { copyBtn.textContent = tr(L.copy); }, 2500); };
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, done); else done();
 });
@@ -111,12 +111,16 @@ function build() {
   const mix = d.mix;
   faders.replaceChildren(...d.buses.map(b => fader(busName(b), mix[b], v => gameAudio.setVolume(b, v))));
 
-  // the playing scene's atmosphere and FX, each with its own level (src/engine/audio/levels.js)
+  // the playing scene's atmosphere and FX, each with its own level (src/AudioSettings.js)
   const rows = [];
   if (s && s.ambience && s.ambience.enabled) rows.push(fader(tr(L.amb), s.ambience.volume, v => d.setAmbienceLevel(s.name, v)));
   if (s && s.fx) for (const name of s.fx.sounds.keys()) {
     const lv = (d.levels.FX[s.name] && d.levels.FX[s.name][name] != null) ? d.levels.FX[s.name][name] : 1;
     rows.push(fxRow('FX ' + name, lv, v => d.setFxLevel(s.name, name, v), () => gameAudio.fx(name)));
+  }
+  if (s && s.loops) for (const name of s.loops.names) {
+    const lv = (d.levels.LOOPS[s.name] && d.levels.LOOPS[s.name][name] != null) ? d.levels.LOOPS[s.name][name] : 1;
+    rows.push(fader('Loop ' + name, lv, v => d.setLoopLevel(s.name, name, v)));
   }
   hereFaders.replaceChildren(...(rows.length ? rows : [el('span', 'dnone', tr(L.noFx))]));
   builtFor = (d.playing || '') + '|' + (st && st.ready ? 'r' : '');

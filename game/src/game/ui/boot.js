@@ -9,6 +9,7 @@ import { acx } from '../../engine/audio/context.js';
 import { gameAudio } from '../../engine/audio/audio.js';
 import { wageStatus } from '../../engine/audio/wage-backend.js';
 import { UI } from '../../data/texts.js';
+import { perfEvent } from '../../engine/perf.js';
 
 Object.assign(UI.en, { bStart: 'Start', bLoad: 'Loading music …', bHint: 'Sound on!', aLoad: 'Loading music …' });
 Object.assign(UI.de, { bStart: 'Start', bLoad: 'Musik wird geladen …', bHint: 'Ton an!', aLoad: 'Musik wird geladen …' });
@@ -32,11 +33,13 @@ if (boot) boot.hidden = !open;
 function start() {
   if (!open || !ready) return;
   open = false; boot.hidden = true;
+  perfEvent('boot', 'start tapped', performance.now());
   const c = acx(); if (c && c.state !== 'running' && c.resume) c.resume().catch(() => {});
   const play = $('tplay'); if (play && !$('title').hidden) setTimeout(() => { try { play.focus(); } catch (e) {} }, 0);
 }
 function setReady() {
   if (ready) return; ready = true;
+  perfEvent('boot', 'start screen ready', performance.now(), { waitedMs: Math.round(performance.now() - t0) });
   boot.classList.add('ready');
   $('bootgo').hidden = false;
   setTimeout(() => { try { $('bootgo').focus(); } catch (e) {} }, 0);

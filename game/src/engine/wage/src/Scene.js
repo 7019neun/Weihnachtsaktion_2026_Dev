@@ -2,6 +2,7 @@ import { Soundtrack } from './Soundtrack.js';
 import { FxBank, StingerBank } from './SoundBank.js';
 import { SceneSampler } from './SceneSampler.js';
 import { Ambience } from './Ambience.js';
+import { LoopBank } from './LoopBank.js';
 import { ID_RE } from './naming.js';
 import { SceneDefinitionError, SceneLoadError } from './errors.js';
 
@@ -13,6 +14,7 @@ import { SceneDefinitionError, SceneLoadError } from './errors.js';
  *   scene.stingers    StingerBank  win/lose jingles
  *   scene.sampler     SceneSampler pitched sampler (optional)
  *   scene.ambience    Ambience     a looping atmosphere under the music (optional)
+ *   scene.loops       LoopBank     held loops with live pitch / volume / tone (car engine)
  *
  * Definition: { name, layers?, bars?, bpm?, beatsPerBar?, volume?, fx?: string[], stingers?: string[], sampler? }
  *
@@ -46,9 +48,10 @@ export class Scene {
     this.stingers = new StingerBank(this, this._validNames(def.stingers, 'stinger'));
     this.sampler = new SceneSampler(this, def.sampler);
     this.ambience = new Ambience(this, def);
+    this.loops = new LoopBank(this, this._validNames(def.loops, 'loop'));
   }
 
-  get components() { return [this.soundtrack, this.fx, this.stingers, this.sampler, this.ambience]; }
+  get components() { return [this.soundtrack, this.fx, this.stingers, this.sampler, this.ambience, this.loops]; }
 
   /** Idempotent. Resolves with the scene once everything that could be loaded is loaded. */
   load() {
@@ -61,7 +64,7 @@ export class Scene {
     const results = await Promise.allSettled(this.components.map((c) => c.load()));
     if (this.state === 'unloaded') return this;
     results.forEach((r) => { if (r.status === 'rejected') this._error(r.reason); });
-    for (const e of [...this.fx.errors, ...this.stingers.errors, ...this.sampler.errors]) this._error(e);
+    for (const e of [...this.fx.errors, ...this.stingers.errors, ...this.sampler.errors, ...this.loops.errors]) this._error(e);
     this.state = 'ready';
     if (this.engine.options.strict && this.errors.length) throw new SceneLoadError(this.name, this.errors);
     return this;
@@ -74,6 +77,7 @@ export class Scene {
     this.stingers.stop({ fade });
     this.sampler.stop({ fade: Math.min(fade, 0.3) });
     this.ambience.stop({ fade });
+    this.loops.stop({ fade: Math.min(fade, 0.3) });
   }
 
   /**

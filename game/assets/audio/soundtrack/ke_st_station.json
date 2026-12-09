@@ -1,12 +1,11 @@
 {
   "$schema": "../../../docs/schema/ke-soundtrack.schema.json",
   "type": "ke-soundtrack",
-  "scene": "menu",
-  "key": "Eb major",
-  "bpm": 62,
-  "bars": 16,
+  "scene": "station",
+  "bpm": 120,
+  "bars": 4,
   "beatsPerBar": 4,
   "layers": [
     { "layer": 0, "name": "base" }
-  ]
+]
 }

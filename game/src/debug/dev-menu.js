@@ -22,6 +22,7 @@ import { invSync } from '../scenes/garage/garage.js';
 import { travelMap } from '../game/travel-map.js';
 import { startIntro, startOutro } from '../scenes/cutscenes/intro.js';
 import './audio-dev.js'; // the Audio section: engine state, audio scene, layers, mixer
+import './perf-monitor.js'; // the Performance section and overlay: frame times, CPU, memory, loading times, audio metrics
 
 /* ---------- developer menu: jump straight to a level (tap the menu title 5 times, press + or open the page with #dev) ---------- */
 const DEV_ITEMS = [
