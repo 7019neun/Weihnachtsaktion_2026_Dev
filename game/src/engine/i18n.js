@@ -2,7 +2,7 @@
 
 /* ---------- language ---------- */
 const RM = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
-let lang = (navigator.language || 'en').toLowerCase().startsWith('de') ? 'de' : 'en';
+let lang = 'de'; // German by default (Dec 9); the start screen switches it, the choice is remembered
 try { const s = localStorage.getItem('fp-lang'); if (s === 'en' || s === 'de') lang = s; } catch (e) {}
 const tr = o => o[lang];
 const Ln = (who, en, de) => ({ who, en, de });

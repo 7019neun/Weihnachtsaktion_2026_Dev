@@ -3,10 +3,8 @@ import { $ } from '../engine/canvas.js';
 import { actors, cur } from '../engine/tilemap.js';
 import { NOTES, ROOST_TOP, SLOT_X } from '../scenes/garden/sprites.js';
 import { Ln, lang, tr } from '../engine/i18n.js';
-import { UI } from '../data/texts.js';
 import { story } from './state.js';
 import { thinkShow } from './hud.js';
-import { snd } from '../engine/audio/synth.js';
 import { frozen, heart, p, parts } from './player.js';
 import { allHens } from './hens.js';
 import { say } from './dialog.js';
@@ -56,7 +54,7 @@ function updateNew(dt) {
 }
 function extraLang() {
   travelMap.refresh(); if (daw.built) dawRefresh();
-  $('tlang').textContent = '🌐 ' + (lang === 'en' ? 'English' : 'Deutsch'); $('tsnd').textContent = '♪ ' + UI[lang].mSndT + ': ' + (snd ? UI[lang].mOn : UI[lang].mOff);
+  $('tlang').textContent = '🌐 ' + (lang === 'en' ? 'English' : 'Deutsch');
   if (story.recording) $('rect').textContent = 'REC · ' + tr(SRC[story.recording.id].lab);
   document.title = document.title;
 }

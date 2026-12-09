@@ -102,7 +102,7 @@ body.tc .title .mhint { display: block; }
 
 /* the start screen (src/game/ui/boot.js) over the title screen, and the "loading music" badge */
 .boot { z-index: 12; cursor: default; }
-.boot.ready { cursor: pointer; }
+.boot .btns[hidden], .boot #tplay[hidden] { display: none; } /* Start appears once the music is ready (ui/boot.js) */
 .boot .bload { display: grid; justify-items: center; gap: 8px; font-size: 21px; letter-spacing: .06em; color: #fff6e6; }
 .boot.ready .bload { display: none; }
 .boot .bbar { position: relative; display: block; width: 180px; height: 8px; background: rgba(255, 246, 230, .18); box-shadow: var(--ol); overflow: hidden; }
@@ -120,3 +120,21 @@ body.tc .title .mhint { display: block; }
 .hints { font-size: 21px; margin: 4px 0 10px; }
 .hintgo { font-size: 17px; letter-spacing: .06em; text-transform: uppercase; text-align: right; opacity: .6; }
 @media (prefers-reduced-motion: reduce) { .hintc { animation: none; } }
+
+/* the start screen in the style of the printed card (Dec 9): black and white only, the tree-and-snowflake pattern
+   behind (src/game/ui/start-pattern.js) */
+.boot { background: #ffffff; color: #000000; --bo: 0 calc(-1 * var(--px)) 0 0 #000, 0 var(--px) 0 0 #000, calc(-1 * var(--px)) 0 0 0 #000, var(--px) 0 0 0 #000; }
+.boot .bpat { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.boot .bpat canvas { display: block; }
+.boot h1 { color: #000000; text-shadow: none; }
+.boot h1, .boot .tsub { white-space: pre-line; } /* the line breaks are in the text (bTitle, bSub in ui/boot.js) */
+.boot .tsub { opacity: 1; }
+.boot .bload { color: #000000; }
+.boot .bbar { background: #ffffff; box-shadow: var(--bo); }
+.boot .bbar i { background: #000000; }
+.boot .mb.prim { background: #000000; color: #ffffff; box-shadow: var(--bo); }
+.boot .mb.prim:hover { background: #333333; }
+.boot .chip { background: #ffffff; color: #000000; box-shadow: var(--bo); filter: grayscale(1); } /* grayscale: the globe emoji too */
+.boot .chip:hover { background: #000000; color: #ffffff; }
+.boot .mhint { opacity: 1; background: #ffffff; }
+.boot button:focus-visible { outline-color: #000000; }

@@ -68,41 +68,19 @@
 <!-- level hints (Dec 8): explains a level once, the game waits until it is tapped away (src/game/ui/hints.js) -->
 <div id="hintov" class="hintov" hidden><div class="hintc" role="dialog" aria-modal="true" aria-labelledby="hinth"><div class="qt" id="hintt"></div><div class="hinth" id="hinth"></div><p class="hints" id="hints"></p><div class="hintgo" id="hintgo"></div></div></div>
 <div id="rec" class="rec" hidden><span class="dot"></span><span id="rect">REC</span><span class="mt"><i id="recb"></i></span></div>
-<div id="title" class="ov title">
-  <div class="snow" id="snow" aria-hidden="true"></div>
-  <div class="box" id="tmain">
-    <canvas id="tlogo" class="kflogo tlogo" width="28" height="16" role="img" aria-label="Klangerfinder"></canvas>
-    <canvas id="thc" width="40" height="30" aria-hidden="true"></canvas>
-    <div><h1 data-i="tTitle">Santa Needs Help</h1><div class="tsub" data-i="tSub">A Klangerfinder Christmas adventure</div></div>
-    <div class="btns">
-      <button id="tplay" class="mb prim" type="button" data-i="tPlay">Play</button>
-      <button id="thow" class="mb" type="button" data-i="tHow">Instructions</button>
-    </div>
-    <p class="mhint" data-i="tMob"></p>
-    <div class="tfoot"><button id="tlang" class="chip" type="button"></button><button id="tsnd" class="chip" type="button"></button></div>
-  </div>
-  <div class="box" id="thelp" hidden>
-    <div class="card">
-      <div class="cardh"><h2 data-i="tHow">Instructions</h2></div>
-      <p data-i="tGoal"></p>
-      <div class="keys">
-        <div class="kr"><div><span class="kb"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> <kbd>&larr;&uarr;&darr;&rarr;</kbd></span><span class="tcb"><kbd data-i="kStick">Joystick</kbd></span></div><div class="kd"><b data-i="kWalk"></b><span class="kbn" data-i="kWalkN"></span></div></div>
-        <div class="kr"><div><kbd>ENTER</kbd></div><div class="kd"><b data-i="kUse"></b><span data-i="kUseN"></span></div></div>
-        <div class="kr"><div><span class="kb"><kbd>SPACE</kbd></span><span class="tcb"><kbd data-i="bJump"></kbd></span></div><div class="kd"><b data-i="kJump"></b><span data-i="kJumpN"></span></div></div>
-        <div class="kr"><div><span class="kb"><kbd>SHIFT</kbd></span><span class="tcb"><kbd data-i="kStickRun">Joystick to the edge</kbd></span></div><div class="kd"><b data-i="kSprint"></b><span data-i="kSprintN"></span></div></div>
-        <div class="kr"><div><span class="kb"><kbd>ESC</kbd></span><span class="tcb"><kbd>&#8600;K</kbd></span></div><div class="kd"><b data-i="menu"></b><span data-i="kMenuN"></span></div></div>
-      </div>
-      <div class="rr"><button id="tback" class="mb" type="button" data-i="tBack">Back</button><button id="tplay2" class="mb prim" type="button" data-i="tPlay">Play</button></div>
-    </div>
-  </div>
-</div>
-<!-- the start screen (src/game/ui/boot.js): loads the title music, its tap unlocks audio -->
+<!-- the start screen (src/game/ui/boot.js): the only screen before the game (Dec 9: the title screen is gone).
+     Its background is the pattern of the printed Christmas card (src/game/ui/start-pattern.js), the title in its opening.
+     It loads the title music; "Start" unlocks audio and starts the intro cutscene. The language can be switched here. -->
 <div id="boot" class="ov title boot">
+  <div class="bpat" id="bpat" aria-hidden="true"></div>
   <div class="box">
-    <div><h1 data-i="tTitle">Santa Needs Help</h1><div class="tsub" data-i="tSub">A Klangerfinder Christmas adventure</div></div>
+    <div><h1 data-i="bTitle">Santa
+needs help</h1><div class="tsub" data-i="bSub">A Klangerfinder
+Christmas adventure</div></div>
     <div class="bload" aria-live="polite"><span class="bbar" aria-hidden="true"><i></i></span><span data-i="bLoad">Loading music …</span></div>
-    <button id="bootgo" class="mb prim" type="button" data-i="bStart" hidden>Start</button>
+    <div class="btns"><button id="tplay" class="mb prim" type="button" data-i="bStart" hidden>Start</button></div>
     <p class="mhint" data-i="bHint">Sound on!</p>
+    <div class="tfoot"><button id="tlang" class="chip" type="button"></button></div>
   </div>
 </div>
 <div id="aload" class="chip aload" role="status" aria-live="polite" hidden><span aria-hidden="true">&#9835;</span> <span data-i="aLoad">Loading music …</span></div>
