@@ -9,7 +9,7 @@
    Steering keys are swapped to match (screen right = world -x); the player's car and the HUD are drawn unmirrored. */
 const RACE_ONLY = false;
 const RC = { SEG: 200, U: 1100, CAMH: 1000, DRAW: 112, F: 150, TOP: 12000, CRUISE: 9300, BOOST: 11400, BRAKE: 6400, TRAFFIC: 5600, ONC: 6200, CLEAR: 1450, SLAB: 160, WL: -1.25, WR: 3.6, ZMIN: 110, CURV: 1.4 };
-RC.DIST = RC.CRUISE * 56; // half length (Nov 10): about 1 minute, two laps through the four underpasses
+RC.DIST = RC.BOOST * 29; // Dec 9: the fastest possible run (boost all the way, no crash) takes 30 s from GO (about 2.2 s to get up to speed); at cruising speed about 36 s
 const rcH = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 const rcHexRGB = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 const rcCss = c => 'rgb(' + Math.round(c[0]) + ',' + Math.round(c[1]) + ',' + Math.round(c[2]) + ')';

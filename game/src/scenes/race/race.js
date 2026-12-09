@@ -94,15 +94,12 @@ function rcUpdate(dt) {
         if (dz > -40 && dz < 290 && Math.abs(c.x - m.px) < (c.w + 0.4) / 2 * 0.92) { rcCrash(m, m.px < c.x ? -0.2 : 0.2); break; }
       }
     }
-    // underpass names
-    const ahead = (Math.floor(pz / SEG) + 12);
-    if (T.nm[ahead % N] && m.lastNm !== ahead) { m.lastNm = ahead; toast(tr({ en: T.nm[ahead % N], de: T.nm[ahead % N] }), 2.2); }
     if (m.phase === 'race' && (m.dist >= RC.DIST || m.t > 90)) {
       // over the finish line: a short chime and straight into the arrival cutscene (no slow-down, no text)
       m.phase = 'finish'; m.finT = 0; tone(659.25, 0.2, 'triangle', 0.06); tone(880, 0.25, 'triangle', 0.06, 0.12); tone(1046.5, 0.5, 'triangle', 0.06, 0.26);
       if (story.stage >= 12) rcScoreShow(m); // a drive after the ending: the scoreboard first, closing it plays the short arrival
       else { story.fadeDir = 1;
-      story.fadeCb = () => { rcAudioStop(story.mg); story.mg = null; startHomeCut(story.stage >= 12); }; } // story race: drive home, walk up past the hens, then the studio. Replay after the ending: only until the player is out of the car
+      story.fadeCb = () => { rcAudioStop(story.mg); story.mg = null; startHomeCut(story.stage >= 12); }; } // the car arrives home and the player gets out; story race: then a cut to the studio
     }
     if (m.phase === 'finish') m.finT += dt;
     if (m.phase === 'race') m.rt = (m.rt || 0) + dt; // the run time (from GO to the finish line)

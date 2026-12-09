@@ -12,7 +12,7 @@ import { enterMap } from '../../game/world.js';
 import { SPAWN } from '../../game/places.js';
 import { clack, sweep } from '../../engine/audio/sounds.js';
 
-/* ---------- after the race: the car arrives home, you get out and walk up past the hens to the office ----------
+/* ---------- after the race: the car arrives home, you get out and set off towards the office, then a cut to the studio ----------
    Stage 8.8, input frozen (story.cut). ENTER or a tap skips straight to the studio. */
 const HOME_STOP = { x: 13 * T + 4, y: 29.3 * T };
 function startHomeCut(replay) { // replay (after the ending): only the car arriving and the player getting out
@@ -33,14 +33,13 @@ function homeCheer() {
   thinkShow({ en: 'Hi girls! We\u2019ve got all four sounds.', de: 'Hallo Mädels! Wir haben alle vier Klänge.' }, 2.6);
 }
 function endHomeCut() {
-  const C = story.cut; if (!C) return; story.cut = null; setCamFocus(null);
+  const C = story.cut; if (!C || C.fading) return; story.cut = null; setCamFocus(null);
   if (C.replay) { enyaq.x = C.x1; if (p.hide) { p.x = 17.5 * T; p.y = 38 * T + 14; p.dir = 'd'; } p.hide = false; p.moving = false; p.anim = 0; setQSig('#'); return; } // back to free play right here
   enyaq.x = C.x1; p.hide = false; p.moving = false; p.anim = 0;
-  tone(392, 0.08, 'triangle', 0.04); tone(523.25, 0.12, 'triangle', 0.04, 0.07); // the office door
   story.fadeDir = 1; story.fadeCb = () => { story.stage = 9; setQSig('#'); enterMap('studio', SPAWN.studio); };
 }
 function updateHomeCut(dt) {
-  const C = story.cut; if (!C || story.fadeDir > 0) return;
+  const C = story.cut; if (!C || (story.fadeDir > 0 && !C.fading)) return;
   C.t += dt;
   if (C.ph === 'drive') {
     const k = Math.min(1, C.t / 2.3), e = 1 - Math.pow(1 - k, 3);
@@ -51,7 +50,13 @@ function updateHomeCut(dt) {
   }
   if (C.ph === 'park') {
     if (C.t > 0.5 && p.hide) { p.hide = false; p.x = C.replay ? 17.5 * T : C.x1 + 80; /* replay: clear of the car's collision, the player walks from here */ p.y = 38 * T + 14; p.dir = 'd'; clack(0, 0.08); puff(4, 8); }
-    if (C.t > 1.0) { if (C.replay) { clack(0, 0.06); endHomeCut(); return; } C.ph = 'walk'; C.t = 0; setCamFocus(null); clack(0, 0.06); }
+    if (C.t > 1.0) { clack(0, 0.06); if (C.replay) { endHomeCut(); return; } C.ph = 'walk'; C.t = 0; setCamFocus(null); } // a replay goes back to free play; the story: the player sets off towards the office
+    return;
+  }
+  // the story (Dec 9): after a short bit of the walk towards the office, it fades out (the player keeps walking into the fade), then the studio
+  if (!C.fading && C.t > 1.6) {
+    C.fading = true; story.fadeDir = 1;
+    story.fadeCb = () => { story.cut = null; p.moving = false; p.anim = 0; story.stage = 9; setQSig('#'); enterMap('studio', SPAWN.studio); };
     return;
   }
   // walk the path

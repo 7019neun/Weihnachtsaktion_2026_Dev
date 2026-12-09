@@ -35,7 +35,10 @@ function headBubble(el, extraLift, who) {
 }
 function placeDlg() { if (!dlg.open) return; const l = dlg.lines[dlg.i]; let who = l && l.who ? actors.find(n => n.team === l.who) : null;
   if (dlg.lines === SCENES.phone && !$('toast').hidden) $('toast').hidden = true; /* the 'Ari is calling' line would sit on her bubble */
-  if (l && l.who === 'ariV') { const q = callPos(); who = { x: q.x, y: q.y + 30 - 2 }; } /* Ari on the phone: the bubble points at the phone next to the player */ if (l && l.at) who = typeof l.at === 'function' ? l.at() : l.at; /* a line with its own anchor (the intro call) */ $('dlg').classList.toggle('office', !!(cur && cur.name === 'office') || dlg.lines === SCENES.phone || !!(l && l.at)); /* the compact bubble: office scenes and Ari's call */ headBubble($('dlg'), 0, who || null); }
+  if (l && l.who === 'ariV') { const q = callPos(); who = { x: q.x, y: q.y + 30 - 2 }; } /* Ari on the phone: the bubble points at the phone next to the player */ if (l && l.at) who = typeof l.at === 'function' ? l.at() : l.at; /* a line with its own anchor (the intro call) */ $('dlg').classList.toggle('office', !!(cur && cur.name === 'office') || dlg.lines === SCENES.phone || !!(l && l.at)); /* the compact bubble: office scenes and Ari's call */ const at = id => (l && l.chorusAt && l.chorusAt[id]) || [0, 0], sc = cv.clientWidth / VW; /* a chorus bubble moved sideways and up */
+  const sh = (a, id) => a && at(id)[0] ? { x: a.x, y: a.y, sit: a.sit, bx: a.x + at(id)[0] } : a;
+  headBubble($('dlg'), at(l && l.who)[1] * sc, sh(who, l && l.who) || null);
+  document.querySelectorAll('.dlg.cheer').forEach(el => headBubble(el, at(el.dataset.who)[1] * sc, sh(actors.find(n => n.team === el.dataset.who), el.dataset.who) || null)); /* the other voices of a chorus line (game/dialog.js) */ }
 function placeThink() {
   const el = $('think');
   if (!(story.think > 0) || dlg.open || story.fadeDir !== 0) { el.hidden = true; return; }

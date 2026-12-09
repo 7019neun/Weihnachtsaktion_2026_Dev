@@ -78,7 +78,7 @@ const SRC = {
 function missionQuest() {
   const m = story.mg; if (!m) return null;
   const ph = m.phase, NO = { en: '', de: '' }, Q = (k, h) => ({ k: 'm-' + k, h, s: NO });
-  if (m.rw) return ph === 'play' ? Q('rw', { en: 'Align the rose window', de: 'Richte das Rosenfenster aus' }) : Q('rw2', { en: 'Record the church bells', de: 'Nimm die Kirchenglocken auf' });
+  if (m.rw) return ph === 'play' || ph === 'demo' ? Q('rw', { en: 'Align the rose window', de: 'Richte das Rosenfenster aus' }) : Q('rw2', { en: 'Record the church bells', de: 'Nimm die Kirchenglocken auf' });
   if (m.tg) return Q('tg2', { en: 'Record the station sounds', de: 'Nimm die Bahnhofsklänge auf' });
   if (m.hj) return ph === 'play' ? Q('hj', { en: 'Climb up to the bird', de: 'Kletter hoch zum Vogel' }) : Q('hj2', { en: 'Record the bird song', de: 'Nimm den Vogelgesang auf' });
   if (m.mz) return Q('mz', { en: 'Get to the ladder', de: 'Komm zur Leiter' });

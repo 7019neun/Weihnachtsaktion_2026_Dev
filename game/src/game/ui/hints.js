@@ -13,11 +13,12 @@ import { dlg } from '../dialog.js';
 import { RH } from '../../minigames/rhythm.js';
 import { onOverlayEscape, setOv } from './overlays.js';
 import { menuOpen, onMenuOpen, setMenu } from './menu.js';
+import { flSteady } from '../effects.js';
 
 const L = (en, de) => ({ en, de });
 /* when: is this hint due now (the level has just started)? kb / tc: the text for keyboard / touch players */
 const HINTS = [
-  { k: 'walk', when: m => !m && cur.name === 'garden' && story.stage < 3, now: m => !m && story.stage < 3,
+  { k: 'walk', when: m => !m && cur.name === 'garden' && story.stage < 3 && flSteady(), /* after the flashlight has come on and stopped flickering (game/effects.js) */ now: m => !m && story.stage < 3,
     h: L('Getting around', 'Erste Schritte'),
     kb: L('Walk with WASD or the arrow keys, hold SHIFT to run. Walk up to things and press ENTER to talk, open or look.', 'Lauf mit WASD oder den Pfeiltasten, halte SHIFT zum Rennen. Geh zu Dingen hin und drück ENTER, um zu reden, zu öffnen oder nachzusehen.'),
     tc: L('Drag the joystick to walk, push it to the edge to run. Walk up to things and press ACTION to talk, open or look.', 'Zieh den Joystick zum Laufen, bis zum Rand zum Rennen. Geh zu Dingen hin und drück AKTION, um zu reden, zu öffnen oder nachzusehen.') },
@@ -25,8 +26,8 @@ const HINTS = [
     h: L('Find the hens', 'Finde die Hühner'),
     kb: L('Three hens are missing. Look all over the property and press ENTER next to a hen to pick her up. You can carry three, then put them on the roost in the pen. Hens run away: hold SHIFT to sprint, and SPACE jumps over the water.', 'Drei Hühner fehlen. Such das ganze Grundstück ab und drück ENTER neben einem Huhn, um es hochzuheben. Du kannst drei tragen und setzt sie dann auf die Stange im Stall. Hühner laufen weg: halte SHIFT zum Sprinten, LEERTASTE springt übers Wasser.'),
     tc: L('Three hens are missing. Look all over the property and press ACTION next to a hen to pick her up. You can carry three, then put them on the roost in the pen. Hens run away: push the joystick to the edge to sprint, and JUMP gets you over the water.', 'Drei Hühner fehlen. Such das ganze Grundstück ab und drück AKTION neben einem Huhn, um es hochzuheben. Du kannst drei tragen und setzt sie dann auf die Stange im Stall. Hühner laufen weg: drück den Joystick bis zum Rand zum Sprinten, SPRUNG bringt dich übers Wasser.') },
-  { k: 'church', when: m => m && m.rw && m.phase === 'play',
-    h: L('The rose window', 'Das Rosenfenster'),
+  { k: 'church', when: m => m && m.rw && m.phase === 'demo', now: m => m && m.rw && (m.phase === 'demo' || m.phase === 'play'), // first this card, then the demonstration (scenes/church/rose-window.js)
+    h: L('How it works', "So geht's"),
     kb: L('Bring the three clear panes to the bottom so the light falls on the bell. UP / DOWN picks a ring, LEFT / RIGHT turns it. You can also click a ring and drag it round with the mouse. The middle ring also turns the outer one.', 'Bring die drei klaren Scheiben nach unten, damit das Licht auf die Glocke fällt. HOCH / RUNTER wählt einen Ring, LINKS / RECHTS dreht ihn. Du kannst einen Ring auch anklicken und mit der Maus herumziehen. Der mittlere Ring dreht den äußeren mit.'),
     tc: L('Bring the three clear panes to the bottom so the light falls on the bell. Tap a ring to pick it, then tap its left or right half to turn it, or just swipe along the ring. The middle ring also turns the outer one.', 'Bring die drei klaren Scheiben nach unten, damit das Licht auf die Glocke fällt. Tipp einen Ring an und dann seine linke oder rechte Hälfte zum Drehen, oder wisch einfach am Ring entlang. Der mittlere Ring dreht den äußeren mit.') },
   { k: 'market', when: m => m && story.place === 'market' && !m.rc && m.phase === 'play',

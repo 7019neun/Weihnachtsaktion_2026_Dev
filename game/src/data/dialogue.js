@@ -53,7 +53,7 @@ const SCENES = {
   ],
   after: [
     Ln('ari', 'I just talked to Santa: he\'s really happy. We saved Christmas!!', 'Ich habe gerade mit Santa gesprochen: Er ist sehr zufrieden. Wir haben Weihnachten gerettet!!'),
-    Ln('nico', 'Yeeeeiiii!!', 'Yeeeeiiii!!'), Ln('florian', 'Yeeeeiiii!!', 'Yeeeeiiii!!'), Ln('valentin', 'Yeeeeiiii!!', 'Yeeeeiiii!!'), Ln('jonathan', 'Yeeeeiiii!!', 'Yeeeeiiii!!'),
+    Object.assign(Ln('nico', 'Yeeeeiiii!!', 'Yeeeeiiii!!'), { chorus: ['nico', 'florian', 'valentin', 'jonathan'], chorusAt: { nico: [14, 0], florian: [28, 12], valentin: [-20, 12], jonathan: [-16, 0] } }), // all four at once, each in their own bubble (game/dialog.js); chorusAt moves a bubble sideways and up (game px) so that they don't overlap at the meeting table
     Ln('fabio', 'The old way still works. I told you.', 'Die alte Art funktioniert immer noch. Hab ich doch gesagt.'),
     Ln('joel', 'Four sounds, one jingle. Not bad for a 23rd of December.', 'Vier Klänge, ein Jingle. Nicht schlecht für einen 23. Dezember.')
   ]

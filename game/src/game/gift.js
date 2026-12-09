@@ -1,6 +1,6 @@
-/* Santa's thank-you (Dec 8): at the ending, once the rainbow stands, a little silver bell comes down from the top of
-   the rainbow into the player's hands. It is the real bell every player gets from Klangerfinder, so it gets a moment
-   of its own: a star twinkles at the top of the rainbow, the bell floats down in a gentle sway with a trail of
+/* Santa's thank-you (Dec 8; Dec 9: the wooden snowflake with the little bell, sprites/ornament.js): at the ending, once
+   the rainbow stands, the ornament comes down from the top of the rainbow into the player's hands. It is the real
+   ornament every player gets from Klangerfinder, so it gets a moment of its own: a star twinkles at the top of the rainbow, the bell floats down in a gentle sway with a trail of
    sparkles, hovers over the player's head in a halo with turning rays of light (its sound plays), then sinks into
    their hands. The end card waits for it (game/extras.js). Afterwards the bell is in the inventory (top right).
    Its sound: the FX 'bell' of the scene playing then (garden_bright): audio/fx/ke_fx_garden_bright_bell.wav. Until
@@ -14,12 +14,14 @@ import { thinkShow } from './hud.js';
 import { p } from './player.js';
 import { tone } from '../engine/audio/synth.js';
 import { gameAudio } from '../engine/audio/audio.js';
-import { bellSprite } from '../sprites/bell.js';
+import { ornamentSprite } from '../sprites/ornament.js';
 import { UI } from '../data/texts.js';
-UI.en.iBell = 'Santa\'s bell'; UI.de.iBell = 'Glöckchen';
+UI.en.iBell = 'Snowflake'; UI.de.iBell = 'Schneeflocke'; // the inventory chip's label
 
 const TW = 0.9, FALL = 3.0, HOVER = 2.4, LOWER = 0.7, HOLD = 0.9;   // the stages, in seconds
-const TEXT = { en: 'A little bell from Santa! His thank-you for saving Christmas.', de: 'Ein kleines Glöckchen von Santa! Sein Dankeschön fürs Retten von Weihnachten.' };
+// the thought when it is in your hands
+const TEXT = { en: 'Santa sent us a thank-you. A wooden ornament with a little bell for the Christmas tree!', de: 'Santa hat uns ein Dankeschön geschickt. Ein Holzornament mit einem Glöckchen für den Weihnachtsbaum!' };
+const READ = 6;   // seconds to read it before the end card comes
 let G = null;
 /* the top of the rainbow, in the world (game/effects.js draws it: its feet on the map edges, standing below the hen pen) */
 const rainbowTop = () => ({ x: MW * T / 2, y: ROOST_TOP + 34 - MW * T / 2 + 21 });
@@ -39,7 +41,7 @@ function chime() {
 }
 function giftTick(dt) {
   if (!G) return;
-  G.t += dt; const t = G.t, hx = p.x, hy = p.y - p.z - 42, kx = p.x, ky = p.y - p.z - 12; // over the head, in the hands
+  G.t += dt; const t = G.t, hx = p.x, hy = p.y - p.z - 44, kx = p.x, ky = p.y - p.z - 9; // over the head, in the hands (in front of the body, below the face)
   p.dir = 'd';
   if (t < TW) { G.x = G.ax; G.y = G.ay; if (Math.random() < dt * 20) sparkle(G.x, G.y, 1, 16); }
   else if (t < TW + FALL) {
@@ -54,8 +56,8 @@ function giftTick(dt) {
     const k = ease((t - TW - FALL - HOVER) / LOWER); G.x = hx; G.y = hy + (ky - hy) * k;
   } else {
     G.x = kx; G.y = ky;
-    if (!G.said) { G.said = true; thinkShow(TEXT, 4.5); } // now the bubble over the head hides nothing
-    if (t > TW + FALL + HOVER + LOWER + HOLD + 1.6 && !G.done) { G.done = true; story.busy = false; } // time to read it before the end card
+    if (!G.said) { G.said = true; thinkShow(TEXT, READ + 1); } // now the bubble over the head hides nothing
+    if (t > TW + FALL + HOVER + LOWER + READ && !G.done) { G.done = true; story.busy = false; } // time to read it before the end card
   }
   G.rang += dt * 0.9;
   for (const s of G.sp) { s.life -= dt; s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 10 * dt; }
@@ -88,10 +90,13 @@ function drawGift(cx, cy) {
   if (t < TW + 0.4) { const k = Math.min(1, t / TW), fade = t < TW ? 1 : 1 - (t - TW) / 0.4; star(Math.round(G.ax - cx), Math.round(G.ay - cy), Math.round(2 + 5 * k), '#fffbe0', fade); }
   // the sparkles
   for (const s of G.sp) { const a = Math.min(1, s.life / s.max * 1.6); star(s.x - cx, s.y - cy, s.life > 0.8 ? 1 : 0, s.c, a); }
-  // the bell (it appears out of the twinkle)
+  // the ornament (it appears out of the twinkle)
   if (t > TW * 0.6) {
-    ctx.globalAlpha = Math.min(1, (t - TW * 0.6) / 0.4); ctx.drawImage(bellSprite(), bx - 6, by - 8); ctx.globalAlpha = 1;
-    if (!RM && Math.floor(story.t * 3) % 3 === 0) star(bx - 3, by - 3, 1, '#ffffff', 0.9);   // a glint on the metal
+    const held = t >= TW + FALL + HOVER + LOWER * 0.6;   // big while it comes down, hand-sized once it is in the hands (else it would hide the player)
+    const o = held ? ornamentSprite(13, 0) : ornamentSprite(28, 8), sw = hov || t < TW + FALL ? (RM ? 0 : Math.sin(story.t * 2.6) * 0.12) : 0; // it swings a little on its twine
+    ctx.globalAlpha = Math.min(1, (t - TW * 0.6) / 0.4);
+    ctx.save(); ctx.translate(bx, by - o.cy + 1); ctx.rotate(sw); ctx.drawImage(o, -Math.round(o.cx), 0); ctx.restore(); ctx.globalAlpha = 1;
+    if (!RM && Math.floor(story.t * 3) % 3 === 0) star(bx + o.bx - o.cx - 1, by - o.cy + o.by - 1, 1, '#ffffff', 0.9);   // a glint on the bell
   }
 }
 /* the inventory chip (top right): the bell, once the end card is closed */
@@ -99,7 +104,7 @@ let invShown = null;
 function invSync() {
   const has = story.stage >= 12; if (has === invShown) return; invShown = has;
   const el = $('inv3'); if (el) el.hidden = !has;
-  const c = $('invb'); if (c && !c.dataset.drawn) { const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(bellSprite(), 0, 0); c.dataset.drawn = '1'; }
+  const c = $('invb'); if (c && !c.dataset.drawn) { const g = c.getContext('2d'); g.imageSmoothingEnabled = false; const o = ornamentSprite(14, 0); g.drawImage(o, Math.round((c.width - o.width) / 2), Math.round((c.height - o.height) / 2)); c.dataset.drawn = '1'; }
 }
 
 export { drawGift, giftDone, giftStart, giftTick };

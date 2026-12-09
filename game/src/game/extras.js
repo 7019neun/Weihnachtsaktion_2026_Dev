@@ -44,10 +44,9 @@ function updateNew(dt) {
   const E = story.end;
   if (E) {
     E.t += dt; story.gloom = Math.max(0, story.gloom - dt / 3.2);
-    if (E.t > 0.6) story.rainbow = Math.min(1, story.rainbow + dt / 2.2);
-    if (E.t > 0.9 && !E.played) { E.played = true; playJingle(story.jingle); thinkShow({ en: 'The mist is gone. And there is a rainbow!', de: 'Der Nebel ist weg. Und da ist ein Regenbogen!' }, 5); }
+    if (E.t > 0.9 && !E.played) { E.played = true; playJingle(story.jingle); thinkShow({ en: 'The mist is gone!', de: 'Der Nebel ist weg!' }, 4); }
     E.h -= dt; if (E.t > 1.2 && E.h <= 0) { E.h = 0.5; const i = (Math.random() * 7) | 0; heart(SLOT_X[i], ROOST_TOP - 6); const hh = allHens().find(h => h.slot === i); if (hh) hh.react = 1.4; }
-    if (E.t > 4.5 && !E.gift) { E.gift = true; giftStart(); } // Santa's bell comes down from the rainbow (game/gift.js), after the rainbow thought
+    if (E.t > 4.5 && !E.gift) { E.gift = true; giftStart(); } // Santa's ornament comes down from the sky (game/gift.js), after the thought
     giftTick(dt);
     if (E.t > 8 && giftDone() && !E.card) { E.card = true; showEnd(); } // the end card waits for the bell
   }

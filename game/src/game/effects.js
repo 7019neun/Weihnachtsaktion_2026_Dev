@@ -3,7 +3,7 @@ import { T, VH, VW, ctx } from '../engine/canvas.js';
 import { mk } from '../engine/gfx.js';
 import { MW, cur } from '../engine/tilemap.js';
 import { stickAng, stk } from '../engine/touch.js';
-import { NOTE_COL, ROOST_TOP } from '../scenes/garden/sprites.js';
+import { NOTE_COL, ROOST_TOP, TRAIN_W } from '../scenes/garden/sprites.js';
 import { RM } from '../engine/i18n.js';
 import { SCENES } from '../data/dialogue.js';
 import { story } from './state.js';
@@ -89,13 +89,18 @@ function drawCallPhone(cx, cy) {
 let flCv = null, flG = null, flM = null, flMG = null, flM2 = null, flMG2 = null, flA = null, flSeen = false, flOnAt = -1, flClick = false;
 const FL_DIR = { r: 0, d: Math.PI / 2, l: Math.PI, u: -Math.PI / 2 };
 function darkStart() { return cur.name === 'garden' && story.stage < 7 && !story.mg; }
+const FL_FLICK = [[0.03, 0.07], [0.13, 0.16], [0.24, 0.4], [0.45, 0.48], [0.56, Infinity]]; // when the beam is on, in s after it is switched on
 function flBeamOn() {
-  if (p.hide) { flSeen = false; return false; }
-  if (!flSeen) { flSeen = true; flOnAt = story.arr.phase < 8 ? story.t + 0.8 : story.t; flClick = story.arr.phase < 8; } // off the train: a moment in the dark, then on
+  const A = story.arr, hidden = A.phase < 8 && (A.phase < 3 || train.x + TRAIN_W > p.x - 12); // the Stadtbahn still in front of the player (as in update.js)
+  if (p.hide || hidden) { flSeen = false; return false; }
+  if (!flSeen) { flSeen = true; flOnAt = A.phase < 8 ? story.t + 0.35 : story.t; flClick = A.phase < 8; } // once the train has passed: a moment in the dark, then on
   const k = story.t - flOnAt; if (k < 0) return false;
   if (flClick) { flClick = false; tone(1800, 0.03, 'square', 0.03); clack(0, 0.05); }
-  return k > 0.28 || (k > 0.04 && k < 0.1) || (k > 0.16 && k < 0.22); // two quick flickers, then steady
+  if (RM) return true; // reduced motion: no flicker, just on
+  return FL_FLICK.some(([a, b]) => k > a && k < b); // it flickers a few times as it comes on, then stays on
 }
+/* the flashlight is on and done flickering (ui/hints.js waits for it with the first hint) */
+const flSteady = () => flSeen && flOnAt >= 0 && story.t - flOnAt > FL_FLICK[FL_FLICK.length - 1][0] + 0.5;
 function drawFlashlight(cx, cy) {
   if (!flCv || flCv.width !== VW || flCv.height !== VH) { [flCv, flG] = mk(VW, VH); [flM, flMG] = mk(VW, VH); [flM2, flMG2] = mk(VW, VH); }
   // the beam follows where the player moves: the joystick's exact angle on phones, the movement direction (diagonals too) on keys
@@ -143,4 +148,4 @@ function drawFX(cx, cy) {
   drawGift(cx, cy); // Santa's bell at the ending (game/gift.js)
 }
 
-export { callPos, drawCallPhone, drawFX, drawSnow };
+export { callPos, drawCallPhone, drawFX, drawSnow, flSteady };

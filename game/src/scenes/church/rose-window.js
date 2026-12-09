@@ -2,12 +2,13 @@
 import { $, VH, VW, ctx, cv } from '../../engine/canvas.js';
 import { INK } from '../../engine/palette.js';
 import { mk, tgR } from '../../engine/gfx.js';
+import { arcText, arcTextW } from '../../engine/font3x5.js';
 import { down, setUseEdge, useEdge } from '../../engine/input.js';
-import { tr } from '../../engine/i18n.js';
+import { lang } from '../../engine/i18n.js';
 import { gDisc } from '../../game/gear.js';
 import { setQSig, story } from '../../game/state.js';
 import { registerMinigame, registerMission } from '../../game/minigames.js';
-import { toast } from '../../game/hud.js';
+
 import { tone } from '../../engine/audio/synth.js';
 import { p } from '../../game/player.js';
 import { view } from '../../game/draw.js';
@@ -19,20 +20,10 @@ import { devUnlock } from '../../debug/dev-menu.js';
 import { travelMap } from '../../game/travel-map.js';
 
 /* ---------- Church: the rose window puzzle ----------
-   Three rings of glass saints (the team). Each ring has one clear pane. Turn the rings until all three clear panes
+   Three rings of coloured glass (Dec 9: without the saints, the team figures that were on the panes). Each ring has one clear pane. Turn the rings until all three clear panes
    line up at the bottom: the light falls on the bell and it rings. The middle ring drags the outer ring along. */
 const ROSE_ONLY = false;
 const RW_TAU = Math.PI * 2, RW_Q = Math.PI / 4;
-const RW_SAINTS = [
-  { hair: '#4a2f26', robe: '#c9884a', skin: '#f4cfb0', en: 'Saint Jonathan, who has no time for chatting', de: 'Sankt Jonathan, der keine Zeit zum Plaudern hat' },
-  { hair: '#e8cf8a', robe: '#c79bd0', skin: '#f6d9c2', long: 1, en: 'Saint Ari, patron of robots', de: 'Sankt Ari, Schutzpatron der Roboter' },
-  { hair: '#e8707c', robe: '#79b08e', skin: '#f4cfb0', en: 'Saint Valentin: "How hard can it be?"', de: 'Sankt Valentin: "Wie schwer kann das sein?"' },
-  { hair: '#7f9cc8', robe: '#f0b26a', skin: '#f4cfb0', en: 'Saint Nico, keeper of the holy reboot', de: 'Sankt Nico, Hüter des heiligen Neustarts' },
-  { hair: '#9a5a44', robe: '#7f9cc8', skin: '#f4cfb0', long: 1, en: 'Saint Florian, patron of no more surprises', de: 'Sankt Florian, Schutzpatron der Nicht-mehr-Überraschungen' },
-  { hair: '#e8b999', robe: '#6a7d9a', skin: '#e8b999', beard: '#8a6150', en: 'Saint Joel, patron of the four sounds', de: 'Sankt Joel, Schutzpatron der vier Klänge' },
-  { hair: '#5a7ab8', robe: '#8a6aa8', skin: '#f4cfb0', en: 'Saint Fabio, patron of tape recorders', de: 'Sankt Fabio, Schutzpatron der Tonbandgeräte' }
-];
-const RW_CLEAR = { en: 'A clear pane. The light shines right through.', de: 'Eine klare Scheibe. Das Licht scheint einfach durch.' };
 const RW_GLASS = ['#3b4a8a', '#a8344a', '#3f7a5a', '#6a4a8a', '#b8842f', '#2f7a8a', '#8a3a6a', '#5a6aa8'];
 const RW_RGB = RW_GLASS.map(h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]);
 const RW_HOLE = [3, 6, 1];
@@ -49,11 +40,14 @@ function rwLayout() {
 function rwTurn(m, ring, d) { m.s[ring] += d; if (ring === 1) m.s[0] -= d; }
 const rwAt = (m, i) => rwMod(RW_HOLE[i] + m.s[i], 8);
 const rwSolved = m => [0, 1, 2].every(i => rwAt(m, i) === 4);
-const rwOff = m => [0, 1, 2].filter(i => rwAt(m, i) !== 4).length;
+/* the start (Dec 9): the three clear panes spread round the window (at least two panes apart from each other) and none
+   of them at the bottom yet. Any start can be solved: the outer ring can always be turned on its own. */
 function rwScramble(m) {
-  m.s = [0, 1, 2].map(i => rwMod(4 - RW_HOLE[i], 8));
-  let guard = 0;
-  do { for (let i = 0; i < 7; i++) rwTurn(m, Math.floor(Math.random() * 3), Math.random() < 0.5 ? -1 : 1); } while (guard++ < 30 && (rwSolved(m) || rwOff(m) < 2));
+  const circ = (a, b) => { const d = rwMod(a - b, 8); return Math.min(d, 8 - d); };
+  let pos;
+  do pos = [0, 1, 2].map(() => Math.floor(Math.random() * 8));
+  while (pos.some(q => q === 4) || circ(pos[0], pos[1]) < 2 || circ(pos[1], pos[2]) < 2 || circ(pos[0], pos[2]) < 2);
+  m.s = [0, 1, 2].map(i => rwMod(pos[i] - RW_HOLE[i], 8));
   m.ang = m.s.map(v => v * RW_Q);
 }
 function startChurchRun() {
@@ -64,7 +58,7 @@ function startChurchRun() {
 function rwStart() {
   story.place = 'church'; setQSig('#'); setNear(null); story.think = 0; try { $('think').hidden = true; } catch (e) {}
   story.recording = null; try { $('rec').hidden = true; } catch (e) {}
-  story.mg = { rw: true, phase: 'play', t: 0, bt: 0, sel: 1, s: [0, 0, 0], ang: [0, 0, 0], rings: rwLayout(), kp: {}, rep: 0, repK: '', bell: 0, notes: [], moves: 0, told: false, geo: null, oc: null, img: null, solvedAt: 0 };
+  story.mg = { rw: true, phase: 'demo', fk: 0, tapSkip: false, dt0: 0, dRing: -1, dOff: [0, 0, 0], t: 0, bt: 0, sel: 1, s: [0, 0, 0], ang: [0, 0, 0], rings: rwLayout(), kp: {}, rep: 0, repK: '', bell: 0, notes: [], moves: 0, told: false, geo: null, oc: null, img: null, solvedAt: 0 };
   rwScramble(story.mg);
 }
 function rwTry(m, d) {
@@ -73,8 +67,44 @@ function rwTry(m, d) {
   rwTurn(m, m.sel, d); m.moves++;
   tone(d > 0 ? 262 : 247, 0.05, 'square', 0.02); tone(d > 0 ? 330 : 311, 0.06, 'triangle', 0.03, 0.03);
   if (rwAt(m, m.sel) === 4 && was !== 4) tone(784, 0.18, 'triangle', 0.04, 0.05);
-  const k = rwMod(4 - m.s[m.sel], 8), who = m.rings[m.sel][k]; // the pane now at the BOTTOM (the goal position)
-  toast(tr(who < 0 ? RW_CLEAR : RW_SAINTS[who]), 2.2);
+}
+/* the demonstration at the start (Dec 9), after the "So geht's" card (game/ui/hints.js): the rings light up one after
+   the other, outer, middle, inner, and each turns one pane forward and back; the others are dimmed. The middle one takes
+   the outer one along (turning the other way), as it does in the puzzle. Visual only (m.dOff), the puzzle's state is
+   untouched. So that it is clearly not the player playing, the picture shrinks a little into a framed box labelled
+   "SO GEHT'S" with a progress bar (rwFrame); when it ends the box opens up to the full picture. A key or a tap skips it. */
+const DEMO_LEAD = 0.5, DEMO_SEG = 1.3, DEMO_LEN = DEMO_LEAD + 3 * DEMO_SEG;
+/* the demo's frame: the whole picture a little smaller, on a dark ground, with a cream border, a red label tab and a
+   progress bar; fk 1 = framed, 0 = the full picture (it opens up when the demo ends) */
+let rwFR = null;
+function rwFrame(m, fk) {
+  if (!rwFR || rwFR[0].width !== cv.width || rwFR[0].height !== cv.height) rwFR = mk(cv.width, cv.height);
+  const g = rwFR[1]; g.clearRect(0, 0, cv.width, cv.height); g.drawImage(cv, 0, 0);
+  const e = fk * fk * (3 - 2 * fk), s = 1 - 0.14 * e, w = Math.round(VW * s), h = Math.round(VH * s), x = (VW - w) >> 1, y = Math.round((VH - h) / 2 + 5 * e);
+  tgR(0, 0, VW, VH, '#15111e');
+  const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; ctx.drawImage(rwFR[0], 0, 0, cv.width, cv.height, x, y, w, h); ctx.imageSmoothingEnabled = sm;
+  if (e < 0.02) return;
+  ctx.globalAlpha = e;
+  tgR(x - 3, y - 3, w + 6, 1, INK); tgR(x - 3, y + h + 2, w + 6, 1, INK); tgR(x - 3, y - 3, 1, h + 6, INK); tgR(x + w + 2, y - 3, 1, h + 6, INK);
+  tgR(x - 2, y - 2, w + 4, 2, '#f6ecd9'); tgR(x - 2, y + h, w + 4, 2, '#f6ecd9'); tgR(x - 2, y - 2, 2, h + 4, '#f6ecd9'); tgR(x + w, y - 2, 2, h + 4, '#f6ecd9');
+  // the label tab, centred on the frame's top edge (the quest card and the menu button sit in the corners)
+  const label = lang === 'de' ? "SO GEHT'S" : 'HOW IT WORKS', lw = arcTextW(label) + 8, lx = (VW - lw) >> 1, ly = Math.max(0, y - 10);
+  tgR(lx, ly, lw, 9, '#c4565f'); tgR(lx, ly, lw, 1, '#d4666f'); tgR(lx - 1, ly, 1, 9, INK); tgR(lx + lw, ly, 1, 9, INK); tgR(lx - 1, ly - 1, lw + 2, 1, INK);
+  arcText(ctx, label, lx + 4, ly + 2, '#fff6e6');
+  // the progress bar, along the frame's bottom edge
+  if (m.phase === 'demo') { const k = Math.min(1, m.dt0 / DEMO_LEN); tgR(x, y + h - 3, w, 3, 'rgba(21,17,30,0.6)'); tgR(x, y + h - 3, Math.round(w * k), 3, '#ffe27a'); }
+  ctx.globalAlpha = 1;
+}
+function rwDemo(m, dt, skip) {
+  if (story.fadeDir !== 0) return;
+  m.dt0 += dt;
+  const k = m.dt0 - DEMO_LEAD, ring = k < 0 ? -1 : Math.floor(k / DEMO_SEG);
+  if (skip || ring >= 3) { m.phase = 'play'; m.dRing = -1; m.dOff = [0, 0, 0]; m.sel = 1; m.fk = 1; return; }
+  if (ring !== m.dRing && ring >= 0) tone([392, 440, 494][ring], 0.06, 'triangle', 0.03);
+  m.dRing = ring; m.dOff = [0, 0, 0]; if (ring < 0) return;
+  const l = k - ring * DEMO_SEG, e = x => x * x * (3 - 2 * x);
+  const off = l < 0.3 ? 0 : l < 0.7 ? e((l - 0.3) / 0.4) * RW_Q : l < 1.1 ? (1 - e((l - 0.7) / 0.4)) * RW_Q : 0;
+  m.dOff[ring] = off; if (ring === 1) m.dOff[0] = -off;
 }
 function rwUpdate(dt) {
   const m = story.mg; if (!m) return;
@@ -84,6 +114,7 @@ function rwUpdate(dt) {
   if (!story.mg || story.mg !== m) return;
   if (story.toast > 0) { story.toast -= dt; if (story.toast <= 0) { const t = $('toast'); t.classList.add('off'); setTimeout(() => { if (story.toast <= 0) t.hidden = true; }, 650); } }
   tickDialog(dt);
+  const usedE = useEdge && !dlg.open; // a quick ENTER / tap of the use button (also skips the demo)
   if (useEdge) { setUseEdge(false); if (dlg.open) advance(); }
   const R = story.recording;
   if (R) { R.t += dt; $('recb').style.width = Math.min(100, R.t / R.dur * 100) + '%'; if (R.t >= R.dur) { const rep = R.replay; finishRecord(); if (rep) travelMap.openIn(1.2); } }
@@ -95,7 +126,9 @@ function rwUpdate(dt) {
   for (const q of m.notes) { q.x += q.vx * dt; q.y += q.vy * dt; q.life -= dt; } m.notes = m.notes.filter(q => q.life > 0);
   const key = n => { const d = down(n), e = d && !m.kp[n]; m.kp[n] = d; return e; };
   const eL = key('left'), eR = key('right'), eU = key('up'), eD = key('down'), eUse = key('use'), eJ = key('jump');
-  if (m.phase === 'play' && story.fadeDir === 0 && !dlg.open) {
+  if (m.fk > 0) m.fk = Math.max(0, m.fk - dt / 0.35); // the demo's frame opens up
+  if (m.phase === 'demo') rwDemo(m, dt, eL || eR || eU || eD || eUse || eJ || usedE || m.tapSkip);
+  else if (m.phase === 'play' && story.fadeDir === 0 && !dlg.open) {
     if (eU) { m.sel = Math.max(0, m.sel - 1); tone(440, 0.04, 'square', 0.015); }
     if (eD) { m.sel = Math.min(2, m.sel + 1); tone(392, 0.04, 'square', 0.015); }
     let d = 0;
@@ -111,18 +144,6 @@ function rwUpdate(dt) {
     if (Math.random() < dt * 5) m.notes.push({ x: Math.random() * 20 - 10, y: 0, vx: Math.random() * 14 - 7, vy: -16 - Math.random() * 12, life: 1.5 });
   }
 }
-function rwSaint(x, y, s, sm) {
-  const g = tgR;
-  if (sm) {
-    g(x - 1, y - 4, 3, 1, '#ffe27a'); g(x - 1, y - 3, 3, 1, s.hair); g(x - 1, y - 2, 3, 1, s.skin); g(x - 2, y - 1, 5, 4, s.robe); g(x - 2, y + 3, 5, 1, '#1d1a26');
-    return;
-  }
-  g(x - 2, y - 6, 5, 1, '#ffe27a'); g(x - 3, y - 5, 1, 1, '#ffe27a'); g(x + 3, y - 5, 1, 1, '#ffe27a');
-  g(x - 1, y - 5, 3, 1, s.hair); if (s.long) { g(x - 2, y - 4, 1, 3, s.hair); g(x + 2, y - 4, 1, 3, s.hair); }
-  g(x - 1, y - 4, 3, 3, s.skin); g(x - 1, y - 3, 1, 1, '#2b2233'); g(x + 1, y - 3, 1, 1, '#2b2233');
-  if (s.beard) g(x - 1, y - 2, 3, 1, s.beard);
-  g(x - 2, y - 1, 5, 1, s.robe); g(x - 3, y, 7, 4, s.robe); g(x - 3, y + 4, 7, 1, '#1d1a26'); g(x - 1, y + 1, 3, 2, '#ffe27a');
-}
 function rwBell(cx, fy, m, bright) {
   const g = tgR, sw = Math.round(Math.sin(m.t * 17) * 3.2 * m.bell);
   g(cx - 9, fy - 9, 19, 2, '#6a4a3e'); g(cx - 9, fy - 9, 2, 16, '#6a4a3e'); g(cx + 8, fy - 9, 2, 16, '#6a4a3e');
@@ -134,8 +155,7 @@ function rwRender() {
   const m = story.mg; if (!m) return;
   const R = Math.max(32, Math.min(72, Math.floor((VH - 56) / 2))), cx = Math.floor(VW / 2), cy = R + 9,  /* centred (Dec 8; was 26 px to the right on narrow screens) */ fy = cy + R + 12;
   m.geo = { cx, cy, R };
-  const lit = m.phase !== 'play', beamK = m.phase === 'beam' ? Math.min(1, m.bt / 1.1) : (lit ? 1 : 0);
-  const sm = R < 48;
+  const lit = m.phase !== 'play' && m.phase !== 'demo', beamK = m.phase === 'beam' ? Math.min(1, m.bt / 1.1) : (lit ? 1 : 0);
   // wall
   tgR(0, 0, VW, VH, '#2d2940');
   for (let y = 0; y < fy; y += 12) { tgR(0, y, VW, 1, '#37324d'); for (let x = ((y / 12) & 1) * 12; x < VW; x += 24) tgR(x, y, 1, 12, '#37324d'); }
@@ -147,7 +167,7 @@ function rwRender() {
   // the window
   const RR = R + 5, Wd = RR * 2 + 1;
   if (!m.oc || m.oc[0].width !== Wd) { m.oc = mk(Wd, Wd); m.img = m.oc[1].createImageData(Wd, Wd); }
-  const D = m.img.data, bo = [R, R * 0.66, R * 0.36, R * 0.14], pulse = 0.55 + 0.45 * Math.sin(story.t * 6), sel = m.sel;
+  const D = m.img.data, bo = [R, R * 0.66, R * 0.36, R * 0.14], pulse = 0.55 + 0.45 * Math.sin(story.t * 6), sel = m.phase === 'demo' ? Math.max(0, m.dRing) : m.sel;
   for (let y = 0; y < Wd; y++) for (let x = 0; x < Wd; x++) {
     const o = (y * Wd + x) * 4, dx = x - RR, dy = y - RR, r = Math.sqrt(dx * dx + dy * dy);
     let cr = 0, cg = 0, cb = 0, ca = 255;
@@ -159,34 +179,27 @@ function rwRender() {
       for (let b = 0; b < 4; b++) if (Math.abs(r - bo[b]) < 0.65) lead = true;
       if (ri < 0) { const th = Math.atan2(dx, -dy), q = Math.abs(rwMod(th, RW_Q) - RW_Q / 2) * r; if (q < 0.5 || r < 2) { cr = 29; cg = 26; cb = 38; } else { cr = 230; cg = 193; cb = 90; } }
       else {
-        const th = Math.atan2(dx, -dy), a = rwMod(th - m.ang[ri], RW_TAU), f = (a + Math.PI / 8) / RW_Q, k = Math.floor(f) % 8, fr = f - Math.floor(f);
+        const th = Math.atan2(dx, -dy), a = rwMod(th - m.ang[ri] - m.dOff[ri], RW_TAU), f = (a + Math.PI / 8) / RW_Q, k = Math.floor(f) % 8, fr = f - Math.floor(f);
         if (Math.min(fr, 1 - fr) * RW_Q * r < 0.65) lead = true;
         if (lead) { cr = 29; cg = 26; cb = 38; }
         else if (k === RW_HOLE[ri]) { const w = lit ? 255 : 244, bl = lit ? 255 : 196; cr = w; cg = w - 4; cb = bl; }
         else { const c = RW_RGB[(k + ri * 3) % 8], sh = ((dx - dy) % 9 === 0) ? 22 : 0, dk = 1 - 0.18 * (r / R); cr = Math.min(255, c[0] * dk + sh); cg = Math.min(255, c[1] * dk + sh); cb = Math.min(255, c[2] * dk + sh); }
       }
-      if (m.phase === 'play' && ((Math.abs(r - bo[sel]) < 0.9) || (Math.abs(r - bo[sel + 1]) < 0.9 && sel < 2) || (sel === 2 && Math.abs(r - bo[3]) < 0.9))) { cr = 255 * pulse + cr * (1 - pulse); cg = 246 * pulse + cg * (1 - pulse); cb = 200 * pulse + cb * (1 - pulse); }
+      if (m.phase === 'demo' && m.dRing >= 0 && ri !== m.dRing && ri >= 0) { cr *= 0.42; cg *= 0.42; cb *= 0.48; } // the demo: the other rings dimmed
+      if ((m.phase === 'play' || (m.phase === 'demo' && m.dRing >= 0)) && ((Math.abs(r - bo[sel]) < 0.9) || (Math.abs(r - bo[sel + 1]) < 0.9 && sel < 2) || (sel === 2 && Math.abs(r - bo[3]) < 0.9))) { cr = 255 * pulse + cr * (1 - pulse); cg = 246 * pulse + cg * (1 - pulse); cb = 200 * pulse + cb * (1 - pulse); }
     }
     D[o] = cr; D[o + 1] = cg; D[o + 2] = cb; D[o + 3] = ca;
   }
   m.oc[1].putImageData(m.img, 0, 0);
   ctx.drawImage(m.oc[0], cx - RR, cy - RR);
-  // the saints
-  for (let ri = 0; ri < 3; ri++) {
-    const rm = (bo[ri] + bo[ri + 1]) / 2;
-    for (let k = 0; k < 8; k++) {
-      const who = m.rings[ri][k]; if (who < 0) continue;
-      const a = k * RW_Q + m.ang[ri];
-      rwSaint(Math.round(cx + Math.sin(a) * rm), Math.round(cy - Math.cos(a) * rm), RW_SAINTS[who], sm || ri === 2);
-    }
-  }
-  // target marker + side arrows
-  if (m.phase === 'play') {
-    const my = cy + R + 8; ctx.globalAlpha = 0.55 + 0.45 * Math.sin(story.t * 5);
-    tgR(cx, my, 1, 1, '#ffe27a'); tgR(cx - 1, my + 1, 3, 1, '#ffe27a'); tgR(cx - 2, my + 2, 5, 1, '#ffe27a'); tgR(cx - 3, my + 3, 7, 1, '#ffe27a');
-    ctx.globalAlpha = 1;
-    const ax = R + 14 + Math.round(Math.sin(story.t * 5) * 1.5);
-    for (let i = 0; i < 4; i++) { tgR(cx - ax + i, cy - 4 + i, 1, 9 - i * 2, '#f6ecd9'); tgR(cx + ax - i, cy - 4 + i, 1, 9 - i * 2, '#f6ecd9'); }
+  // the goal (Dec 9; was a small marker and two arrows at the sides, which looked like "turn the whole window"):
+  // one arrow at the bottom of the window, pointing down at the bell, where the clear panes must line up
+  if (m.phase === 'play' || m.phase === 'demo') {
+    const bob = Math.round((Math.sin(story.t * 5) + 1) * 1), ay = cy + R - 7 + bob, Y = '#ffe27a';
+    for (let i = 0; i < 6; i++) tgR(cx - 2, ay + i, 5, 1, INK);                    // the shaft: outline...
+    for (let i = 0; i < 6; i++) tgR(cx - 1, ay + i, 3, 1, Y);                      // ...and fill
+    for (let i = 0; i < 6; i++) { const w = 11 - i * 2; tgR(cx - (w >> 1) - 1, ay + 6 + i, w + 2, 1, INK); if (w > 0) tgR(cx - (w >> 1), ay + 6 + i, w, 1, Y); } // the head
+    tgR(cx, ay + 12, 1, 1, INK);
   }
   // altar and bell
   const by = fy + 6;
@@ -204,6 +217,7 @@ function rwRender() {
   rwBell(cx, by - 1, m, beamK >= 1);
   for (const q of m.notes) { tgR(Math.round(cx + q.x), Math.round(by - 14 + q.y), 2, 3, '#ffe27a'); tgR(Math.round(cx + q.x) + 1, Math.round(by - 15 + q.y), 2, 1, '#ffe27a'); }
   if (story.fade > 0) { ctx.globalAlpha = Math.min(1, story.fade); ctx.fillStyle = INK; ctx.fillRect(0, 0, VW, VH); ctx.globalAlpha = 1; }
+  if (m.phase === 'demo' || m.fk > 0) rwFrame(m, m.phase === 'demo' ? 1 : m.fk);
   p.x = 34; p.y = VH - 18; p.z = 0; view.cx = 0; view.cy = 0; // no player in this scene: speech bubbles and Ari's phone sit at the lower left
 }
 // tap a ring to pick it; tap the picked ring again to turn it (left half = back, right half = forward);
@@ -212,6 +226,7 @@ let rwDrag = null;
 const rwPt = e => { const rc = cv.getBoundingClientRect(), sc = cv.clientWidth / VW; return { x: (e.clientX - rc.left) / sc, y: (e.clientY - rc.top) / sc }; };
 const rwAng = (m, q) => Math.atan2(q.x - m.geo.cx, -(q.y - m.geo.cy)); // clockwise from the top, like the rings' angles
 cv.addEventListener('pointerdown', e => {
+  { const m = story.mg; if (m && m.rw && m.phase === 'demo' && story.fadeDir === 0) { m.tapSkip = true; return; } } // a tap skips the demonstration
   const m = story.mg; if (!m || !m.rw || m.phase !== 'play' || !m.geo || story.fadeDir !== 0 || dlg.open) return;
   const q = rwPt(e), { cx, cy, R } = m.geo, r = Math.hypot(q.x - cx, q.y - cy); if (r > R + 2) return;
   const ri = r >= R * 0.66 ? 0 : r >= R * 0.36 ? 1 : r >= R * 0.14 ? 2 : -1; if (ri < 0) return;
