@@ -66,7 +66,7 @@ function audioLayers(scene) {
 
 /* away: the phone is held upright, the game waits for it to be turned (suspends all audio).
    The menu only turns the music down, except while the developer menu is open: there the mixer must be audible. */
-let devPanel = null;
+let dawPanel = null, devPanel = null;
 /* while a recording plays its melody through the sampler (the bird at the top of the forest climb), the soundtrack
    is ducked so the melody stands out; it comes back when the recording ends (or is cut off) */
 const SAMPLER_DUCK = 0.1, DUCK_IN = 0.4, DUCK_OUT = 1.5;   // music x0.1, fade down 0.4 s, back up 1.5 s
@@ -99,8 +99,11 @@ function duckForSampler() {
 }
 
 function syncAudio(away) {
-  devPanel = devPanel || document.getElementById('dp');
-  const kind = away ? 'away' : menuOpen && !(devPanel && !devPanel.hidden) ? 'menu' : null;
+  devPanel = devPanel || document.getElementById('dp'); dawPanel = dawPanel || document.getElementById('dawov');
+  /* 'menu' pauses the soundtrack and the atmosphere (the sounds, samplers and instruments go on): the menu, and (Dec 9)
+     the studio computer, so the KE Studio's own sounds play without the studio soundtrack under them */
+  const daw = !!(dawPanel && !dawPanel.hidden);
+  const kind = away ? 'away' : (menuOpen && !(devPanel && !devPanel.hidden)) || daw ? 'menu' : null;
   const scene = audioScene();
   gameAudio.sync({ scene, layers: audioLayers(scene), paused: !!kind, pauseKind: kind, enabled: snd });
   duckForSampler();
