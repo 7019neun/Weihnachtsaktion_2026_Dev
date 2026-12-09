@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "generated": "2026-12-09T17:16:35.992Z",
+  "generated": "2026-12-09T17:40:54.386Z",
   "scenes": {
     "church_rosewindow": {
       "layers": [
@@ -335,11 +335,6 @@
           "file": "ke_trumpet_sampler_c4.wav",
           "name": "trumpet_mid",
           "rootNote": 60
-        },
-        {
-          "file": "ke_trumpet_sampler_c5.wav",
-          "name": "trumpet_high",
-          "rootNote": 72
         }
       ]
     },
