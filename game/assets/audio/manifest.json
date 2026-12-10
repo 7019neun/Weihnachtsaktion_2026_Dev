@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "generated": "2026-12-10T14:25:35.064Z",
+  "generated": "2026-12-10T19:04:26.396Z",
   "scenes": {
     "accept": {
       "layers": [],
@@ -478,6 +478,13 @@
       "speaker": "ari",
       "lang": "de",
       "line": "intro_santa_call2",
+      "seconds": 3.5
+    },
+    "ari_de_intro_santa_call3": {
+      "file": "ke_dialog_ari_de_intro_santa_call3.wav",
+      "speaker": "ari",
+      "lang": "de",
+      "line": "intro_santa_call3",
       "seconds": 7.5
     },
     "ari_de_outro_jingle_sent": {
@@ -499,13 +506,20 @@
       "speaker": "ari",
       "lang": "en",
       "line": "intro_santa_call1",
-      "seconds": 3.563
+      "seconds": 1.5
     },
     "ari_en_intro_santa_call2": {
       "file": "ke_dialog_ari_en_intro_santa_call2.wav",
       "speaker": "ari",
       "lang": "en",
       "line": "intro_santa_call2",
+      "seconds": 3.563
+    },
+    "ari_en_intro_santa_call3": {
+      "file": "ke_dialog_ari_en_intro_santa_call3.wav",
+      "speaker": "ari",
+      "lang": "en",
+      "line": "intro_santa_call3",
       "seconds": 6.375
     },
     "ari_en_outro_jingle_sent": {

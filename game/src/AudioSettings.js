@@ -229,11 +229,10 @@ const DIALOG = {
   pause: 0.35,                   // after a recording, before the next bubble
   lines: {
     intro: {
+      // one recording per line of Ari's (Dec 10: call2 was the third line, not the second and third; now three files)
       0: 'ari_{lang}_intro_santa_call1',                                                   // "Klangerfinder, Ari speaking."
-      // call2 holds Ari's next two lines, a short pause between them: split there (the silence starts / ends at
-      // de 1.37 / 2.08 s, en 1.61 / 2.31 s)
-      2: { clip: 'ari_{lang}_intro_santa_call2', to: { de: 1.57, en: 1.81 } },             // "Oh, hi Santa. What can I do for you?"
-      4: { clip: 'ari_{lang}_intro_santa_call2', from: { de: 2.0, en: 2.23 } },            // "That's terrible. Don't worry, ..."
+      2: 'ari_{lang}_intro_santa_call2',                                                   // "Oh, hi Santa. What can I do for you?"
+      4: 'ari_{lang}_intro_santa_call3',                                                   // "That's terrible. Don't worry, ..."
     },
     outro: {
       0: 'ari_{lang}_outro_jingle_sent',                                                   // "Hi Santa. We've uploaded the files ..."
