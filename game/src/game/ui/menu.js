@@ -60,6 +60,7 @@ function setMenu(open) {
 /* ESC: a sub-page goes back one page, otherwise the menu opens or closes */
 function toggleMenu() { if (menuOpen && menuBack()) return; setMenu(!menuOpen); }
 $('menu').addEventListener('click', () => setMenu(true));
+$('menuchip').addEventListener('click', () => setMenu(true)); // the big Menu button (sideways on touch, Dec 10)
 $('mres').addEventListener('click', () => setMenu(false));
 $('mp').addEventListener('click', e => { if (e.target === $('mp')) setMenu(false); });
 $('mset').addEventListener('click', () => showPage('mpset'));

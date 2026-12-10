@@ -32,6 +32,15 @@ body.tc.portrait #menu { display: none; }
 .kmenu:hover, .kmenu:focus-visible { background: var(--fg); color: #231c2b; }
 .kmenu:focus-visible { outline: 0; } /* the clip path would cut the ring off; the inverted colours show the focus */
 body.intitle .kmenu { display: none; }
+/* (Dec 10) sideways on a phone the signet is too small to hit with a thumb (iPhone 12): a big "Menu" button left of it, like
+   the old Menu chip. At least 44 px high (Apple's minimum touch size); --kL is the signet's size (menuShape() in layout.js) */
+.menuchip { display: none; }
+body.tc:not(.portrait):not(.intitle) .menuchip { display: block; position: absolute; top: 6px; right: calc(var(--kL, 40px) + 6px); z-index: 5;
+  min-height: 44px; min-width: 96px; margin: 0; padding: 8px 18px; font-size: 22px; text-transform: uppercase; opacity: .75;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+body.tc:not(.portrait) .menuchip:active { background: var(--fg); color: #231c2b; opacity: 1; }
+/* the items (.ui: Santa's snowflake, the keys) go below it there */
+body.tc:not(.portrait):not(.intitle) .ui { top: calc(max(8px, env(safe-area-inset-top, 0px)) + 54px); }
 /* touch: the whole phone is the "device": one colour behind the screen, its frame and the controls */
 :root { --dev: #231c2b; }
 body.tc { background: var(--dev); }

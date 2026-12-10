@@ -142,7 +142,7 @@ const SIGNET = 580.42 / 1183.2;                                    // the signet
 function menuShape(c) {
   const b = $('menu'); if (!b) return;
   const gap = Math.max(3, Math.round(c * 0.07)), L = Math.max(12, Math.round(c - gap * Math.SQRT2));
-  b.style.width = b.style.height = L + 'px';
+  b.style.width = b.style.height = L + 'px'; b.parentElement.style.setProperty('--kL', L + 'px'); // the big Menu button sits left of it (sideways on touch)
   b.style.clipPath = "path('" + roundPath([[0, 0], [L, 0], [L, L]], ROUND) + "')";
   const pad = Math.round(L * 0.11), lw = Math.max(8, (L - 2 * pad - 4 * Math.SQRT2) / (1 + SIGNET));
   b.style.setProperty('--kp', pad + 'px'); b.style.setProperty('--kw', lw.toFixed(1) + 'px');
