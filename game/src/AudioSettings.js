@@ -27,7 +27,7 @@ const AMBIENCE = {
 
 /* each FX per scene (fx/ke_fx_[scene]_[name].wav), on top of the fx bus */
 const FX = {
-  race: { honk_0: 1, honk_1: 1, honk_2: 1 },
+  race: { honk_0: 1, honk_1: 1, honk_2: 1, kombi: 1 },
   phone: { ring: 1, pickup: 1, dial: 1, hangup: 1 },   // the intro and outro calls (fx/ke_fx_phone_*.wav, played with fxFrom)
 };
 
@@ -119,6 +119,17 @@ const RACE_ENGINE = {
     volume: 0.1,                // up to +-6 % volume
     volumeHz: [0.11, 0.29],
   },
+};
+
+/* the race: a car we overtake (from ahead to behind; not the oncoming traffic): with `chance` the Kombi drives by
+   (fx/ke_fx_race_kombi.wav), panned to follow that car while the sound lasts and fading with its distance behind */
+const RACE_KOMBI = {
+  chance: 0.15,
+  panWidth: 0.45,                // pan per road unit to the side (our lane +-0.5, the oncoming lanes at 1.85 / 2.85)
+  falloff: 8000,                 // the car this far behind: quietest (track units; a segment is 200; overtaking at cruise
+                                 // leaves a car behind at about 3700 units a second, so it fades over about 2 s)
+  minVolume: 0.25,
+  max: 2,                        // at most this many at once
 };
 
 /* the synth engine: plays until the recording has loaded, and without the audio engine */
@@ -273,7 +284,7 @@ const fxLevel = (scene, name) => (FX[scene] && FX[scene][name] != null ? FX[scen
 const loopLevel = (scene, name) => (LOOPS[scene] && LOOPS[scene][name] != null ? LOOPS[scene][name] : 1);
 
 export {
-  HUMANIZE, DIALOG, MENU_AUDIO, SFX, SYNTH_SCENES,
+  RACE_KOMBI, HUMANIZE, DIALOG, MENU_AUDIO, SFX, SYNTH_SCENES,
   AMBIENCE, BUSES, DAW, DRUMS, ENGINE_OPTIONS, FX, LEVELS, LOOPS, MELODIES, RACE_ENGINE, RACE_SYNTH_ENGINE,
   PICKUP, SAMPLER_DUCK, SYNTH, TRANSITIONS, VOICE, ambienceLevel, busLevel, fxLevel, loopLevel,
 };

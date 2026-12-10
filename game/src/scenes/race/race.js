@@ -8,6 +8,7 @@ import { sfx, tone } from '../../engine/audio/synth.js';
 import { advance, dlg, tickDialog } from '../../game/dialog.js';
 import { noiseHit, sweep } from '../../engine/audio/sounds.js';
 import { gameAudio } from '../../engine/audio/audio.js';
+import { RACE_KOMBI, fxLevel } from '../../AudioSettings.js';
 import { startHomeCut } from '../cutscenes/home.js';
 import { setNear } from '../../game/interact.js';
 import { RC, rcH } from './common.js';
@@ -40,6 +41,29 @@ function rcCrash(m, nudge) {
   gameAudio.fx('honk_' + m.honk, { randomPitch: 50, pan: Math.max(-0.6, Math.min(0.6, (nudge || 0) * 3)) }); 
   for (let i = 0; i < 16; i++) m.parts.push({ x: VW / 2 + (Math.random() - 0.5) * 36, y: VH - 18 + Math.random() * 8, vx: (Math.random() - 0.5) * 110, vy: -30 - Math.random() * 70, life: 0.5 + Math.random() * 0.5, c: i % 3 ? '#ffd25a' : '#ff8a3a' });
   if (m.cr === 1) toast(tr({ en: 'Careful! Watch the traffic.', de: 'Vorsicht! Achte auf den Verkehr.' }), 2.4);
+}
+/* (Dec 10) a car we overtake (it goes from ahead to behind; oncoming cars pass several times a second, so not those): with RACE_KOMBI.chance the
+   Kombi sound (fx/ke_fx_race_kombi.wav). It follows that car: panned by where it is beside us (the road is drawn
+   mirrored, so world +x is screen left), quieter the further behind it falls. */
+const rcDz = (c, z0, TL) => { let dz = c.z - z0; if (dz > TL / 2) dz -= TL; else if (dz < -TL / 2) dz += TL; return dz; };
+const kombiPan = (m, c) => Math.max(-1, Math.min(1, -(c.x - m.px) * RACE_KOMBI.panWidth));
+const kombiDist = dz => Math.max(RACE_KOMBI.minVolume, 1 - Math.max(0, -dz) / RACE_KOMBI.falloff);   // 1 alongside .. minVolume far behind
+function rcKombi(m, z0, TL) {
+  const K = RACE_KOMBI;
+  for (const c of m.cars) {
+    const dz = rcDz(c, z0, TL);
+    if (m.phase === 'race' && c.dir > 0 && c.pdz != null && c.pdz > 0 && dz <= 0 && c.pdz - dz < TL / 4 && Math.random() < K.chance
+      && !(m.kombi && m.kombi.length >= K.max)) {
+      const v = gameAudio.fx('kombi', { pan: kombiPan(m, c), volume: kombiDist(dz) });   // (fx applies FX.race.kombi itself)
+      if (v) (m.kombi || (m.kombi = [])).push({ v, c });
+    }
+    c.pdz = dz;
+  }
+  if (m.kombi) m.kombi = m.kombi.filter(k => {
+    if (k.v.done) return false;
+    k.v.setPan(kombiPan(m, k.c), 0.05); k.v.setVolume(fxLevel('race', 'kombi') * kombiDist(rcDz(k.c, z0, TL)), 0.05);
+    return true;
+  });
 }
 function rcScrape(m) {
   m.scraped = true; // for the 'Careful Driver' achievement
@@ -94,6 +118,7 @@ function rcUpdate(dt) {
         if (dz > -40 && dz < 290 && Math.abs(c.x - m.px) < (c.w + 0.4) / 2 * 0.92) { rcCrash(m, m.px < c.x ? -0.2 : 0.2); break; }
       }
     }
+    rcKombi(m, pz % TL, TL);
     if (m.phase === 'race' && (m.dist >= RC.DIST || m.t > 90)) {
       // over the finish line: a short chime and straight into the arrival cutscene (no slow-down, no text)
       m.phase = 'finish'; m.finT = 0; tone(659.25, 0.2, 'triangle', 0.06); tone(880, 0.25, 'triangle', 0.06, 0.12); tone(1046.5, 0.5, 'triangle', 0.06, 0.26);

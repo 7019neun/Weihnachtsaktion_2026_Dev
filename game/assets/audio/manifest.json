@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "generated": "2026-12-10T13:47:20.240Z",
+  "generated": "2026-12-10T14:06:07.030Z",
   "scenes": {
     "accept": {
       "layers": [],
@@ -183,7 +183,8 @@
       "fx": [
         "honk_0",
         "honk_1",
-        "honk_2"
+        "honk_2",
+        "kombi"
       ],
       "stingers": [
         "loose",
