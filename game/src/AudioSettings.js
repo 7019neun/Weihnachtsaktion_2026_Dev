@@ -27,7 +27,7 @@ const AMBIENCE = {
 
 /* each FX per scene (fx/ke_fx_[scene]_[name].wav), on top of the fx bus */
 const FX = {
-  race: { honk_0: 1, honk_1: 1, honk_2: 1, kombi: 1 },
+  race: { honk_0: 1, honk_1: 1, honk_2: 1, kombi: 1, bushin: 1 },
   phone: { ring: 1, pickup: 1, dial: 1, hangup: 1 },   // the intro and outro calls (fx/ke_fx_phone_*.wav, played with fxFrom)
 };
 
@@ -131,6 +131,9 @@ const RACE_KOMBI = {
   minVolume: 0.25,
   max: 2,                        // at most this many at once
 };
+/* the race: a car hit (a crash): with `chance` also fx/ke_fx_race_bushin.wav, panned to follow that car and fading with its
+   distance like the Kombi (RACE_KOMBI's panWidth, falloff, minVolume). The honk plays on every hit as before. */
+const RACE_BUSHIN = { chance: 0.25 };
 
 /* the synth engine: plays until the recording has loaded, and without the audio engine */
 const RACE_SYNTH_ENGINE = {
@@ -284,7 +287,7 @@ const fxLevel = (scene, name) => (FX[scene] && FX[scene][name] != null ? FX[scen
 const loopLevel = (scene, name) => (LOOPS[scene] && LOOPS[scene][name] != null ? LOOPS[scene][name] : 1);
 
 export {
-  RACE_KOMBI, HUMANIZE, DIALOG, MENU_AUDIO, SFX, SYNTH_SCENES,
+  RACE_BUSHIN, RACE_KOMBI, HUMANIZE, DIALOG, MENU_AUDIO, SFX, SYNTH_SCENES,
   AMBIENCE, BUSES, DAW, DRUMS, ENGINE_OPTIONS, FX, LEVELS, LOOPS, MELODIES, RACE_ENGINE, RACE_SYNTH_ENGINE,
   PICKUP, SAMPLER_DUCK, SYNTH, TRANSITIONS, VOICE, ambienceLevel, busLevel, fxLevel, loopLevel,
 };

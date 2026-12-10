@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "generated": "2026-12-10T14:06:07.030Z",
+  "generated": "2026-12-10T14:25:35.064Z",
   "scenes": {
     "accept": {
       "layers": [],
@@ -86,7 +86,7 @@
       "loopSeconds": 57.6,
       "ambience": {
         "file": "ke_amb_garden_dark.wav",
-        "seconds": 42.667
+        "seconds": 17.864
       },
       "bpm": 100,
       "bars": 32,
@@ -181,6 +181,7 @@
         0
       ],
       "fx": [
+        "bushin",
         "honk_0",
         "honk_1",
         "honk_2",

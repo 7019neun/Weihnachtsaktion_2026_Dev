@@ -8,7 +8,7 @@ import { sfx, tone } from '../../engine/audio/synth.js';
 import { advance, dlg, tickDialog } from '../../game/dialog.js';
 import { noiseHit, sweep } from '../../engine/audio/sounds.js';
 import { gameAudio } from '../../engine/audio/audio.js';
-import { RACE_KOMBI, fxLevel } from '../../AudioSettings.js';
+import { RACE_BUSHIN, RACE_KOMBI, fxLevel } from '../../AudioSettings.js';
 import { startHomeCut } from '../cutscenes/home.js';
 import { setNear } from '../../game/interact.js';
 import { RC, rcH } from './common.js';
@@ -32,13 +32,15 @@ function rcStart() {
   rcAudioStart(story.mg);
 }
 /* ---------- update ---------- */
-function rcCrash(m, nudge) {
+function rcCrash(m, nudge, car) {
   m.speed = Math.min(m.speed, 3000); m.crash = 1.5; m.shake = 0.45; m.cr++;
   if (nudge) m.px += nudge;
   noiseHit(0.32, 0.1, 520, 0.7, 0, 'lowpass'); tone(90, 0.25, 'sawtooth', 0.07); sweep(220, 60, 0.3, 'square', 0.04, 0);
   // the car you hit honks: one of three recordings (fx/ke_fx_race_honk_0..2), never the same twice in a row
   m.honk = ((m.honk == null ? -1 : m.honk) + 1 + Math.floor(Math.random() * 2)) % 3;
   gameAudio.fx('honk_' + m.honk, { randomPitch: 50, pan: Math.max(-0.6, Math.min(0.6, (nudge || 0) * 3)) }); 
+  // (Dec 10) sometimes the hit car's driver has more to say: ke_fx_race_bushin.wav, following that car (rcKombi tracks it)
+  if (car && Math.random() < RACE_BUSHIN.chance) { const v = gameAudio.fx('bushin', { pan: kombiPan(m, car) }); if (v) (m.kombi || (m.kombi = [])).push({ v, c: car, name: 'bushin' }); }
   for (let i = 0; i < 16; i++) m.parts.push({ x: VW / 2 + (Math.random() - 0.5) * 36, y: VH - 18 + Math.random() * 8, vx: (Math.random() - 0.5) * 110, vy: -30 - Math.random() * 70, life: 0.5 + Math.random() * 0.5, c: i % 3 ? '#ffd25a' : '#ff8a3a' });
   if (m.cr === 1) toast(tr({ en: 'Careful! Watch the traffic.', de: 'Vorsicht! Achte auf den Verkehr.' }), 2.4);
 }
@@ -47,7 +49,7 @@ function rcCrash(m, nudge) {
    mirrored, so world +x is screen left), quieter the further behind it falls. */
 const rcDz = (c, z0, TL) => { let dz = c.z - z0; if (dz > TL / 2) dz -= TL; else if (dz < -TL / 2) dz += TL; return dz; };
 const kombiPan = (m, c) => Math.max(-1, Math.min(1, -(c.x - m.px) * RACE_KOMBI.panWidth));
-const kombiDist = dz => Math.max(RACE_KOMBI.minVolume, 1 - Math.max(0, -dz) / RACE_KOMBI.falloff);   // 1 alongside .. minVolume far behind
+const kombiDist = dz => Math.max(RACE_KOMBI.minVolume, 1 - Math.abs(dz) / RACE_KOMBI.falloff);   // 1 alongside .. minVolume far away (behind, or ahead after a crash)
 function rcKombi(m, z0, TL) {
   const K = RACE_KOMBI;
   for (const c of m.cars) {
@@ -55,13 +57,13 @@ function rcKombi(m, z0, TL) {
     if (m.phase === 'race' && c.dir > 0 && c.pdz != null && c.pdz > 0 && dz <= 0 && c.pdz - dz < TL / 4 && Math.random() < K.chance
       && !(m.kombi && m.kombi.length >= K.max)) {
       const v = gameAudio.fx('kombi', { pan: kombiPan(m, c), volume: kombiDist(dz) });   // (fx applies FX.race.kombi itself)
-      if (v) (m.kombi || (m.kombi = [])).push({ v, c });
+      if (v) (m.kombi || (m.kombi = [])).push({ v, c, name: 'kombi' });
     }
     c.pdz = dz;
   }
   if (m.kombi) m.kombi = m.kombi.filter(k => {
     if (k.v.done) return false;
-    k.v.setPan(kombiPan(m, k.c), 0.05); k.v.setVolume(fxLevel('race', 'kombi') * kombiDist(rcDz(k.c, z0, TL)), 0.05);
+    k.v.setPan(kombiPan(m, k.c), 0.05); k.v.setVolume(fxLevel('race', k.name) * kombiDist(rcDz(k.c, z0, TL)), 0.05);
     return true;
   });
 }
@@ -115,7 +117,7 @@ function rcUpdate(dt) {
       for (const c of m.cars) {
         if (c.dir < 0) continue;
         let dz = c.z - (pz % TL); if (dz > TL / 2) dz -= TL; else if (dz < -TL / 2) dz += TL;
-        if (dz > -40 && dz < 290 && Math.abs(c.x - m.px) < (c.w + 0.4) / 2 * 0.92) { rcCrash(m, m.px < c.x ? -0.2 : 0.2); break; }
+        if (dz > -40 && dz < 290 && Math.abs(c.x - m.px) < (c.w + 0.4) / 2 * 0.92) { rcCrash(m, m.px < c.x ? -0.2 : 0.2, c); break; }
       }
     }
     rcKombi(m, pz % TL, TL);
