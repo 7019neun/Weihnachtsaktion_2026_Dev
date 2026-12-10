@@ -133,7 +133,7 @@ const RACE_KOMBI = {
 };
 /* the race: a car hit (a crash): with `chance` also fx/ke_fx_race_bushin.wav, panned to follow that car and fading with its
    distance like the Kombi (RACE_KOMBI's panWidth, falloff, minVolume). The honk plays on every hit as before. */
-const RACE_BUSHIN = { chance: 0.25 };
+const RACE_BUSHIN = { chance: 0.10 };
 
 /* the synth engine: plays until the recording has loaded, and without the audio engine */
 const RACE_SYNTH_ENGINE = {
