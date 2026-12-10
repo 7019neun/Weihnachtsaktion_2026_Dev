@@ -12,7 +12,7 @@ import { tr } from '../engine/i18n.js';
 import { story } from './state.js';
 import { startMission } from './minigames.js';
 import { sfx, tone } from '../engine/audio/synth.js';
-import { ovOpen } from './player.js';
+import { ovOpen, p } from './player.js';
 import { dlg } from './dialog.js';
 import { changeMap, enterMap } from './world.js';
 import { PLACES, SPAWN, recCount, recDone } from './places.js';
@@ -35,9 +35,13 @@ function drawStuttgart(g, W, H, places) {
 /* ---------- travelling: a mission starts, or the place is entered with a fade ---------- */
 /* menu > Map (Dec 9): the map is a page of the menu. Closing it goes back to the menu; travelling does not. */
 let returnTo = null, travelled = false;
+/* (Dec 10) after the end card the places can be played again from the map. Where the player set off from (garden, office, …)
+   is kept, so that closing the map after a replayed place (it opens by itself when the sound is done) brings them home. */
+let home = null;
 function openFromMenu(back) { returnTo = back; travelled = false; travelMap.open(); if (!travelMap.isOpen) { returnTo = null; back(); } }
 function travel(k) {
   travelled = true; returnTo = null;
+  if (!story.mg && cur) home = { name: cur.name, x: p.x, y: p.y, dir: p.dir };
   if (startMission(k)) return; // the place's mission (rose window, jump and run, …), see game/minigames.js
   if (cur.name === k && !story.mg) return;
   sfx('missionStart');
@@ -54,17 +58,21 @@ const travelMap = new TravelMap({
   isDone: recDone,
   isHere: k => story.place === k,
   canOpen: () => !ovOpen && story.fadeDir === 0,
-  available: () => story.stage === 7,                                              // between the missions
+  available: () => story.stage === 7 || story.stage >= 12,                         // between the missions, and after the end card (Dec 10)
   busy: () => !!(story.recording || dlg.open || ovOpen || story.fadeDir !== 0),
   label: tr,
   counterText: () => tr({ en: 'Sounds', de: 'Klänge' }) + ' ' + recCount() + '/4',
   hintText: () => tr({ en: 'Choose a place. You can visit them in any order.', de: 'Wähle einen Ort. Du kannst sie in beliebiger Reihenfolge besuchen.' }),
   goText: k => 'ENTER · ' + (k ? tr(PLACES.find(x => x.k === k).n) : tr({ en: 'Choose a place', de: 'Wähle einen Ort' })),
-  onOpen: () => setOv('map'),
+  onOpen: () => { travelled = false; setOv('map'); },
   onClose: () => {
     setOv(null); setPrev(performance.now());
     const back = returnTo; returnTo = null;
     if (back) setTimeout(() => { if (!travelled) back(); }, 0);   // (goTo closes first, then travels: wait for that)
+    else setTimeout(() => { // after the end card: closed over a finished place (not from the menu) -> back home
+      if (travelled || story.stage < 12 || !story.mg || story.recording || !home || story.fadeDir !== 0) return;
+      const h = home; story.fadeDir = 1; story.fadeCb = () => { story.mg = null; enterMap(h.name, { x: h.x, y: h.y, dir: h.dir }); };
+    }, 0);
   },
   focus: focusSoon,
 });

@@ -123,7 +123,9 @@ function startExport() {
 }
 function finishStudio() {
   dawStop(); stopJingle(); // Continue must silence a loop started with Play after the export
-  daw.busy = false; $('dawov').hidden = true; setOv(null); setPrev(performance.now()); story.stage = 10; setQSig('#');
+  daw.busy = false; $('dawov').hidden = true; setOv(null); setPrev(performance.now());
+  if (story.stage >= 10) return; // (Dec 10) the studio again later, through the office door: a new jingle, the story stays where it is
+  story.stage = 10; setQSig('#');
   if (outroOn()) startOutro(); else changeMap('office', maps.office.start); // the outro: Ari calls Santa, then the office (scenes/cutscenes/intro.js)
 }
 

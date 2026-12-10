@@ -14,7 +14,7 @@ const NAMES = {
 const PROMPT = {
   gate: { en: 'Open gate', de: 'Tor öffnen' }, gateC: { en: 'Close gate', de: 'Tor schließen' }, pengate: { en: 'Open gate', de: 'Gatter öffnen' }, pengateC: { en: 'Close gate', de: 'Gatter schließen' }, door: { en: 'Door', de: 'Tür' }, hen: { en: 'Pet hen', de: 'Henne streicheln' }, pick: { en: 'Pick up hen', de: 'Henne aufheben' }, full: { en: 'Arms full', de: 'Arme voll' },
   roost: { en: 'Place hen', de: 'Auf die Stange setzen' }, bench: { en: 'Sit down', de: 'Hinsetzen' }, hammock: { en: 'Lie down', de: 'Hinlegen' }, standUp: { en: 'Stand up', de: 'Aufstehen' }, getUp: { en: 'Get up', de: 'Aufstehen' }, nest: { en: 'Look', de: 'Ansehen' },
-  snowman: { en: 'Look', de: 'Ansehen' }, exit: { en: 'Leave', de: 'Verlassen' }, board: { en: 'Look', de: 'Ansehen' }, shelf: { en: 'Look', de: 'Ansehen' }, team: { en: 'Talk', de: 'Reden' }, npc: { en: 'Talk', de: 'Reden' }, cat: { en: 'Pet cat', de: 'Katze streicheln' }
+  snowman: { en: 'Look', de: 'Ansehen' }, exit: { en: 'Leave', de: 'Verlassen' }, studiodoor: { en: 'Enter studio', de: 'Studio betreten' }, board: { en: 'Look', de: 'Ansehen' }, shelf: { en: 'Look', de: 'Ansehen' }, team: { en: 'Talk', de: 'Reden' }, npc: { en: 'Talk', de: 'Reden' }, cat: { en: 'Pet cat', de: 'Katze streicheln' }
 };
 
 export { NAMES, PROMPT, UI };

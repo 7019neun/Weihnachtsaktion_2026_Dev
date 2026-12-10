@@ -8,7 +8,9 @@ import { thinkShow } from './hud.js';
 import { frozen, heart, p, parts } from './player.js';
 import { allHens } from './hens.js';
 import { say } from './dialog.js';
-import { ALTAR_TXT, REC_IDS, SRC, STALLTXT } from './places.js';
+import { ALTAR_TXT, REC_IDS, SPAWN, SRC, STALLTXT } from './places.js';
+import { changeMap } from './world.js';
+import { STUDIO_DOOR_AT } from '../scenes/office/map.js';
 import { registerUseHandler } from './interact.js';
 import { daw, dawRefresh, openDaw, playJingle } from '../scenes/studio/daw.js';
 import { showEnd } from './ui/ending.js';
@@ -21,7 +23,15 @@ import { giftDone, giftStart, giftTick } from './gift.js';
 function useExtra(it) {
   const id = it.id;
   if (REC_IDS[id]) { startRecord(id, it); return true; }
-  if (id === 'leave') { if (cur.name === 'studio') say([Ln(null, 'Not yet. The jingle comes first.', 'Noch nicht. Erst kommt der Jingle.')]); else travelMap.open(); return true; }
+  if (id === 'leave') { // the studio's door: shut until the jingle is done, then it leads back into the office (Dec 10)
+    if (cur.name !== 'studio') travelMap.open();
+    else if (story.stage >= 10) changeMap('office', { x: STUDIO_DOOR_AT.x, y: STUDIO_DOOR_AT.y + 8, dir: 'd' });
+    else say([Ln(null, 'Not yet. The jingle comes first.', 'Noch nicht. Erst kommt der Jingle.')]);
+    return true; }
+  if (id === 'studiodoor') { // the office's door to the studio (Dec 10): open once the jingle is done
+    if (story.stage >= 10) changeMap('studio', SPAWN.studio);
+    else say([Ln(null, 'The studio. First we need the sounds for the jingle.', 'Das Studio. Erst brauchen wir die Klänge für den Jingle.')]);
+    return true; }
   if (id === 'pc') { openDaw(); return true; }
   if (garageUse(it)) return true;
   if (id === 'altar') { say(ALTAR_TXT); return true; }

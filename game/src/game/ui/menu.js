@@ -54,7 +54,7 @@ function showPage(id, focusId) {
 function menuBack() { const up = PAGES[page]; if (!up) return false; const from = { mpset: 'mset', mpsnd: 'msnd' }[page]; showPage(up, from); return true; }
 function setMenu(open) {
   menuOpen = open; $('mp').hidden = !open; if (open) MENU_OPENED.forEach(f => f()); else $('ap').hidden = true; $('menu').setAttribute('aria-expanded', open ? 'true' : 'false');
-  if (open) { $('mmap').hidden = !(story.stage === 7); for (const k in KB) KB[k] = false; for (const k in TC) TC[k] = false; syncPads(); setUseEdge(false); volUI(); showPage('mpmain'); }
+  if (open) { $('mmap').hidden = !(story.stage === 7 || story.stage >= 12); /* between the missions, and again after the end card (Dec 10: replay the places) */ for (const k in KB) KB[k] = false; for (const k in TC) TC[k] = false; syncPads(); setUseEdge(false); volUI(); showPage('mpmain'); }
   else { try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (x) {} setPrev(performance.now()); }
 }
 /* ESC: a sub-page goes back one page, otherwise the menu opens or closes */

@@ -2,6 +2,7 @@
 import { T } from '../../engine/canvas.js';
 import { buildFrames, mkPal } from '../../sprites/player.js';
 import { I, MH, MW, actors, addEnt, beginMap, endMap, fill, ground, hs, interact, solid } from '../../engine/tilemap.js';
+import { r, sprite } from '../../engine/gfx.js';
 import { BED, BOARD, CAT_LIGHT, CHAIR, DESK, GIFT1, GIFT3, PLANT, SHELF, TABLE, WIN, XMAS } from '../garden/sprites.js';
 
 /* ---------- the office ---------- */
@@ -22,6 +23,16 @@ const OFFICE_NPCS = [
   { name: 'office1', desk: [1, 6], pal: mkTeam({ style: 'long', hair: '#3f2f2f', shirt: '#e0a0b0', stripe: '#f6ecd9', arm: '#e0a0b0', pants: '#3a4a6a', scarf: '#79b08e' }) },
   { name: 'office2', desk: [18, 10], pal: mkTeam({ style: 'hair', hair: '#c9a25a', shirt: '#5a8a7a', stripe: '#f6ecd9', arm: '#5a8a7a', pants: '#4f4a5e', scarf: '#e8707c' }) }
 ];
+/* (Dec 10) the door to the studio, in the left of the back wall (where a window and a shelf were): a wooden door in a
+   light frame, the red ON AIR lamp above it. 26 x 42, standing on the foot of the wall */
+const STUDIO_DOOR = sprite(26, 42, g => {
+  r(g, 6, 0, 14, 5, '#3a2a3c'); r(g, 7, 1, 12, 3, '#d4333f'); r(g, 8, 1, 4, 1, '#ff8a8a');         // ON AIR
+  r(g, 0, 7, 26, 35, '#b9a98f'); r(g, 0, 7, 26, 1, '#d8cbb2');                                        // the frame
+  r(g, 3, 10, 20, 32, '#7a5238'); r(g, 3, 10, 20, 1, '#9a6a48');                                      // the door
+  r(g, 6, 13, 14, 11, '#8a6150'); r(g, 6, 27, 14, 12, '#8a6150'); r(g, 7, 14, 12, 1, '#a07454'); r(g, 7, 28, 12, 1, '#a07454'); // panels
+  r(g, 18, 25, 3, 2, '#e6c36a'); r(g, 0, 40, 26, 2, '#8f806a');                                       // the handle, the threshold
+});
+const STUDIO_DOOR_AT = { x: 5 * T, y: 4 * T + 8 }; // where you use it; coming out of the studio you stand just below it
 /* Dome (Dec 9): smoking in front of the office door until the meeting (scenes/garden/map.js), later at his desk in the studio */
 const DOME_PAL = mkTeam({ style: 'beanie', hat: '#f0d98a', band: '#5a4a6a', hair: '#6a4a3e', shirt: '#4a6a9a', stripe: '#f6ecd9', arm: '#4a6a9a', pants: '#2f2f3f', scarf: '#f0b26a' });
 /* a desk at tile (tx, ty) (2 tiles wide), unless the room has it already, and a colleague working at it */
@@ -38,8 +49,9 @@ function buildOffice() {
   fill(0, 0, 22, 15, 6); fill(0, 0, 22, 4, 7); fill(6, 6, 10, 7, 8); fill(10, 13, 2, 1, 8);
   for (let ty = 0; ty < MH; ty++) for (let tx = 0; tx < MW; tx++) if (tx === 0 || tx === MW - 1 || ty < 4 || ty === MH - 1) hs[I(tx, ty)] = Infinity;
   ground[I(10, 14)] = 7; ground[I(11, 14)] = 7;
-  [[3, 14], [17, 14]].forEach(([x, y]) => addEnt(WIN, x * T, y, y + 30, 'wall'));
-  addEnt(BOARD, 9 * T - 4, 12, 42, 'wall'); addEnt(SHELF, 14 * T + 4, 18, 44, 'wall'); addEnt(SHELF, 4 * T + 8, 18, 44, 'wall');
+  addEnt(WIN, 17 * T, 14, 44, 'wall'); // (Dec 10) the left window and the left shelf made way for the door to the studio
+  addEnt(BOARD, 9 * T - 4, 12, 42, 'wall'); addEnt(SHELF, 14 * T + 4, 18, 44, 'wall');
+  addEnt(STUDIO_DOOR, STUDIO_DOOR_AT.x - 13, 4 * T - 42, 4 * T, 'wall');
   // table with chairs and the team
   [[148, 127], [176, 127], [204, 127], [160, 175], [192, 175], [116, 151], [236, 151]].forEach(([x, y]) => addEnt(CHAIR, x - 5, y - 10, y, 'soft', x));
   addEnt(TABLE, 8 * T, 10 * T - 44, 10 * T, 'soft'); solid(8, 8, 6, 2, Infinity);
@@ -54,6 +66,7 @@ function buildOffice() {
   const ocat = { kind: 'cat', set: CAT_LIGHT, x: 4 * T + 13, y: 11 * T + 11, dir: 'r', state: 'sleep', sleeper: true, t: 0, wait: 0, react: 0, freeze: 0, zt: 1 };
   actors.push(ocat); interact.push({ id: 'cat', ref: ocat, r: 22 });
   interact.push({ id: 'exit', x: 11 * T, y: 13 * T + 8, r: 24 });
+  interact.push({ id: 'studiodoor', x: STUDIO_DOOR_AT.x, y: STUDIO_DOOR_AT.y, r: 22 }); // game/extras.js
   interact.push({ id: 'board', x: 11 * T, y: 4 * T + 10, r: 26 });
   interact.push({ id: 'shelf', x: 16 * T + 8, y: 4 * T + 10, r: 22 });
   actors.filter(a => a.kind === 'person').forEach(a => interact.push({ id: 'team', ref: a, r: 24 }));
@@ -61,4 +74,4 @@ function buildOffice() {
   return endMap('office', { x: 11 * T, y: 13 * T + 4, dir: 'u' });
 }
 
-export { DOME_PAL, buildOffice, deskWorker, mkTeam };
+export { DOME_PAL, STUDIO_DOOR_AT, buildOffice, deskWorker, mkTeam };
