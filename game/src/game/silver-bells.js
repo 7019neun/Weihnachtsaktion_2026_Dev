@@ -6,14 +6,14 @@
      forest   8   above the side branches of the TV tower climb (scenes/forest/tree-climb.js)
    A bell found stays found for the rest of the run (story.sbells, ids like 'market:3'), also when a level is played again
    or the player is sent back to a lantern; a reload starts over, like everything else in the game.
-   Collecting one plays the pickup sound (engine/audio/sounds.js pickupSound: the sleighbell sampler) and shows the count
-   in a toast; there is no counter on screen. The end card's time line says how many were found (game/ui/ending.js).
+   Collecting one plays the pickup sound (engine/audio/sounds.js pickupSound: the sleighbell sampler) and a little sparkle,
+   nothing else: no message, no counter, the total is never shown, so the player is happy about the bells found instead of
+   counting the missing ones. The end card says how many were found, without the total (game/ui/ending.js).
    All 30: the achievement "Dedicated Bell Ringer" (game/achievements.js). */
-import { RM, tr } from '../engine/i18n.js';
+import { RM } from '../engine/i18n.js';
 import { pickupSound, preparePickup } from '../engine/audio/sounds.js';
 import { smallBellSprite } from '../sprites/bell.js';
 import { story } from './state.js';
-import { toast } from './hud.js';
 
 const SB_PLACES = { garden: 5, market: 11, station: 6, forest: 8 };
 const SB_TOTAL = Object.values(SB_PLACES).reduce((a, b) => a + b, 0); // 30
@@ -26,10 +26,7 @@ const sbCount = place => { let n = 0; for (const id of story.sbells) if (!place 
 function sbCollect(id) {
   if (story.sbells.has(id)) return false;
   story.sbells.add(id);
-  pickupSound();
-  const n = story.sbells.size;
-  toast(n >= SB_TOTAL ? tr({ en: 'All ' + SB_TOTAL + ' silver bells found!', de: 'Alle ' + SB_TOTAL + ' Silberglöckchen gefunden!' })
-    : tr({ en: 'Silver bell ' + n + ' of ' + SB_TOTAL, de: 'Silberglöckchen ' + n + ' von ' + SB_TOTAL }), 1.8);
+  pickupSound(); // no message and no count (Dec 10): finding one should feel like a little gift, not a checklist
   return true;
 }
 /* the sleighbell sampler, loaded once the game runs (the levels load it too when they start) */
