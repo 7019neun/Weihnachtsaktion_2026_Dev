@@ -19,6 +19,7 @@ import { setNear } from '../../game/interact.js';
 import { finishRecord, ringPhone, startCall, startRecord } from '../../game/recording.js';
 import { devUnlock } from '../../debug/dev-menu.js';
 import { travelMap } from '../../game/travel-map.js';
+import { SB_PLACES, sbCollect, sbDraw, sbGot } from '../../game/silver-bells.js';
 
 /* ---------- Forest: follow the singing bird up the giant tree (Doodle-Jump style) ----------
    Auto-bounce on every branch, steer left/right (screen edges wrap). World y goes up (altitude in px). */
@@ -78,7 +79,42 @@ function hjBuild() {
     }
   }
   L.push({ fx: 0.5, y: HJ_GOAL, w: 104, type: 'goal', spring: false, amp: 0, spd: 0, ph: 0, off: 0, bt: 0, dead: false, id: id++ });
+  L.sb = hjBells(L);
   return L;
+}
+/* the eight silver bells (Dec 10, game/silver-bells.js): each floats above a little branch of its own, off to the side
+   of the way up. The climb is cut into eight bands of height; in each the bell branch goes where it is furthest from the
+   branches of the way up, but still within a sideways jump of one of them (from a branch 20-80 px lower, at most 100 px
+   to the side, the wrap round the edges included). Like every branch it keeps apart from the others (hjApart), so it never
+   makes the climb easier by bouncing straight up. The bell hangs 26 px above it: bounce on the branch to pick it up.
+   Where a band has no room for a branch, the bell floats out to the side instead (caught at the top of a bounce).
+   Same level every time, so 'forest:0' … ':7'. */
+function hjBells(L) {
+  const out = [], n = SB_PLACES.forest, y0 = 150, y1 = HJ_GOAL - 90, W = 40, X0 = 0.1 * HJ_W, X1 = 0.9 * HJ_W;
+  for (let k = 0; k < n; k++) {
+    const lo = y0 + (y1 - y0) * k / n, hi = y0 + (y1 - y0) * (k + 1) / n; let best = null, bs = -1;
+    for (let y = Math.round(lo); y < hi; y += 4) for (let x = X0; x <= X1; x += 3) {
+      if (!hjApart(L, x, y, W)) continue;
+      const from = L.some(q => q.id && !q.spring && q.type !== 'goal' && y - q.y >= 20 && y - q.y <= 80 && hjNear(x, q.fx * HJ_W) <= 100);
+      if (!from) continue;
+      const near = L.filter(q => q.id && !q.sb && Math.abs(q.y - y) < 70), d = near.length ? Math.min(...near.map(q => hjNear(x, q.fx * HJ_W))) : 0;
+      if (d > bs) { bs = d; best = { x, y }; }
+    }
+    if (!best) { // no room for a branch in this band: the bell floats in the air instead, out to the side, 30-70 px above
+      // a branch and at most 60 px beside it, so you catch it at the top of a bounce while steering hard
+      for (let y = Math.round(lo); y < hi; y += 4) for (let x = X0; x <= X1; x += 3) {
+        if (!L.some(q => q.id && !q.sb && !q.spring && q.type !== 'goal' && y - q.y >= 30 && y - q.y <= 70 && hjNear(x, q.fx * HJ_W) <= 60)) continue;
+        if (out.some(o => Math.abs(o.y - y) < 60 && hjNear(o.x, x) < 40)) continue; // not next to another bell
+        const near = L.filter(q => q.id && !q.sb && Math.abs(q.y - y) < 70), d = near.length ? Math.min(...near.map(q => hjNear(x, q.fx * HJ_W))) : 0;
+        if (d > bs) { bs = d; best = { x, y, air: true }; }
+      }
+      if (best) out.push({ id: 'forest:' + out.length, x: best.x, y: best.y });
+      continue;
+    }
+    L.push({ fx: best.x / HJ_W, y: best.y, w: W, type: 'solid', spring: false, amp: 0, spd: 0, ph: 0, off: 0, bt: 0, dead: false, id: L.length + 1000, sb: true });
+    out.push({ id: 'forest:' + out.length, x: best.x, y: best.y + 26 });
+  }
+  return out;
 }
 function startForestRun() {
   if (story.fadeDir !== 0) return;
@@ -170,6 +206,7 @@ function hjUpdate(dt) {
       if (p.type === 'cp' && m.cp !== p) { m.cp = p; p.lit = 1; [523.25, 659.25, 783.99].forEach((f, i) => tone(f, 0.25, 'triangle', 0.045, i * 0.09)); hjSpark(m, px, p.y + 14, 10, '#ffd25a'); }
       break;
     }
+    for (const b of m.P.sb) if (!sbGot(b.id) && hjNear(m.x, b.x) < 9 && m.y < b.y + 6 && m.y + 20 > b.y - 6 && sbCollect(b.id)) hjSpark(m, b.x, b.y, 10, '#f3f5f8'); // a silver bell (game/silver-bells.js)
     if (m.y > m.maxY) m.maxY = m.y;
     if (m.y > m.peak) m.peak = m.y;
     // the camera climbs with you (HJ_LEAD below the top, less on very short screens) and only follows you down while you fall
@@ -314,6 +351,8 @@ function hjRender() {
       ctx.fillStyle = '#3f9a4a'; hjFr(px - 7, s - 1 - lh, lw, lh); ctx.fillStyle = '#6cd06a'; hjFr(px - 6, s - 1 - lh, lw - 2, 1); ctx.fillStyle = '#2f7a3a'; hjFr(px - 1, s - 1 - lh, 1, lh);
     }
   }
+  // the silver bells
+  m.P.sb.forEach((b, i) => { if (sbGot(b.id)) return; const s = sy(b.y); if (s < -24 || s > VH + 24) return; sbDraw(ctx, b.x, s + 6, story.t, i * 1.3); });
   // falling bits
   for (const q of m.parts) { const a2 = Math.max(0, Math.min(1, q.life * 2)); ctx.globalAlpha = a2; tgR(q.x, VH - 10 - (q.y - cam), 1, 1, q.c); if (q.c !== '#a89484') tgR(q.x - 1, VH - 10 - (q.y - cam), 3, 1, q.c); } ctx.globalAlpha = 1;
   // the bird

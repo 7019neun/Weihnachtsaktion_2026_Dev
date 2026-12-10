@@ -17,6 +17,8 @@ import { RH, rhRender, rhUpdate } from '../minigames/rhythm.js';
 import { update } from './update.js';
 import { placeDlg, placePrompt, size } from './ui/layout.js';
 import { achTick } from './achievements.js';
+import { cur } from '../engine/tilemap.js';
+import { gardenBellTick } from '../scenes/garden/map.js';
 import { syncAudio } from './audio.js';
 import { hintTick } from './ui/hints.js';
 import { perfEvent, perfFrameBegin, perfFrameEnd, perfMark } from '../engine/perf.js';
@@ -51,7 +53,7 @@ function frame(now) {
     document.body.classList.toggle('inrace', !!(story.mg && story.mg.rc));
     if (story.mg && dlg.open && useEdge && !menuOpen && !ovOpen) { setUseEdge(false); advance(); } // ENTER goes on in speech bubbles inside mini-games too
     if (story.mg) { if (!menuOpen && !ovOpen && !away) { minigameUpdate(dt); rhUpdate(dt); } perfMark('update'); setUseEdge(false); if (story.mg) { minigameRender(); rhRender(); drawCallPhone(view.cx, view.cy); setQuest(); } placePrompt(); placeDlg(); perfMark('render'); }
-    else { if (!menuOpen && !ovOpen && !away) update(dt); perfMark('update');
+    else { if (!menuOpen && !ovOpen && !away) { update(dt); if (cur && cur.name === 'garden') gardenBellTick(); } perfMark('update'); // the garden's silver bells
     render(); placePrompt(); placeDlg(); perfMark('render'); }
     hintTick(ovOpen); // a level hint that is due pauses the game (game/ui/hints.js)
     syncAudio(away); // the audio scene, pause and the sound switch (game/audio.js)

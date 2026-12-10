@@ -7,6 +7,8 @@ import { p } from '../../game/player.js';
 import { buildFrames } from '../../sprites/player.js';
 import { DOME_PAL } from '../office/map.js';
 import { drawRoostExtras } from './finale.js';
+import { story } from '../../game/state.js';
+import { sbCollect, sbDraw, sbGot, sbPoof, sbPrepare } from '../../game/silver-bells.js';
 
 /* ---------- the garden ---------- */
 let enyaq = null, gate = null, train = null, roostEnt = null, penOpenEnt = null, penClosedEnt = null;
@@ -112,8 +114,38 @@ function buildGarden() {
   interact.push({ id: 'roost', x: 6 * T + 8, y: 29 * T + 8, r: 56 });
   interact.push({ id: 'snowman', x: 9 * T + 8, y: 17 * T + 8, r: 20 });
   actors.filter(a => a.kind === 'hen').forEach(a => interact.push({ id: 'hen', ref: a, r: 20 }));
+  gardenBells();
   const m = endMap('garden', { x: 11 * T, y: 40 * T + 13, dir: 'u' });
   return m;
 }
 
-export { buildGarden, enyaq, gate, penClosedEnt, penOpenEnt, train };
+/* ---------- the garden's five silver bells (Dec 10, game/silver-bells.js) ----------
+   Tiles; each bell stands on the tile's lower part and is drawn in depth order like everything else, so the ones behind a
+   tree are hidden by it (only the little loop on top may peek out). 'garden:0' … 'garden:4'. */
+const GARDEN_BELLS = [
+  [4, 6],   // terrace: behind the Christmas tree left of the office door
+  [2, 14],  // level 3: in the hen's nook behind the pond (jump over the water)
+  [14, 14], // level 3: behind the pine at the top of the path
+  [7, 19],  // level 3: behind the right hammock tree
+  [14, 26]  // level 2: behind the Christmas tree
+];
+const SB_BLANK = (() => { const c = document.createElement('canvas'); c.width = 9; c.height = 12; c.pad = 0; return c; })();
+const gardenBellAt = i => ({ x: GARDEN_BELLS[i][0] * T + 8, y: GARDEN_BELLS[i][1] * T + 13 });
+const gardenTaken = [];
+function gardenBells() {
+  GARDEN_BELLS.forEach((_, i) => {
+    const { x, y } = gardenBellAt(i), e = addEnt(SB_BLANK, x - 5, y - 12, y, 'soft');
+    e.after = (cx, cy) => { if (!sbGot('garden:' + i)) sbDraw(ctx, x - cx, y - cy, story.t, i * 1.9); else if (gardenTaken[i] != null) sbPoof(ctx, x - cx, y - 6 - cy, story.t - gardenTaken[i]); };
+  });
+}
+/* every frame while walking in the garden (game/loop.js): walking into a bell picks it up */
+function gardenBellTick() {
+  sbPrepare();
+  if (p.hide || story.cut) return;
+  for (let i = 0; i < GARDEN_BELLS.length; i++) {
+    const { x, y } = gardenBellAt(i);
+    if (Math.abs(p.x - x) < 9 && p.y > y - 12 && p.y < y + 9 && sbCollect('garden:' + i)) gardenTaken[i] = story.t;
+  }
+}
+
+export { buildGarden, enyaq, gardenBellTick, gate, penClosedEnt, penOpenEnt, train };

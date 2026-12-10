@@ -1,10 +1,11 @@
 /* Market mission: the level, built from tiles. */
 import { T } from '../../engine/canvas.js';
 import { MG_ROOFS, mgHash, setMGL, setMG_FIN, setMG_POLE } from './jumprun-common.js';
+import { sbGot } from '../../game/silver-bells.js';
 
 /* ---------- the level, built from tiles (1 tile = 16 px, rows count up from the cobbles) ---------- */
 function mgBuild() {
-  const L = { top: [], sol: [], plats: [], lifts: [], springs: [], blocks: [], en: [], coins: [], cps: [], decor: [], lamps: [], trees: [], items: [], parts: [], cells: 0, w: 0, bellsTotal: 0 };
+  const L = { top: [], sol: [], plats: [], lifts: [], springs: [], blocks: [], en: [], coins: [], cps: [], decor: [], lamps: [], trees: [], items: [], parts: [], cells: 0, w: 0, sb: [] };
   const hw = 5.5;
   const gap = (c, n) => { for (let i = 0; i < n; i++) L.top[c + i] = null; };
   const rise = (c, n, h) => { for (let i = 0; i < n; i++) L.top[c + i] = h * T; };
@@ -18,7 +19,10 @@ function mgBuild() {
   const fly = () => {}; // no flying enemies any more (Nov 10)
   const flyOld = (c, y) => L.en.push({ k: 'fly', x: c * T + 8, x0: c * T + 8, y: y, y0: y, vx: 0, vy: 0, dir: 1, hw: 5, h: 9, sq: 0, dead: false, t: Math.random() * 3, ph: Math.random() * 6 });
   const spring = c => { const s = { x0: c * T, x1: c * T + T, y0: -300, y1: 14, k: 'spring', p: 0 }; L.sol.push(s); L.springs.push(s); };
-  const bell = (x, y) => L.coins.push({ x, y, got: false });
+  const bell = (x, y) => L.coins.push({ x, y, got: false }); // the old gold bells (sections no longer used; Dec 10: the run has none)
+  /* the silver bells (game/silver-bells.js): x in px, y the height of the bell's middle; 'market:0' … 'market:7' */
+  const sbell = (x, y) => L.sb.push({ id: 'market:' + L.sb.length, x, y });
+  const sblk = (c, r) => { const id = 'market:' + L.sb.length; L.sb.push({ id, block: true }); const b = { t: sbGot(id) ? 'used' : 'sgift', c, r, n: 1, bump: 0, id }; L.blocks.push(b); L.sol.push({ x0: c * T, x1: c * T + T, y0: r * T, y1: r * T + T, b }); };
   const sarc = c => { for (let d = 8; d <= 64; d += 11) { const t = d / 64; bell(c * T + 8 + d, 14 + 360 * t - 360 * t * t + 10); } };
   const bells = (c, y, n, dx) => { for (let i = 0; i < n; i++) bell(c * T + 8 + i * (dx || T), y); };
   const arc = (c, y, h, n, dx) => { for (let i = 0; i < n; i++) bell(c * T + 8 + i * (dx || T), y + Math.sin(i / (n - 1) * Math.PI) * h); };
@@ -125,30 +129,36 @@ function mgBuild() {
      (from the 48 px ones), with rows of bells: jumping more is harder and pays more. Two gaps, each right after a lantern,
      so a fall only costs a few steps. No duck tunnel, no moving platforms, slow angry snowmen. */
   const easyRun = o => {
-    const hop = c => { crate(c, 1); L.sol[L.sol.length - 1].gift = true; }; // a low present to hop over (bright enough to see; no bells over it)
-    bells(o + 3, 8, 3);
+    const hop = c => { crate(c, 1); L.sol[L.sol.length - 1].gift = true; }; // a low present to hop over (bright enough to see)
+    /* Dec 10: no gold bells any more. Ten silver bells, each off the easy way (the eleventh is in front of the flag, in finish):
+       0 behind the start (walk left first), 1 high above the first awning (a full jump from it), 2 over the first cellar
+       (jump high over it), 3 in the air past the right end of the high awning (jump off its end), 4 on top of the block row
+       (drop onto it from the high awning), 5 hidden in the gift block (bump it from below), 6 over the second cellar (a full
+       jump), 7 high above the middle high awning (a full jump from it), 8 between two presents (a full jump on the flat),
+       9 in the air past the last awning (jump off its end, holding the jump) */
+    sbell(2 * T + 8, 10);
     hop(o + 9);
-    awn(o + 12, 4, 3); bells(o + 12, 62, 4); snow(o + 14, o + 12, o + 16, 48);
+    awn(o + 12, 4, 3); snow(o + 14, o + 12, o + 16, 48); sbell((o + 14) * T, 104);
     hop(o + 20);
     cp(o + 24);
-    gap(o + 28, 2); // a short run-up from the lantern, then the gap
+    gap(o + 28, 2); sbell((o + 29) * T, 46); // a short run-up from the lantern, then the gap
     hop(o + 33);
-    awn(o + 36, 4, 3); awn(o + 41, 4, 5); bells(o + 36, 62, 4); bells(o + 41, 94, 4); bells(o + 46, 104, 3); snow(o + 43, o + 41, o + 45, 80);
-    bells(o + 38, 8, 2);
-    blk(o + 48, 3, 'gift'); blk(o + 49, 3, 'brick'); blk(o + 50, 3, 'gift');
+    awn(o + 36, 4, 3); awn(o + 41, 4, 5); snow(o + 43, o + 41, o + 45, 80); sbell((o + 46) * T + 8, 106);
+    blk(o + 48, 3, 'brick'); blk(o + 49, 3, 'brick'); sbell((o + 49) * T + 8, 74); sblk(o + 50, 3);
     hop(o + 54);
     cp(o + 58);
-    gap(o + 62, 2);
-    hop(o + 67); bells(o + 65, 8, 1);
-    awn(o + 70, 3, 3); awn(o + 74, 4, 5); awn(o + 79, 3, 3); bells(o + 70, 62, 3); bells(o + 74, 94, 4); bells(o + 79, 62, 3); bells(o + 77, 112, 3); snow(o + 76, o + 74, o + 78, 80);
-    hop(o + 84);
-    hop(o + 89); bells(o + 87, 8, 1);
-    awn(o + 92, 4, 3); bells(o + 92, 62, 4); snow(o + 94, o + 92, o + 96, 48);
+    gap(o + 62, 2); sbell((o + 63) * T, 58);
+    hop(o + 67);
+    awn(o + 70, 3, 3); awn(o + 74, 4, 5); awn(o + 79, 3, 3); snow(o + 76, o + 74, o + 78, 80); sbell((o + 76) * T, 132);
+    hop(o + 84); sbell((o + 87) * T, 62);
+    hop(o + 89);
+    awn(o + 92, 4, 3); snow(o + 94, o + 92, o + 96, 48); sbell((o + 97) * T + 8, 102);
     return o + 100;
   };
   const finish = o => {
     stairs(o + 3, 6, 1);
     L.pole = (o + 14) * T + 8; L.fin = (o + 22) * T;
+    sbell(L.pole - 28, 128); // the last silver bell: high in front of the flag, a full running jump from the top step of the stairs
     return o + 48; // flat roofs after the podium, so the camera can centre the player for the trumpet game
   };
   let c = 6;
@@ -169,8 +179,6 @@ function mgBuild() {
   for (let x = 120; x < L.w; x += 250) L.lamps.push(x);
   for (let x = 2400; x < L.w - 400; x += 1900) L.trees.push(x);
   for (let x = 380, i = 0; x < L.w; x += 150 + (i * 53) % 90, i++) L.decor.push({ x, k: ['ginger', 'wine', 'wood', 'nuts'][i % 4] });
-  { const gifts = L.blocks.filter(b => b.t === 'gift').reduce((q, b) => q + b.n, 0), want = Math.max(0, 70 - gifts), n = L.coins.length; if (n > want) { const keep = []; for (let i = 0; i < want; i++) keep.push(L.coins[Math.floor(i * n / want)]); L.coins = keep; } }
-  L.bellsTotal = L.coins.length + L.blocks.filter(b => b.t === 'gift').reduce((a, b) => a + b.n, 0);
   setMGL(L.w); setMG_POLE(L.pole); setMG_FIN(L.fin);
   return L;
 }

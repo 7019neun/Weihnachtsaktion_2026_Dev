@@ -32,4 +32,31 @@ function bellSprite() {
   BELL = c; return c;
 }
 
-export { bellSprite };
+/* the same bell, small (Dec 10): 9 x 12 game pixels, for the 30 little silver bells to collect (game/silver-bells.js).
+   The loop, the round body lit from the top left, the seam, the keyhole with the golden clapper. */
+let SMALL = null;
+function smallBellSprite() {
+  if (SMALL) return SMALL;
+  const W = 9, H = 12, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  const P = ['#4b4f5e', '#6f7587', '#979dae', '#bcc2cd', '#dde1e8', '#f3f5f8', '#ffffff'];
+  const OUT = '#2a2633', HOLE = '#1b1722', GOLD = '#e0b85a';
+  const ROWS = { 3: [3, 5], 4: [1, 7], 5: [1, 7], 6: [0, 8], 7: [0, 8], 8: [0, 8], 9: [0, 8], 10: [1, 7], 11: [2, 6] };
+  const inside = (x, y) => !!ROWS[y] && x >= ROWS[y][0] && x <= ROWS[y][1];
+  const set = (x, y, col) => { g.fillStyle = col; g.fillRect(x, y, 1, 1); };
+  const cx = 4.5, cy = 7.5, R = 4.7, L = [-0.5, -0.62, 0.6], LN = Math.hypot(...L), lv = [];
+  for (let y = 3; y < H; y++) for (let x = 0; x < W; x++) {
+    if (!inside(x, y)) continue;
+    if (!inside(x - 1, y) || !inside(x + 1, y) || !inside(x, y - 1) || !inside(x, y + 1)) { set(x, y, OUT); continue; }
+    const nx = (x + 0.5 - cx) / R, ny = (y + 0.5 - cy) / R, nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
+    const d = Math.max(0, (nx * L[0] + ny * L[1] + nz * L[2]) / LN), k = Math.max(1, Math.min(5, Math.round(Math.pow(d, 0.75) * 5.4)));
+    lv[y * W + x] = k; set(x, y, P[k]);
+  }
+  for (let x = 1; x <= 7; x++) { const k = lv[8 * W + x]; if (k > 2) set(x, 8, P[k - 1]); } // the seam
+  set(4, 7, HOLE); set(4, 8, GOLD); set(4, 9, HOLE); set(4, 10, HOLE);                      // the keyhole and the clapper
+  set(2, 5, P[6]); set(3, 5, P[6]); set(2, 6, P[5]);                                          // the shine
+  for (const [x, y] of [[3, 0], [4, 0], [5, 0], [2, 1], [6, 1], [2, 2], [6, 2]]) set(x, y, OUT); // the loop
+  set(3, 1, P[5]); set(5, 1, P[3]); set(3, 2, P[4]); set(4, 2, P[3]); set(5, 2, P[2]);
+  SMALL = c; return c;
+}
+
+export { bellSprite, smallBellSprite };

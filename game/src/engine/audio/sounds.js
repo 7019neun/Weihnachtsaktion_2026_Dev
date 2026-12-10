@@ -69,7 +69,7 @@ function birdCall(delay, gain) { // -> true when the sampler played it
   birdSong(delay, g); return false;
 }
 
-/* (Dec 10) a pickup: the market's bells and the station maze's bolts. A shake of the sleighbell sampler
+/* (Dec 10) a pickup: the little silver bells (game/silver-bells.js). A shake of the sleighbell sampler
    (AudioSettings.js PICKUP, its takes in turn, the velocity picked at random), else the synth's two-note chime.
    preparePickup() loads the sampler when a level starts. */
 function preparePickup() { gameAudio.loadInstrument(PICKUP.instrument, { warm: [PICKUP.note] }); }

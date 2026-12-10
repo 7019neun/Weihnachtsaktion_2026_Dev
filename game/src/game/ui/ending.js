@@ -20,8 +20,9 @@ function startEnding() {
 function runTimeText(sec) {
   const m = Math.floor(sec / 60), s = Math.floor(sec % 60), de = lang === 'de';
   const mm = de ? m + (m === 1 ? ' Minute' : ' Minuten') : m + (m === 1 ? ' minute' : ' minutes'), ss = de ? s + (s === 1 ? ' Sekunde' : ' Sekunden') : s + (s === 1 ? ' second' : ' seconds');
-  const t = m ? mm + (de ? ' und ' : ' and ') + ss : ss;
-  return de ? 'Du hast Weihnachten in ' + t + ' gerettet' : 'You saved Christmas in ' + t;
+  const t = m ? mm + (de ? ' und ' : ' and ') + ss : ss, n = story.sbells.size; // and Santa's little bells found (game/silver-bells.js)
+  return de ? 'Du hast Weihnachten in ' + t + ' gerettet und ' + n + ' von Santas kleinen Weihnachtsglöckchen gefunden'
+    : 'You saved Christmas in ' + t + ' and found ' + n + " of Santa's little Christmas bells";
 }
 function showEnd() {
   if (runTime === null && runT0) setRunTime((performance.now() - runT0) / 1000); // the clock stops when the message appears

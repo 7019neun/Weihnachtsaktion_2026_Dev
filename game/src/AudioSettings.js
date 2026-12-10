@@ -165,8 +165,8 @@ const DAW = {
 
 /* ---------------------------------------------------------------- samplers: pickups */
 
-/* a pickup: a bell in the Christmas market's jump and run (scenes/market/jumprun.js) and a bolt in the Stuttgart Hbf maze
-   (scenes/station/maze.js), both through engine/audio/sounds.js pickupSound():
+/* a pickup: one of the 30 little silver bells in the garden, the market, the station maze and the forest climb (game/silver-bells.js)
+   through engine/audio/sounds.js pickupSound():
    the sleighbell sampler, four takes of one shake (C3 = MIDI 48) played in turn. velocity: a range, picked at random,
    so a quick row of bells never sounds the same twice. Until the sampler has loaded, the synth's two-note chime. */
 const PICKUP = { 

@@ -9,7 +9,7 @@ import { p } from './player.js';
 import { menuOpen, onMenuOpen } from './ui/menu.js';
 import { focusSoon } from './ui/overlays.js';
 import { daw } from '../scenes/studio/daw.js';
-import { mgLevel } from '../scenes/market/jumprun-common.js';
+import { SB_TOTAL } from './silver-bells.js';
 
 /* ==========================================================================================
    ACHIEVEMENTS: a small joke, not a collect-them-all system.
@@ -82,8 +82,8 @@ function achTick(dt) {
     if (hens.length === 7 && cats.length === 2 && hens.every(h => h.petted) && cats.every(c => c.petted)) achUnlock('animals');
   }
   const m = story.mg;
-  // Dedicated Bell Ringer: every bell of the Christmas market
-  if (!A.bells && m && !m.rw && !m.tg && !m.hj && !m.rc && mgLevel && mgLevel.bellsTotal && m.coins >= mgLevel.bellsTotal) achUnlock('bells');
+  // Dedicated Bell Ringer (Dec 10): all 30 little silver bells, hidden in the garden, the market, the station and the forest (game/silver-bells.js)
+  if (!A.bells && story.sbells.size >= SB_TOTAL) achUnlock('bells');
   if (m && m.rc) {
     // Careful Driver: over the finish line without a crash and without scraping a wall
     if (!A.careful && m.phase === 'finish' && !m.cr && !m.scraped) achUnlock('careful');

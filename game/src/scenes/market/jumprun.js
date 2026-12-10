@@ -17,7 +17,7 @@ import { gameAudio } from '../../engine/audio/audio.js';
 import { p } from '../../game/player.js';
 import { view } from '../../game/draw.js';
 import { advance, dlg, tickDialog } from '../../game/dialog.js';
-import { pickupSound, preparePickup, trumpetNote } from '../../engine/audio/sounds.js';
+import { preparePickup, trumpetNote } from '../../engine/audio/sounds.js';
 import { melodyNotes, noteOf, playMelodyNote } from '../../game/melodies.js';
 import { drawSnow } from '../../game/effects.js';
 import { setNear } from '../../game/interact.js';
@@ -27,6 +27,7 @@ import { mgBuild } from './jumprun-level.js';
 import { MG_SLOW, RH_MISSES, rhMissed, rhStrip } from '../../minigames/rhythm.js';
 import { finishRecord, ringPhone, startCall, startRecord } from '../../game/recording.js';
 import { travelMap } from '../../game/travel-map.js';
+import { sbCollect, sbDraw, sbGot, sbPoof } from '../../game/silver-bells.js';
 
 /* ---------- collision: one routine for the player, the enemies and the items ---------- */
 function mgBox(o, dt, hw, ph, nudge) {
@@ -63,7 +64,7 @@ function startMarketRun() {
 const mgTouch = () => touchMode;
 let mgTimers = [];
 function mgStart() {
-  preparePickup(); // the bells' sleighbell (bellSound), loaded while the level starts
+  preparePickup(); // the silver bells' sleighbell (game/silver-bells.js), loaded while the level starts
   mgSprites(); setMgLevel(mgBuild()); story.place = 'market'; setQSig('#'); setNear(null); story.think = 0; try { $('think').hidden = true; } catch (e) {}
   story.mg = { x: 120, y: 0, vx: 0, vy: 0, dir: 'r', air: false, on: null, coy: 0, buf: 0, jp: false, anim: 0, inv: 0, stun: 0, hp: 1, dead: false, cp: 120, cam: 0, cy: 0, cvx: 0, lf: null, duck: false, st: -1.2, kp: {}, song: null, hit: 0, flash: 0, fgot: false, phase: 'play', t: 0, coins: 0, bells: 0, safe: { x: 120, y: 0 }, fails: 0, notes: [], noteT: 0, fin: 0, ft: 0, flagY: MG_FLAGH - 8, heartTip: false };
   mgTimers.forEach(clearTimeout); mgTimers = [];
@@ -88,18 +89,16 @@ function mgBump(b) {
   if (b.t === 'brick') {
     if (m.hp > 1) { L.blocks = L.blocks.filter(q => q !== b); L.sol = L.sol.filter(s => s.b !== b); for (let i = 0; i < 4; i++) L.parts.push({ k: 'bit', x: bx + (i % 2 ? 4 : -4), y: by - 4 + (i < 2 ? 4 : 0), vx: (i % 2 ? 1 : -1) * (30 + Math.random() * 30), vy: 170 + Math.random() * 60, life: 1.2, col: '#b0703c' }); tone(110, 0.1, 'sawtooth', 0.05); tone(80, 0.12, 'square', 0.03, 0.05); kill(); return; }
     b.bump = 0.16; tone(150, 0.07, 'square', 0.04); kill();
-  } else if (b.t === 'gift') {
-    b.bump = 0.16; b.n--; mgBell(1); L.parts.push({ k: 'coin', x: bx, y: by + 2, vy: 230, life: 0.5 }); bellSound(); if (b.n <= 0) b.t = 'used'; kill();
+  } else if (b.t === 'gift') { // (sections no longer used) a gift block that gave gold bells: now it just bumps
+    b.bump = 0.16; b.t = 'used'; tone(150, 0.07, 'square', 0.04); kill();
+  } else if (b.t === 'sgift') { // the gift block with a silver bell in it: the bell jumps out and is yours
+    b.bump = 0.16; b.t = 'used'; if (sbCollect(b.id)) L.parts.push({ k: 'sbell', x: bx, y: by + 2, vy: 230, life: 0.6 }); kill();
   } else if (b.t === 'pow') {
     b.bump = 0.16; b.t = 'used'; L.items.push({ x: bx, y: by, vx: 0, vy: 130, dir: 1, k: 'heart', born: 0.35 }); tone(523, 0.07, 'triangle', 0.04); tone(784, 0.1, 'triangle', 0.04, 0.06); kill();
   } else { b.bump = 0.1; tone(120, 0.05, 'square', 0.03); }
 }
-/* (Dec 10) a bell picked up: a shake of the sleighbell sampler (AudioSettings.js PICKUP), else the synth's two-note chime
-   (engine/audio/sounds.js pickupSound, shared with the station maze) */
-const bellSound = pickupSound;
-function mgBell(n) {
-  const m = story.mg; for (let i = 0; i < n; i++) { m.coins++; m.bells++; if (m.bells >= 10) { m.bells = 0; if (m.hp < 5) { m.hp++; tone(784, 0.08, 'triangle', 0.05); tone(988, 0.08, 'triangle', 0.05, 0.08); tone(1319, 0.2, 'triangle', 0.05, 0.16); toast(tr({ en: 'Extra life!', de: 'Extra-Leben!' }), 2); } else toast(tr({ en: 'Maximum lives!', de: 'Maximale Leben!' }), 2); } }
-}
+/* (Dec 10) the gold bells (10 = an extra life) are gone: the run has silver bells instead (game/silver-bells.js), which
+   count over the whole game; picking one up plays the sleighbell (engine/audio/sounds.js pickupSound) */
 function mgJumpSound() { sfx('jump'); }   // the character's jump, the same in every scene (AudioSettings.js SFX.jump)
 
 /* ---------- the update ---------- */
@@ -141,7 +140,7 @@ function mgUpdate(dt) {
   for (const it of L.items) {
     it.born = Math.max(0, (it.born || 0) - dt); it.vx = it.born > 0 ? 0 : it.dir * 26; it.vy = Math.max(-400, it.vy - MG_GRAV * dt);
     const rs = mgBox(it, dt, 4, 8); if (rs.side) it.dir = -it.dir; if (it.y < -60) it.gone = true;
-    if (!it.gone && Math.abs(m.x - it.x) < 9 && m.y < it.y + 8 && m.y + 20 > it.y) { it.gone = true; if (m.hp < 5) m.hp++; else mgBell(3); tone(659, 0.08, 'triangle', 0.045); tone(880, 0.08, 'triangle', 0.045, 0.07); tone(1175, 0.14, 'triangle', 0.045, 0.14); }
+    if (!it.gone && Math.abs(m.x - it.x) < 9 && m.y < it.y + 8 && m.y + 20 > it.y) { it.gone = true; if (m.hp < 5) m.hp++; tone(659, 0.08, 'triangle', 0.045); tone(880, 0.08, 'triangle', 0.045, 0.07); tone(1175, 0.14, 'triangle', 0.045, 0.14); }
   }
   L.items = L.items.filter(i => !i.gone);
   // the end: sliding down the flag and walking up to the trumpet
@@ -199,7 +198,7 @@ function mgUpdate(dt) {
     else mgHurt(e.x);
   }
   // bells, lanterns and chatter
-  for (const c of L.coins) if (!c.got && Math.abs(m.x - c.x) < 9 && Math.abs((m.y + 10) - c.y) < 13) { c.got = true; mgBell(1); bellSound(); }
+  for (const b of L.sb) if (!b.block && !sbGot(b.id) && Math.abs(m.x - b.x) < 9 && m.y < b.y + 6 && m.y + PH > b.y - 6 && sbCollect(b.id)) L.parts.push({ k: 'poof', x: b.x, y: b.y, life: 0.5 });
   for (const c of L.cps) if (!c.on && m.x >= c.x) { c.on = true; m.cp = c.x; tone(659, 0.12, 'triangle', 0.045); tone(988, 0.2, 'triangle', 0.045, 0.1); }
   m.anim += dt * (Math.abs(m.vx) > 4 && !m.air ? (Math.abs(m.vx) > 80 ? 13 : 9) : 0);
   if (!m.air && !m.on && m.stun <= 0) { const sp = x => L.sol.some(q => !q.b && x >= q.x0 && x <= q.x1 && Math.abs(q.y1 - m.y) < 1) || L.plats.some(q => x >= q.x0 && x <= q.x1 && Math.abs(q.y - m.y) < 1); if (sp(m.x - 10) && sp(m.x + 10)) m.safe = { x: m.x, y: m.y }; }
@@ -268,10 +267,9 @@ function mgRender() {
   const m = story.mg, L = mgLevel, S = MGS; if (!m || !L || !S) return;
   const gy = mgFlatY(VH) + Math.round(m.cy || 0), cx = Math.round(m.cam);
   const sx = x => Math.round(x - cx), sy = y => Math.round(gy - y);
-  // sky, moon and stars
+  // sky and stars (Dec 10: no moon)
   const bh = Math.ceil(gy / MG_SKY.length);
   MG_SKY.forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(0, i * bh, VW, bh + 1); });
-  ctx.fillStyle = '#f6ecd9'; ctx.fillRect(Math.round(VW * 0.78 - cx * 0.02), 10, 8, 8); ctx.fillStyle = '#2a2a62'; ctx.fillRect(Math.round(VW * 0.78 - cx * 0.02) + 2, 9, 7, 7);
   for (let i = 0; i < 46; i++) { const x = Math.round((mgHash(i) * (VW + 200) - cx * 0.03 + 4000) % (VW + 200)) - 100, y = Math.round(mgHash(i + 99) * gy * 0.5); if (x >= 0 && x < VW && (RM || Math.floor(story.t * 1.2 + i) % 5)) { ctx.fillStyle = i % 3 ? '#9d95c9' : '#f6ecd9'; ctx.fillRect(x, y, 1, 1); } }
   { const tx = cx * 0.15; ctx.fillStyle = '#26245a'; for (let i = Math.floor(tx / 40) - 1; i < Math.ceil((tx + VW) / 40) + 1; i++) { const h = 28 + Math.floor(mgHash(i + 7) * 36), x = Math.round(i * 40 - tx); ctx.fillRect(x, gy - 60 - h, 34, h + 62); if (i % 9 === 4) { ctx.fillRect(x + 12, gy - 60 - h - 30, 10, 30); ctx.beginPath(); ctx.moveTo(x + 10, gy - 60 - h - 30); ctx.lineTo(x + 17, gy - 60 - h - 52); ctx.lineTo(x + 24, gy - 60 - h - 30); ctx.fill(); } ctx.fillStyle = '#8c78b8'; for (let k = 0; k < 4; k++) if (mgHash(i * 5 + k) > 0.45) ctx.fillRect(x + 4 + (k % 2) * 16, gy - 60 - h + 6 + Math.floor(k / 2) * 12, 3, 4); ctx.fillStyle = '#26245a'; } }
   const fx = cx * 0.35;
@@ -324,7 +322,7 @@ function mgRender() {
   // blocks, crates, barrels, awnings and sleighs
   for (const s of L.sol) {
     if (s.x1 < cx - 40 || s.x0 > cx + VW + 40 || s.k === 'ground') continue;
-    if (s.b) { const b = s.b, off = b.bump > 0 ? Math.round(Math.sin(b.bump / 0.16 * Math.PI) * 4) : 0, spr = b.t === 'gift' || b.t === 'pow' ? S.gift[RM ? 0 : Math.floor(story.t * 2.5) % 2] : S[b.t]; ctx.drawImage(spr, sx(s.x0), sy(s.y1) - off); }
+    if (s.b) { const b = s.b, off = b.bump > 0 ? Math.round(Math.sin(b.bump / 0.16 * Math.PI) * 4) : 0, spr = b.t === 'gift' || b.t === 'sgift' || b.t === 'pow' ? S.gift[RM ? 0 : Math.floor(story.t * 2.5) % 2] : S[b.t]; ctx.drawImage(spr, sx(s.x0), sy(s.y1) - off); }
     else if (s.k === 'crate') { for (let i = 0; i < s.h; i++) ctx.drawImage(s.gift ? S.present : (i === s.h - 1 ? S.crateTop : S.crate), sx(s.x0), sy((i + 1) * T)); } // the low-road obstacles are presents
     else if (s.k === 'tunnel') { ctx.globalAlpha = 0.45; ctx.fillStyle = '#0d0a18'; ctx.fillRect(sx(s.x0), sy(16), s.n * T, 16); ctx.globalAlpha = 1; for (let j = 0; j < s.n; j++) for (let i = 1; i < s.h; i++) ctx.drawImage(i === s.h - 1 ? S.crateTop : S.crate, sx(s.x0) + j * T, sy((i + 1) * T)); }
     else if (s.k === 'barrel') ctx.drawImage(S.getBarrel(s.h), sx(s.x0), sy(s.h * T));
@@ -336,7 +334,7 @@ function mgRender() {
   { const x = MG_POLE - cx; if (x > -20 && x < VW + 20) { for (let y = 0; y < MG_FLAGH; y += 4) { ctx.fillStyle = (y / 4) % 2 ? '#f6ecd9' : '#c8404c'; ctx.fillRect(x - 1, sy(y + 4), 3, 4); } ctx.fillStyle = '#2a1a22'; ctx.fillRect(x - 2, sy(MG_FLAGH) - 1, 5, 1); ctx.fillStyle = '#ffd45e'; ctx.fillRect(x - 2, sy(MG_FLAGH + 5), 5, 5); ctx.fillStyle = '#fff6c0'; ctx.fillRect(x - 1, sy(MG_FLAGH + 4), 2, 2); const fy = sy(m.flagY) - 3; ctx.fillStyle = '#c8404c'; for (let k = 0; k < 7; k++) { const w = 14 - Math.abs(k - 3) * 4; ctx.fillRect(x - 2 - w, fy + k, w, 1); } ctx.fillStyle = '#f6ecd9'; ctx.fillRect(x - 9, fy + 2, 2, 2); } }
   { const x = MG_FIN + 50 - cx; if (x > -40 && x < VW + 40) { ctx.drawImage(PODIUM, x - 14, gy - 11); ctx.fillStyle = '#ffd45e'; for (let i = 0; i < 9; i++) ctx.fillRect(x - 40 + i * 10, gy - 52 - Math.round(Math.sin(i * 1.3) * 2), 2, 2); } }
   // bells, the heart, enemies
-  for (const c of L.coins) if (!c.got) { const x = c.x - cx; if (x < -8 || x > VW + 8) continue; const w = RM ? 8 : Math.max(2, Math.round(8 * Math.abs(Math.cos(story.t * 4 + c.x * 0.05)))); ctx.drawImage(S.bell, Math.round(x - w / 2) - 1, sy(c.y) - 6, w + 2, 12); }
+  for (const b of L.sb) if (!b.block && !sbGot(b.id)) { const x = b.x - cx; if (x < -10 || x > VW + 10) continue; sbDraw(ctx, x, sy(b.y) + 6, story.t, b.x); }
   for (const it of L.items) ctx.drawImage(S.heartItem, sx(it.x) - 5, sy(it.y) - 9 + (it.born > 0 ? 6 : 0));
   for (const e of L.en) {
     if (e.dead && e.sq <= 0) continue; const x = e.x - cx; if (x < -14 || x > VW + 14) continue;
@@ -344,7 +342,7 @@ function mgRender() {
     const f = Math.floor(e.t * (e.k === 'snow' ? 6 : 8)) % 2;
     if (e.k === 'snow') ctx.drawImage(S.snow[f], Math.round(x) - 7, sy(e.y) - 11); else ctx.drawImage(S.flake[Math.floor(e.t * 4) % 2], Math.round(x) - 6, sy(e.y) - 10);
   }
-  for (const q of L.parts) { if (q.k === 'bit') { ctx.fillStyle = q.col; ctx.fillRect(sx(q.x), sy(q.y), 3, 3); } else { ctx.globalAlpha = Math.max(0, q.life * 2); ctx.drawImage(S.bell, sx(q.x) - 5, sy(q.y) - 6); ctx.globalAlpha = 1; } }
+  for (const q of L.parts) { if (q.k === 'bit') { ctx.fillStyle = q.col; ctx.fillRect(sx(q.x), sy(q.y), 3, 3); } else if (q.k === 'poof') sbPoof(ctx, sx(q.x), sy(q.y), 0.5 - q.life); else if (q.k === 'sbell') { ctx.globalAlpha = Math.min(1, q.life * 2.5); sbDraw(ctx, sx(q.x), sy(q.y) + 6, 0, 0); ctx.globalAlpha = 1; } else { ctx.globalAlpha = Math.max(0, q.life * 2); ctx.drawImage(S.bell, sx(q.x) - 5, sy(q.y) - 6); ctx.globalAlpha = 1; } }
   // the player
   const pose = m.duck ? (Math.abs(m.vx) > 4 && FR[m.dir].duckW1 ? (Math.floor(m.anim) % 2 ? 'duckW1' : 'duckW3') : 'duck') : m.phase === 'rec' || m.phase === 'find' ? (m.flash > 0.12 ? 'walk1' : 'stand') : m.phase === 'flag' ? 'jump' : m.air ? 'jump' : Math.abs(m.vx) > 4 ? (Math.floor(m.anim) % 2 ? 'walk1' : 'walk3') : 'stand';
   const px0 = sx(m.x), py0 = sy(m.y);
@@ -358,7 +356,7 @@ function mgRender() {
   if (story.gloom > 0.01) { ctx.globalAlpha = 0.22 * story.gloom; ctx.fillStyle = '#2c2468'; ctx.fillRect(0, 0, VW, VH); ctx.globalAlpha = 1; }
   if (m.phase === 'rec' && m.song) rhStrip(m.song, m.st, m.flash); // centred on any screen width (Nov 10; was fixed at x 80)
   // hearts and bells
-  { const hx = Math.round(VW / 2) - 24; ctx.drawImage(S.heartOn, hx, 4); mgNum(m.hp, hx + 13, 6, '#f6ecd9'); ctx.drawImage(S.bell, hx + 26, 3); mgNum(String(m.bells).padStart(2, '0'), hx + 38, 6, '#f6ecd9'); }
+  { const hx = Math.round(VW / 2) - 8; ctx.drawImage(S.heartOn, hx, 4); mgNum(m.hp, hx + 13, 6, '#f6ecd9'); } // lives (Dec 10: the silver bells have no counter on screen)
   p.x = px0; p.y = py0; p.z = 0; p.vx = m.vx; p.vy = 0; p.moving = Math.abs(m.vx) > 3 && m.phase === 'play'; p.dir = m.dir; view.cx = 0; view.cy = 0;
   drawSnow();
   if (story.fade > 0) { ctx.globalAlpha = Math.min(1, story.fade); ctx.fillStyle = INK; ctx.fillRect(0, 0, VW, VH); ctx.globalAlpha = 1; }

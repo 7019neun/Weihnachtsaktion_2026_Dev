@@ -9,11 +9,12 @@ import { registerMinigame, registerMission } from '../../game/minigames.js';
 import { toast } from '../../game/hud.js';
 import { sfx, tone } from '../../engine/audio/synth.js';
 import { advance, dlg, tickDialog } from '../../game/dialog.js';
-import { clack, noiseHit, pickupSound, preparePickup, sweep } from '../../engine/audio/sounds.js';
+import { clack, noiseHit, preparePickup, sweep } from '../../engine/audio/sounds.js';
 import { drawSnow } from '../../game/effects.js';
 import { setNear } from '../../game/interact.js';
 import { arcText, arcTextW } from '../../engine/font3x5.js';
 import { tgStart } from './climb.js';
+import { sbCollect, sbDraw, sbGot, sbPoof } from '../../game/silver-bells.js';
 
 function startStationRun() {
   if (story.fadeDir !== 0) return;
@@ -31,8 +32,8 @@ const MZ_VW = 20, MZ_VH = 12; // visible tiles (canvas is 320×192)
    .  mz_walkable mz_dirt     S start     G goal (stairs down to the platform)
    T  red/white tape    B barrier   P wood planks   C cones + chain
    T/B/P/C are solid and close off some wrong paths; other dead ends are
-   left open, so you sometimes have to backtrack. Bolts appear on every
-   mz_reachable tile, so open dead ends reward the detour with extra bolts. */
+   left open, so you sometimes have to backtrack. (Dec 10: no more bolts on every tile; six silver bells sit in the
+   dead ends instead, MZ_BELLS below.) */
 const MZ_MAP = [
   "####################",
   "#######...G....P..##", // the ladder in the middle of the top row (Nov 10); the barrier moved into the right-hand dead end
@@ -67,6 +68,10 @@ const MZ_MAP = [
   "####################",
 ];
 const MZ_W = MZ_MAP[0].length, MZ_H = MZ_MAP.length;
+/* the six silver bells (game/silver-bells.js), each at the end of a dead end off the way to the ladder. The guard walks
+   your footsteps 2 s behind, so a detour of n tiles in and n back (n / 2.4 s) is safe only up to about 4 tiles: these are
+   2-4 tiles deep, the deep ones only with no hesitation. Collected bells stay collected when the guard catches you. */
+const MZ_BELLS = [[15, 29], [1, 22], [17, 15], [13, 9], [8, 3], [14, 1]]; // right of the gate, left of row 22, right of row 14, below row 7, the long top-left dead end, right of the ladder
 
 /* Props are scattered over solid areas automatically (deterministic).
    [type, widthTiles, heightTiles, weight, maxCount] */
@@ -101,17 +106,6 @@ let mz_START, mz_GOAL;
 for (let y=0;y<MZ_H;y++) for (let x=0;x<MZ_W;x++){
   if (mz_cell(x,y)==='S') mz_START={x,y};
   if (mz_cell(x,y)==='G') mz_GOAL={x,y};
-}
-function mz_reachable(){
-  const seen=new Set([mz_START.x+','+mz_START.y]), q=[mz_START];
-  while(q.length){
-    const {x,y}=q.shift();
-    for (const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
-      const nx=x+dx, ny=y+dy, k=nx+','+ny;
-      if (mz_walkable(nx,ny) && !seen.has(k)){ seen.add(k); q.push({x:nx,y:ny}); }
-    }
-  }
-  return seen;
 }
 
 /* =====================================================================
@@ -401,11 +395,10 @@ function mzStart() {
   mzBuild(); story.place = 'station'; setQSig('#'); setNear(null); story.think = 0; try { $('think').hidden = true; } catch (e) {}
   story.recording = null; try { $('rec').hidden = true; } catch (e) {}
   story.mg = { mz: true, phase: 'play', t: 0, pops: [] }; mzReset(story.mg);
-  preparePickup(); // the bolts' sleighbell, like the market's bells
+  preparePickup(); story.mg.sbPoofs = []; // the silver bells' sleighbell
 }
 function mzReset(m) { // (also after being caught) the player walks in through the gate at the bottom left
   m.P = { fx: MZ_START_X(), fy: MZ_START_Y(), tx: MZ_START_X(), ty: MZ_START_Y(), t: 0, dx: 0, dy: -1, moving: false, face: 'right', anim: 0 };
-  m.bolts = mz_reachable(); m.bolts.delete(mz_START.x + ',' + mz_START.y); m.bolts.delete(mz_GOAL.x + ',' + mz_GOAL.y); m.total = m.bolts.size;
   m.trail = []; m.el = 0; m.started = false; m.Gs = MZ_GUARDS.map(g => ({ ...g, gi: 0, shown: false, x: 0, y: 0, face: 'right', moving: false, anim: 0 })); m.G = m.Gs[0]; m.gShown = false;
   m.bumpCd = {}; m.phase = 'enter'; m.wt = 0; m.camY = mzCamTarget(m);
   noiseHit(0.25, 0.04, 700, 3); // the gate creaks
@@ -429,7 +422,8 @@ function mzBump(m, x, y) {
 }
 function mzStep() { noiseHit(0.03, 0.02, 1800, 1); } // a soft crunch in the snow
 function mzArrive(m, x, y) {
-  if (m.bolts.delete(x + ',' + y)) pickupSound(); // like the bells in the market: the sleighbell sampler (AudioSettings.js PICKUP), else the synth chime
+  const bi = MZ_BELLS.findIndex(([bx, by]) => bx === x && by === y);
+  if (bi >= 0 && sbCollect('station:' + bi)) (m.sbPoofs = m.sbPoofs || []).push({ x, y, t: m.t }); // the sleighbell (game/silver-bells.js)
   else mzStep();
   if (mz_cell(x, y) === 'G') mzWin(m);
 }
@@ -479,9 +473,7 @@ function mzCaught(m) {
 }
 function mzWin(m) {
   m.phase = 'win'; m.wt = 0; m.P.face = 'up'; m.P.anim = 0; tone(784, 0.1, 'triangle', 0.05); tone(1047, 0.1, 'triangle', 0.05, 0.1); tone(1319, 0.25, 'triangle', 0.05, 0.2); // like finding the trumpet
-  const left = m.bolts.size;
-  toast(tr(left === 0 ? { en: 'Up the ladder to the roof! Every single bolt accounted for.', de: 'Die Leiter rauf aufs Dach! Jede einzelne Schraube eingesammelt.' }
-    : { en: 'Up the ladder to the roof! ' + left + ' bolt' + (left === 1 ? '' : 's') + ' left lying around. Someone will find ' + (left === 1 ? 'it' : 'them') + ' in 2035.', de: 'Die Leiter rauf aufs Dach! ' + left + (left === 1 ? ' Schraube bleibt' : ' Schrauben bleiben') + ' liegen. Die findet jemand 2035.' }), 3.4);
+  toast(tr({ en: 'Up the ladder to the roof!', de: 'Die Leiter rauf aufs Dach!' }), 3.4);
 }
 function mzUpdate(dt) {
   const m = story.mg; if (!m) return;
@@ -513,8 +505,8 @@ function mzRender() {
   ctx.fillStyle = '#2b2233'; ctx.fillRect(0, 0, VW, VH);
   ctx.drawImage(mz_bg, 0, cy, MZ_W * MZ_TS, Math.min(vh, MZ_H * MZ_TS - cy), ox, 0, MZ_W * MZ_TS, Math.min(vh, MZ_H * MZ_TS - cy));
   ctx.save(); ctx.translate(ox, -cy);
-  for (const k of m.bolts) { const [x, y] = k.split(','), bx = x * MZ_TS + 7, by = y * MZ_TS + 7; if (by < cy - 16 || by > cy + vh + 16) continue;
-    mzR(ctx, bx - 1, by, 4, 2, '#9aa1a8'); mzR(ctx, bx, by - 1, 2, 4, '#9aa1a8'); mzR(ctx, bx, by, 2, 2, '#dfe4e8'); mzR(ctx, bx + 1, by + 1, 1, 1, '#5f666d'); }
+  MZ_BELLS.forEach(([x, y], i) => { if (sbGot('station:' + i)) return; const by = y * MZ_TS + 14; if (by < cy - 20 || by > cy + vh + 20) return; sbDraw(ctx, x * MZ_TS + 8, by, m.t, i * 1.7); });
+  for (const q of m.sbPoofs || []) sbPoof(ctx, q.x * MZ_TS + 8, q.y * MZ_TS + 8, m.t - q.t);
   ctx.globalAlpha = 0.35 + 0.35 * Math.sin(m.t * 5); const gx = mz_GOAL.x * MZ_TS, gy = mz_GOAL.y * MZ_TS;
   mzR(ctx, gx, gy, 16, 1, '#ffe14d'); mzR(ctx, gx, gy + 15, 16, 1, '#ffe14d'); mzR(ctx, gx, gy, 1, 16, '#ffe14d'); mzR(ctx, gx + 15, gy, 1, 16, '#ffe14d'); ctx.globalAlpha = 1;
   // THE WAY OUT, impossible to miss: a golden beam rising from the ladder, sparkles, a bouncing arrow and a sign 'TO THE ROOF'
@@ -544,8 +536,6 @@ function mzRender() {
   if (cy > 0 && m.phase !== 'win') { const ax = ox + mz_GOAL.x * MZ_TS + 8 - 4, lab = tr({ en: 'Ladder', de: 'Leiter' }), lw = arcTextW(lab, 1), b2 = RM ? 0 : Math.round(Math.sin(m.t * 5) * 1.5);
     ctx.globalAlpha = 0.75 + 0.25 * Math.sin(m.t * 4); for (let i = 0; i < 5; i++) { mzR(ctx, ax + i, 3 + (4 - i) + b2, 2, 2, '#ffe14d'); mzR(ctx, ax + 8 - i, 3 + (4 - i) + b2, 2, 2, '#ffe14d'); }
     ctx.globalAlpha = 1; ctx.fillStyle = 'rgba(13,12,24,.75)'; ctx.fillRect(ax + 5 - Math.round(lw / 2) - 3, 11, lw + 6, 9); arcText(ctx, lab, ax + 5 - Math.round(lw / 2), 13, '#ffe14d', 1); }
-  // bolts counter, top right
-  { const s = tr({ en: 'Bolts', de: 'Schrauben' }) + ' ' + (m.total - m.bolts.size) + '/' + m.total, w = arcTextW(s, 1); const bx = VW - w - 8; ctx.fillStyle = 'rgba(13,12,24,.7)'; ctx.fillRect(bx - 4, 20, w + 8, 11); arcText(ctx, s, bx, 23, '#fff6e6', 1); } // top centre, under the 'site goes on' arrow (the ladder is top right)
   drawSnow();
   if (story.fade > 0) { ctx.globalAlpha = Math.min(1, story.fade); ctx.fillStyle = INK; ctx.fillRect(0, 0, VW, VH); ctx.globalAlpha = 1; }
 }
