@@ -19,8 +19,8 @@ import { ENGINE_OPTIONS, LEVELS, MENU_AUDIO, TRANSITIONS, ambienceLevel, busLeve
 import { VOL, onPlayerVolume } from './volume.js';
 import { perfEvent, setAudioProbe } from '../perf.js';
 
-const BUSES = ['master', 'music', 'ambience', 'fx', 'stinger', 'sampler', 'synth', 'ui'];
-const PLAYER_SOUND = ['ambience', 'fx', 'stinger', 'sampler'];   // (synth and ui: their own gain in context.js does it) // the Sounds slider (the synth: engine/audio/context.js)
+const BUSES = ['master', 'music', 'ambience', 'fx', 'stinger', 'sampler', 'dialog', 'synth', 'ui'];
+const PLAYER_SOUND = ['ambience', 'fx', 'stinger', 'sampler', 'dialog'];   // (synth and ui: their own gain in context.js does it) // the Sounds slider (the synth: engine/audio/context.js)
 const clamp01 = v => Math.min(1, Math.max(0, Number(v) || 0));
 
 /* experimental (developer menu > Audio): half-length soundtrack and atmosphere loops for phones short on memory.
@@ -192,6 +192,11 @@ function createWageBackend(audio, { synthBus = null, uiBus = null } = {}) {
     noteOff(note) { const s = scene(); if (s) s.sampler.noteOff(note); },
     loadInstrument,
     loadMidi,
+    /* recorded dialogue (dialog/ke_dialog_[key].wav): load first, then play (engine: loadDialog / playDialog) */
+    loadDialog(key) { return audio.loadDialog(key); },
+    dialogDuration(key) { return audio.dialogDuration(key); },
+    playDialog(key, opts) { return audio.playDialog(key, opts); },
+    releaseDialog(key) { audio.releaseDialog(key); },
     midi(name) { return melodies.get(name) || null; },
     playNote(name, note, velocity, opts) {
       const s = audio.scenes.get(instScene(name));

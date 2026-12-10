@@ -25,7 +25,7 @@ const L = {
 const BUS_NAME = {
   master: { en: 'Master', de: 'Master' }, music: { en: 'Music', de: 'Musik' }, fx: { en: 'FX', de: 'FX' },
   stinger: { en: 'Stinger', de: 'Stinger' }, sampler: { en: 'Sampler', de: 'Sampler' }, synth: { en: 'Synth (old)', de: 'Synth (alt)' },
-  ambience: { en: 'Ambience', de: 'Atmo' }, ui: { en: 'UI sounds', de: 'UI-Klänge' },
+  ambience: { en: 'Ambience', de: 'Atmo' }, ui: { en: 'UI sounds', de: 'UI-Klänge' }, dialog: { en: 'Dialogue', de: 'Dialog' },
 };
 const busName = b => (BUS_NAME[b] ? tr(BUS_NAME[b]) : b);   // (a bus without a label must not break the mixer)
 Object.assign(L, {

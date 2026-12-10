@@ -180,7 +180,7 @@ const scene = (n) => {
   return scenes.get(n);
 };
 const samplerFiles = new Map(); // instrument -> [w]
-const st = [], fx = [], stingers = [], ambiences = [], loops = [];
+const st = [], fx = [], stingers = [], ambiences = [], loops = [], dialogs = [];
 for (const w of wavs) {
   let m;
   if ((m = w.name.match(filePattern.soundtrack))) {
@@ -193,13 +193,16 @@ for (const w of wavs) {
     if (!samplerFiles.has(m[1])) samplerFiles.set(m[1], []);
     samplerFiles.get(m[1]).push({ ...w, noteToken: m[2], rr: m[3] == null ? null : Number(m[3]) });
   } else if ((m = w.name.match(filePattern.ambience))) { checkFolder(w, 'ambience'); ambiences.push({ ...w, scene: m[1] }); }
+  else if ((m = w.name.match(filePattern.dialog))) {
+    checkFolder(w, 'dialog'); dialogs.push({ ...w, speaker: m[1].toLowerCase(), lang: m[2].toLowerCase(), line: m[3] });
+  }
   else if ((m = w.name.match(filePattern.loop))) {
     checkFolder(w, 'loop'); loops.push({ ...w, rest: m[1] });
     if (w.info.loopJump > 0.1) warn(w.rel, `jump of ${(w.info.loopJump * 100).toFixed(0)}% FS between last and first sample - may click at loop point`);
   }
   else if ((m = w.name.match(filePattern.stinger))) { checkFolder(w, 'stinger'); stingers.push({ ...w, rest: m[1] }); }
   else if ((m = w.name.match(filePattern.fx))) { checkFolder(w, 'fx'); fx.push({ ...w, rest: m[1] }); }
-  else err(w.rel, 'does not match the naming convention (ke_st_ / ke_amb_ / ke_fx_ / ke_stinger_ / ke_loop_ / ke_<instrument>_sampler_)');
+  else err(w.rel, 'does not match the naming convention (ke_st_ / ke_amb_ / ke_fx_ / ke_stinger_ / ke_loop_ / ke_dialog_ / ke_<instrument>_sampler_)');
 }
 for (const s of st) scene(s.scene).layers.set(s.layer, s);
 // atmospheres: one loop per scene (a scene may have an ambience and no soundtrack)
@@ -259,6 +262,14 @@ if (midis.length) {
   for (const x of midis) {
     const s = x.song, notesRange = s.notes.length ? `${midiToName(Math.min(...s.notes.map((n) => n.note)))}-${midiToName(Math.max(...s.notes.map((n) => n.note)))}` : '';
     manifest.midi[x.scene] = { file: x.base, notes: s.notes.length, seconds: Math.round(s.duration * 1000) / 1000, bpm: Math.round(s.bpm * 100) / 100, range: notesRange };
+  }
+}
+// recorded dialogue: by key [speaker]_[language]_[name] (the game decides which line plays which recording)
+if (dialogs.length) {
+  manifest.dialog = {};
+  for (const d of dialogs.sort((a, b) => a.name.localeCompare(b.name))) {
+    const key = d.base.replace(/^ke_dialog_/i, '').replace(/\.wav$/i, '');
+    manifest.dialog[key] = { file: d.base, speaker: d.speaker, lang: d.lang, line: d.line, seconds: Number(d.info.duration.toFixed(3)) };
   }
 }
 const samplerReport = [];
@@ -422,6 +433,7 @@ for (const [instr, zones, hasDesc] of samplerReport) {
     });
   }
 }
+for (const [key, x] of Object.entries(manifest.dialog || {})) console.log(`\n  dialog ${key.padEnd(44)} ${x.seconds} s`);
 for (const [scene, x] of Object.entries(manifest.midi || {})) {
   console.log(`\n  midi ${scene.padEnd(13)} ${x.file.padEnd(30)} ${n(x.notes, 'note')}, ${x.seconds} s, ${x.bpm} bpm, ${x.range}`);
 }

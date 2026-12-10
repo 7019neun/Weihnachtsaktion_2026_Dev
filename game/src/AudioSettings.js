@@ -183,8 +183,43 @@ const VOICE = {
   velocity: 80,
   center: 60, spread: 5,         // pitches around C4, one per speaker picked from the name
   pitches: {},                   // { who: MIDI note } to give someone a fixed pitch, e.g. { santa: 52 }
-  // speakers with their own sampler: the cats meow their lines (4 meows in turn)
-  speakers: { cat: { instrument: 'cat', pitch: 60, spread: 1, gap: 0.22, velocity: 90 } },
+  // speakers with their own sampler: the cats meow their lines (4 meows in turn), Santa has his own voice.
+  // mumble: for a line without words (Santa on the phone: "..."): little random replies for as long as the bubble
+  // shows. Each reply: `syllables` (a range), `gap` seconds apart, then a `pause`; `question` of them rise by `rise`
+  // semitones on the last syllable, the others fall by `fall` semitones over the phrase; `velocity` a range
+  speakers: {
+    cat: { instrument: 'cat', pitch: 60, spread: 1, gap: 0.22, velocity: 90 },
+    santa: { instrument: 'santavoice', pitch: 60, spread: 1, gap: 0.2, velocity: 100,
+      mumble: { syllables: [2, 6], gap: [0.12, 0.22], pause: [0.3, 0.8], question: 0.3, rise: 3, fall: -2, velocity: [85, 112] } },
+  },
+};
+
+/* ---------------------------------------------------------------- recorded dialogue */
+
+/* assets/audio/dialog/ke_dialog_[speaker]_[language]_[name].wav, played for the lines of the intro and outro calls
+   (game/dialog-audio.js). lines: scene -> { line index: recording }. A recording is a file key with {lang} for the
+   language (de / en), or { clip, from, to } for a part of a file (seconds; per language as { de, en }).
+   A line with a recording plays it instead of the typed syllables, and the call's bubble stays until it has ended
+   (plus `pause`). Santa's lines keep his mumble (VOICE.speakers.santa). */
+const DIALOG = {
+  volume: 1,
+  duck: 0.4,                     // the music while a line plays (1 = not ducked)
+  duckFade: 0.2, restoreFade: 0.8,
+  stopFade: 0.12,                // a line cut short (the next bubble came first)
+  pause: 0.35,                   // after a recording, before the next bubble
+  lines: {
+    intro: {
+      0: 'ari_{lang}_intro_santa_call1',                                                   // "Klangerfinder, Ari speaking."
+      // call2 holds Ari's next two lines, a short pause between them: split there (the silence starts / ends at
+      // de 1.37 / 2.08 s, en 1.61 / 2.31 s)
+      2: { clip: 'ari_{lang}_intro_santa_call2', to: { de: 1.57, en: 1.81 } },             // "Oh, hi Santa. What can I do for you?"
+      4: { clip: 'ari_{lang}_intro_santa_call2', from: { de: 2.0, en: 2.23 } },            // "That's terrible. Don't worry, ..."
+    },
+    outro: {
+      0: 'ari_{lang}_outro_jingle_sent',                                                   // "Hi Santa. We've uploaded the files ..."
+      2: 'ari_{lang}_santa_outro_approves_jingle',                                         // "We're so glad you like the new jingle ..."
+    },
+  },
 };
 
 /* ---------------------------------------------------------------- the built-in synth */
@@ -232,7 +267,7 @@ const fxLevel = (scene, name) => (FX[scene] && FX[scene][name] != null ? FX[scen
 const loopLevel = (scene, name) => (LOOPS[scene] && LOOPS[scene][name] != null ? LOOPS[scene][name] : 1);
 
 export {
-  MENU_AUDIO, SFX, SYNTH_SCENES,
+  DIALOG, MENU_AUDIO, SFX, SYNTH_SCENES,
   AMBIENCE, BUSES, DAW, DRUMS, ENGINE_OPTIONS, FX, LEVELS, LOOPS, MELODIES, RACE_ENGINE, RACE_SYNTH_ENGINE,
   PICKUP, SAMPLER_DUCK, SYNTH, TRANSITIONS, VOICE, ambienceLevel, busLevel, fxLevel, loopLevel,
 };

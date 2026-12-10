@@ -40,7 +40,7 @@ import { TRANSITIONS } from '../../AudioSettings.js';
 const NULL_BACKEND = {
   name: 'none',
   enterScene() {}, fx() { return null; }, stinger() { return null; }, uiStinger() { return null; }, loop() { return null; }, setLayers() {}, setLayer() {},
-  noteOn() { return null; }, noteOff() {}, allNotesOff() {}, hasSampler() { return false; }, duckMusic() {}, prefetch() {}, loadInstrument() { return Promise.resolve(null); }, playNote() { return null; }, unloadInstrument() {}, loadMidi() { return Promise.resolve(null); }, midi() { return null; }, setPaused() {}, setEnabled() {}, setVolume() {},
+  noteOn() { return null; }, noteOff() {}, allNotesOff() {}, hasSampler() { return false; }, duckMusic() {}, prefetch() {}, loadInstrument() { return Promise.resolve(null); }, playNote() { return null; }, unloadInstrument() {}, loadMidi() { return Promise.resolve(null); }, loadDialog() { return Promise.resolve(null); }, dialogDuration() { return null; }, playDialog() { return null; }, releaseDialog() {}, midi() { return null; }, setPaused() {}, setEnabled() {}, setVolume() {},
 };
 
 let backend = NULL_BACKEND;
@@ -116,6 +116,11 @@ const gameAudio = {
   unloadInstrument(name) { return guard('unloadInstrument', () => backend.unloadInstrument && backend.unloadInstrument(name)); },
   /* melodies from audio/midi/ke_midi_[scene].midi: load ahead, then read midi(scene) (null until loaded / without the
      engine: keep the built-in melody as the fallback) */
+  /* recorded dialogue: loadDialog(key) first; playDialog -> { stop(fade), ended, duration } or null (not loaded) */
+  loadDialog(key) { return guard('loadDialog', () => (backend.loadDialog ? backend.loadDialog(key) : null), null) || Promise.resolve(null); },
+  dialogDuration(key) { return guard('dialogDuration', () => (backend.dialogDuration ? backend.dialogDuration(key) : null), null); },
+  playDialog(key, opts) { return guard('playDialog', () => (backend.playDialog ? backend.playDialog(key, opts) : null), null); },
+  releaseDialog(key) { return guard('releaseDialog', () => backend.releaseDialog && backend.releaseDialog(key)); },
   loadMidi(scene) { return guard('loadMidi', () => (backend.loadMidi ? backend.loadMidi(scene) : null), null) || Promise.resolve(null); },
   midi(scene) { return guard('midi', () => (backend.midi ? backend.midi(scene) : null), null); },
   setVolume(bus, value) { return guard('setVolume', () => backend.setVolume(bus, value)); },

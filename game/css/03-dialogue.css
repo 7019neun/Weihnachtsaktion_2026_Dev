@@ -54,3 +54,11 @@ body.tc #prompt, body.tc:not(.inmg) .think, body.tc:not(.inmg) .toast { pointer-
 @media (prefers-reduced-motion: reduce) { .think { animation: none; } }
 
 
+
+/* Santa's "..." on the phone (game/dialog.js): the dots bounce one after another while he talks */
+.dlg .mdots { white-space: nowrap; }
+.dlg .mdots .md { display: inline-block; font-style: normal; animation: mdot 0.9s ease-in-out infinite; }
+.dlg .mdots .md:nth-child(3n + 2) { animation-delay: 0.15s; }
+.dlg .mdots .md:nth-child(3n + 3) { animation-delay: 0.3s; }
+@keyframes mdot { 0%, 60%, 100% { transform: translateY(0); opacity: 0.45; } 30% { transform: translateY(-0.3em); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .dlg .mdots .md { animation: none; opacity: 1; } }

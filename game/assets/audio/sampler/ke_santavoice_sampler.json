@@ -1,0 +1,16 @@
+{
+  "$schema": "../../../docs/schema/ke-sampler.schema.json",
+  "type": "ke-sampler",
+  "instrument": "santavoice",
+  "description": "Hey I am Santa Clauses voice!",
+  "pitched": true,
+  "release": 0.25,
+  "range": 12,
+  "zones": [
+    {
+      "name": "santavoice",
+      "rootNote": "C4",
+      "files": ["ke_santavoice_sampler_c3_0.wav", "ke_santavoice_sampler_c3_1.wav", "ke_santavoice_sampler_c3_2.wav", "ke_santavoice_sampler_c3_3.wav"]
+    }
+  ]
+}

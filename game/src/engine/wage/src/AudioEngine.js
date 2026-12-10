@@ -62,7 +62,7 @@ export const DEFAULT_OPTIONS = {
   fxMaxVoices: 16,
   /** Music level while a stinger plays (1 = no ducking). */
   stingerDuck: 0.0,
-  volumes: { master: 1, music: 1, fx: 1, stinger: 1, sampler: 1, ambience: 1 },
+  volumes: { master: 1, music: 1, fx: 1, stinger: 1, sampler: 1, ambience: 1, dialog: 1 },
 };
 
 /**
@@ -164,6 +164,7 @@ export class AudioEngine extends Emitter {
       stinger: gain(v.stinger, this.game),
       sampler: gain(v.sampler, this.game),
       ambience: gain(v.ambience ?? 1, this.game),       // atmospheres: not ducked with the music
+      dialog: gain(v.dialog ?? 1, this.game),           // recorded lines (playDialog)
     };
   }
 
@@ -372,6 +373,65 @@ export class AudioEngine extends Emitter {
    * @param {string} name  scene name (the [scene] in the file name)
    * @returns {Promise<object|null>}
    */
+  // ------------------------------------------------------------------ recorded dialogue
+
+  /**
+   * Load (fetch + decode) a recorded line: dialog/ke_dialog_[key].wav, key = [speaker]_[language]_[name].
+   * Stays loaded until releaseDialog(key). Resolves with its length in seconds, or null if it isn't delivered.
+   */
+  loadDialog(key) {
+    this._dialog = this._dialog || new Map();
+    let d = this._dialog.get(key);
+    if (!d) {
+      const listed = this.manifest && this.manifest.dialog;
+      if (listed && !listed[key]) return Promise.resolve(null);
+      const url = this.resolveUrl(fileName.dialog(key), 'dialog');
+      d = { url, buffer: null, info: null };
+      d.promise = this.cache.acquire(url).then((r) => { d.buffer = r.buffer; d.info = r.info; return this.dialogDuration(key); })
+        .catch((e) => { this._dialog.delete(key); this._reportError(null, new Error(`dialog "${key}": ${e.message}`)); return null; });
+      this._dialog.set(key, d);
+    }
+    return d.promise;
+  }
+
+  /** The length of a loaded line in seconds (the source's, not the padded compressed buffer's), or null. */
+  dialogDuration(key) {
+    const d = this._dialog && this._dialog.get(key);
+    if (!d || !d.buffer) return null;
+    return d.info && d.info.compressed ? d.info.duration : d.buffer.duration;
+  }
+
+  /**
+   * Play a loaded line on the dialog bus. from / to: a part of the recording (seconds). duck: the music's level while it
+   * plays (1 = no ducking). Returns { stop(fade), ended: Promise, startTime, duration } or null when not loaded.
+   */
+  playDialog(key, { from = 0, to = null, volume = 1, duck = 1, duckFade = 0.2, restoreFade = 0.8, delay = 0 } = {}) {
+    const d = this._dialog && this._dialog.get(key);
+    if (!d || !d.buffer) return null;
+    const ctx = this.ctx, full = this.dialogDuration(key), pad = d.info && d.info.compressed ? d.info.pad || 0 : 0;
+    const a = Math.max(0, Math.min(full, from)), b = Math.max(a, Math.min(full, to == null ? full : to)), len = b - a;
+    const src = ctx.createBufferSource(); src.buffer = d.buffer;
+    const g = ctx.createGain(); g.gain.value = volume;
+    src.connect(g); g.connect(this.buses.dialog);
+    const t0 = ctx.currentTime + Math.max(0, delay);
+    src.start(t0, pad + a, len);
+    let resolve; const ended = new Promise((r) => { resolve = r; });
+    const voice = {
+      startTime: t0, duration: len, ended, done: false,
+      stop: (fade = 0.1) => { if (voice.done) return; const t = ctx.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + fade); try { src.stop(t + fade + 0.01); } catch (e) { /* ended */ } },
+    };
+    src.onended = () => { voice.done = true; src.disconnect(); g.disconnect(); resolve(voice); };
+    if (duck < 1) this._duckMusic(voice, duck, duckFade, restoreFade);
+    return voice;
+  }
+
+  releaseDialog(key) {
+    const d = this._dialog && this._dialog.get(key);
+    if (!d) return;
+    this._dialog.delete(key);
+    this.cache.release(d.url);
+  }
+
   loadMidi(name) {
     this._midi = this._midi || new Map();
     if (this._midi.has(name)) return this._midi.get(name);

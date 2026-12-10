@@ -19,7 +19,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { isPcm16, parseWavHeader } from '../src/engine/wage/src/wav.js';
 
 const VERSION = 1;                       // bump to re-encode everything (changes every hash)
-const KINDS = ['soundtrack', 'ambience', 'loop', 'fx', 'stinger', 'sampler'];
+const KINDS = ['soundtrack', 'ambience', 'loop', 'fx', 'stinger', 'sampler', 'dialog'];
 const PAD_SECONDS = 0.25;                // soundtracks: wrap-around pad on each side (AAC priming is ~0.045 s)
 const FORMATS = [
   { ext: 'ogg', mime: 'audio/ogg; codecs=opus', encoder: 'libopus',

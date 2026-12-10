@@ -22,6 +22,8 @@ import { view } from '../../game/draw.js';
 import { advance, dlg, say, tickDialog } from '../../game/dialog.js';
 import { setNear } from '../../game/interact.js';
 import { onGameStart } from '../../game/ui/overlays.js';
+import { prepareDialog, recordedLength } from '../../game/dialog-audio.js';
+import { DIALOG } from '../../AudioSettings.js';
 
 /* ---------- the stage: a close-up of 104 x 60 pixels, scaled up to fill the view (3x on the usual 320 x 180) ---------- */
 const SW = 104, SH = 60;
@@ -142,6 +144,7 @@ const CUTS = {
 function begin(kind) {
   setNear(null); story.think = 0; $('think').hidden = true;
   story.mg = { intro: true, kind, ph: 'in', t: 0, all: 0 };
+  prepareDialog(kind); // Ari's recorded lines (assets/audio/dialog), loaded while the phone rings
   story.fade = 1; story.fadeDir = -1; setQSig('#');
 }
 function startIntro() { begin('intro'); }
@@ -166,7 +169,9 @@ function introUpdate(dt) {
   else if (m.ph === 'talk' && dlg.open) { // the bubbles move on by themselves
     if (dlg.i !== m.li) { m.li = dlg.i; m.lt = 0; }
     m.lt += dt;
-    if (m.lt >= lineDur(m.kind, m.li) + LINE_GAP && dlg.shown >= dlg.full.length) advance(true);
+    // a recorded line lasts as long as its recording (plus DIALOG.pause); the others (Santa's mumble) as before
+    const rec = recordedLength(dlg.lines, m.li);
+    if (m.lt >= (rec != null ? rec + DIALOG.pause : lineDur(m.kind, m.li) + LINE_GAP) && dlg.shown >= dlg.full.length) advance(true);
   }
   else if (m.ph === 'hang') { if (m.t >= T_HANG) next(m, 'hold'); }
   else if (m.ph === 'hold') { if (m.t >= T_HOLD && story.fadeDir === 0) { next(m, 'out'); story.fadeDir = 1; story.fadeCb = C.end; } }
