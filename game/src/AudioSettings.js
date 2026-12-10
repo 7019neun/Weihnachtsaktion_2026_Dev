@@ -124,7 +124,7 @@ const RACE_ENGINE = {
 /* the race: a car we overtake (from ahead to behind; not the oncoming traffic): with `chance` the Kombi drives by
    (fx/ke_fx_race_kombi.wav), panned to follow that car while the sound lasts and fading with its distance behind */
 const RACE_KOMBI = {
-  chance: 0.15,
+  chance: 0.05,
   panWidth: 0.45,                // pan per road unit to the side (our lane +-0.5, the oncoming lanes at 1.85 / 2.85)
   falloff: 8000,                 // the car this far behind: quietest (track units; a segment is 200; overtaking at cruise
                                  // leaves a car behind at about 3700 units a second, so it fades over about 2 s)
