@@ -7,9 +7,9 @@ import { RM, tr } from '../../engine/i18n.js';
 import { setQSig, story } from '../../game/state.js';
 import { registerMinigame, registerMission } from '../../game/minigames.js';
 import { toast } from '../../game/hud.js';
-import { tone } from '../../engine/audio/synth.js';
+import { sfx, tone } from '../../engine/audio/synth.js';
 import { advance, dlg, tickDialog } from '../../game/dialog.js';
-import { clack, noiseHit, sweep } from '../../engine/audio/sounds.js';
+import { clack, noiseHit, pickupSound, preparePickup, sweep } from '../../engine/audio/sounds.js';
 import { drawSnow } from '../../game/effects.js';
 import { setNear } from '../../game/interact.js';
 import { arcText, arcTextW } from '../../engine/font3x5.js';
@@ -17,7 +17,7 @@ import { tgStart } from './climb.js';
 
 function startStationRun() {
   if (story.fadeDir !== 0) return;
-  tone(392, 0.1, 'triangle', 0.05); tone(587, 0.14, 'triangle', 0.05, 0.08);
+  sfx('missionStart');
   story.fadeDir = 1; story.fadeCb = mzStart; // first the S21 construction-site maze (part_m.js); its goal leads to the roof (tgStart)
 }
 const MZ_SPEED = 4.8;          // tiles per second while a direction is held
@@ -401,6 +401,7 @@ function mzStart() {
   mzBuild(); story.place = 'station'; setQSig('#'); setNear(null); story.think = 0; try { $('think').hidden = true; } catch (e) {}
   story.recording = null; try { $('rec').hidden = true; } catch (e) {}
   story.mg = { mz: true, phase: 'play', t: 0, pops: [] }; mzReset(story.mg);
+  preparePickup(); // the bolts' sleighbell, like the market's bells
 }
 function mzReset(m) { // (also after being caught) the player walks in through the gate at the bottom left
   m.P = { fx: MZ_START_X(), fy: MZ_START_Y(), tx: MZ_START_X(), ty: MZ_START_Y(), t: 0, dx: 0, dy: -1, moving: false, face: 'right', anim: 0 };
@@ -428,7 +429,7 @@ function mzBump(m, x, y) {
 }
 function mzStep() { noiseHit(0.03, 0.02, 1800, 1); } // a soft crunch in the snow
 function mzArrive(m, x, y) {
-  if (m.bolts.delete(x + ',' + y)) { tone(988, 0.05, 'triangle', 0.03); tone(1319, 0.07, 'triangle', 0.03, 0.05); } // like the bells in the market
+  if (m.bolts.delete(x + ',' + y)) pickupSound(); // like the bells in the market: the sleighbell sampler (AudioSettings.js PICKUP), else the synth chime
   else mzStep();
   if (mz_cell(x, y) === 'G') mzWin(m);
 }
@@ -473,7 +474,7 @@ function mzGuard(m, dt) {
   const p = mzPx(m), G = m.G; if (G.shown && Math.hypot(p.x - G.x, p.y - G.y) < 10) mzCaught(m);
 }
 function mzCaught(m) {
-  m.phase = 'caught'; m.wt = 0; tone(180, 0.14, 'sawtooth', 0.045); tone(130, 0.2, 'sawtooth', 0.04, 0.1); // the game's hurt sound
+  m.phase = 'caught'; m.wt = 0; sfx('hurt'); // the game's hurt sound
   toast(tr({ en: 'Caught by security! “No hard hat access without a permit!” Back to the start.', de: 'Vom Sicherheitsdienst erwischt! „Kein Zutritt ohne Genehmigung!“ Zurück zum Start.' }), 3.2);
 }
 function mzWin(m) {

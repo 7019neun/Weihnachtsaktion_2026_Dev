@@ -1,7 +1,14 @@
 {
   "version": 2,
-  "generated": "2026-12-09T17:40:54.386Z",
+  "generated": "2026-12-10T11:08:03.405Z",
   "scenes": {
+    "accept": {
+      "layers": [],
+      "fx": [],
+      "stingers": [
+        "trophy"
+      ]
+    },
     "church_rosewindow": {
       "layers": [
         0
@@ -124,8 +131,15 @@
       "stingers": [],
       "ambience": {
         "file": "ke_amb_market.wav",
-        "seconds": 29.214
+        "seconds": 24
       }
+    },
+    "mission": {
+      "layers": [],
+      "fx": [],
+      "stingers": [
+        "success"
+      ]
     },
     "office": {
       "layers": [
@@ -249,7 +263,7 @@
     "bird": {
       "options": {
         "release": 0.25,
-        "range": 12
+        "range": 14
       },
       "zones": [
         {
@@ -321,9 +335,28 @@
         }
       ]
     },
+    "sleighbell": {
+      "options": {
+        "release": 0.25,
+        "range": 1
+      },
+      "zones": [
+        {
+          "files": [
+            "ke_sleighbell_sampler_c3_0.wav",
+            "ke_sleighbell_sampler_c3_1.wav",
+            "ke_sleighbell_sampler_c3_2.wav",
+            "ke_sleighbell_sampler_c3_3.wav"
+          ],
+          "name": "sleighbell",
+          "rootNote": 48
+        }
+      ]
+    },
     "trumpet": {
       "options": {
-        "release": 0.25
+        "release": 0.25,
+        "range": 12
       },
       "zones": [
         {

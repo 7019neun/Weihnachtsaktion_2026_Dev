@@ -4,7 +4,7 @@ import { tr } from '../engine/i18n.js';
 import { SCENES } from '../data/dialogue.js';
 import { setQSig, story } from './state.js';
 import { toast } from './hud.js';
-import { tone } from '../engine/audio/synth.js';
+import { sfx, tone } from '../engine/audio/synth.js';
 import { heart, p } from './player.js';
 import { say } from './dialog.js';
 import { SRC, recCount, recDone } from './places.js';
@@ -14,6 +14,7 @@ import { ipos } from './interact.js';
 import { rcStart } from '../scenes/race/race.js';
 import { RH_SONGS, rhStart } from '../minigames/rhythm.js';
 import { travelMap } from './travel-map.js';
+import { showFinisher } from './ui/finisher.js';
 
 function playSrc(id) {
   // a melody on a sampler ducks the soundtrack while the recording plays (game/audio.js, SAMPLER_DUCK)
@@ -37,23 +38,23 @@ function startRecord(id, it) {
   p.dir = Math.abs(p.x - q.x) > Math.abs(p.y - q.y) ? (q.x > p.x ? 'r' : 'l') : (q.y > p.y ? 'd' : 'u');
   story.recording = { id, t: 0, dur: s.dur, nt: 0, q, replay: !!replay };
   $('rec').hidden = !!replay; $('recb').style.width = '0%'; $('rect').textContent = 'REC · ' + tr(s.lab);
-  tone(520, 0.05, 'square', 0.04); tone(780, 0.07, 'square', 0.04, 0.06);
+  sfx('recStart');
   if (story.mg && RH_SONGS[id] && rhStart(id)) { story.recording.dur = 1e9; return; } // church bells, the bird, the station: played as an arrow rhythm game (part_n.js)
   if (!(story.mg && id === 'trumpet')) playSrc(id);
 }
 function finishRecord() {
   const R = story.recording; story.recording = null; $('rec').hidden = true;
-  tone(660, 0.06, 'square', 0.04); tone(440, 0.1, 'square', 0.04, 0.07);
+  sfx('recStop');
   if (R.replay) return;
   const s = SRC[R.id];
   if (s.sub) story.rec.station[s.sub] = true; else story.rec[s.place] = true;
   const ok = recDone(s.place), n = recCount();
   for (let i = 0; i < 5; i++) heart(p.x + (i - 2) * 5, p.y - 30 - (i % 2) * 4);
   if (s.sub && !ok) { const k = Object.values(story.rec.station).filter(Boolean).length; toast(tr(s.got) + ' (' + k + '/3)', 3); setQuestDirty(); return; }
-  if (R.id !== 'trumpet') toast(tr(s.got) + '  ' + n + '/4', 4);
   setQuestDirty();
-  [0, 0.12, 0.24].forEach((d, i) => tone([523.25, 659.25, 783.99][i], 0.2, 'triangle', 0.06, 0.15 + d));
-  if (n >= 4) { story.busy = true; story.callT = 2.0; } else travelMap.openIn(1.8);
+  // (Dec 10) the place is done: the quest finisher (game/ui/finisher.js) shows its item and plays the success stinger;
+  // "Accept trophy" hands it to the recorder, then the story goes on: the map, or Ari's call after the fourth sound
+  showFinisher(s.place, s.place === 'station' ? SRC.hbf.got : s.got, () => { if (n >= 4) { story.busy = true; story.callT = 1.2; } else travelMap.openIn(0.05); });
 }
 function setQuestDirty() { setQSig('#'); }
 function ringPhone() {

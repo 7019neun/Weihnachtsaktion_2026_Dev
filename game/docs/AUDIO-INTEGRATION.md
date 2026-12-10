@@ -86,6 +86,19 @@ To give a walking scene a different id (for example a spring version of the gard
 A scene without delivered files is fine: the engine reports a missing scene as an `error` event and stays silent,
 and the game keeps running.
 
+## The pause menu: band filter on the game bus
+
+Since Dec 10 the engine has a pre-master **game bus**: music, atmospheres, FX, stingers, samplers and the built-in
+synth all go through it; UI sounds (`uiTone()` in `engine/audio/synth.js`: the menu's clicks, the Play chime) go
+straight to master. When the pause menu opens, a highpass and a lowpass on the game bus glide to a band around
+1 kHz within 1 s (the game keeps sounding, muffled); when it closes they open again within 0.5 s.
+At rest the game bus takes a dry path, so nothing is coloured while you play.
+
+- Settings: `MENU_AUDIO` in `src/AudioSettings.js` (centre, width in octaves, resonance, level, close / open time).
+  `mode: 'duck'` brings back the old behaviour (music and atmospheres fade out).
+- The KE Studio computer still ducks the music (its instruments must be heard clearly).
+- Engine API: `audio.setGameFilter(on, { centerHz, octaves, resonance, level, time })`, `audio.buses.game`.
+
 ## Atmospheres (ambience)
 
 A scene can have one looping atmosphere under its music: `assets/audio/ambience/ke_amb_[scene].wav` (16-bit, at most

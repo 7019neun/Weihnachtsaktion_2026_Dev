@@ -11,7 +11,8 @@ import { allHens } from '../game/hens.js';
 import { dlg } from '../game/dialog.js';
 import { enyaq, train } from '../scenes/garden/map.js';
 import { enterMap } from '../game/world.js';
-import { SPAWN, recCount } from '../game/places.js';
+import { SPAWN, SRC, recCount } from '../game/places.js';
+import { showFinisher } from '../game/ui/finisher.js';
 import { startHomeCut } from '../scenes/cutscenes/home.js';
 import { setOv } from '../game/ui/overlays.js';
 import { setGate, startMeeting } from '../game/interact.js';
@@ -108,7 +109,9 @@ function devGo(k) {
     const id = k.slice(4); devReset(7, 'keep', true);
     if (id === 'station') story.rec.station = { ticket: true, flap: true, drill: true }; else story.rec[id] = true;
     const n = recCount(); setQuestDirty();
-    devEnter('garden', DEV_HOME, () => { if (n >= 4) { story.busy = true; story.callT = 1.0; } else setTimeout(() => travelMap.open(), 450); });
+    // (Dec 10) the quest finisher first, as after a real recording (game/ui/finisher.js)
+    const got = { church: SRC.rope.got, market: SRC.trumpet.got, station: SRC.hbf.got, forest: SRC.bird.got }[id];
+    devEnter('garden', DEV_HOME, () => setTimeout(() => showFinisher(id, got, () => { if (n >= 4) { story.busy = true; story.callT = 1.0; } else travelMap.openIn(0.05); }), 450));
   }
   else if (k === 'all4') { devReset(7, 'all', true); devEnter('garden', DEV_HOME, () => { story.busy = true; story.callT = 1.0; }); }
   else if (k === 'race') { devReset(8.5, 'all', true); story.fadeDir = 1; story.fadeCb = () => { story.mg = null; rcStart(); }; }

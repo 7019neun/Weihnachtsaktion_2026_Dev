@@ -83,6 +83,9 @@ export const DEFAULT_OPTIONS = {
  *
  * Events: 'error' {scene, error} · 'scenechange' {from, to} · 'statechange' (context state)
  */
+/** Web Audio's Q of a lowpass / highpass is the peak at the cutoff in dB: -3.01 dB = flat (Butterworth). */
+const FLAT_DB = -3.0103;
+
 export class AudioEngine extends Emitter {
   constructor(options = {}) {
     super();
@@ -141,16 +144,68 @@ export class AudioEngine extends Emitter {
       this._limiter = c;
     }
     this.master = gain(v.master, this._limiter || ctx.destination);
-    this._musicDuck = gain(1, this.master);
+    // the pre-master "game" bus: every bus below goes through it, so one filter can colour the whole game
+    // (setGameFilter: the band-limited sound under the pause menu). Anything connected to master directly (UI
+    // sounds) bypasses it. At rest the signal takes the dry path (untouched); the filter path is switched in with a
+    // 30 ms crossfade when the filter engages, while its filters still stand open at the edges of the audible range.
+    const open = this._filterOpen();
+    this.game = ctx.createGain();
+    const dry = gain(1, this.master), wet = gain(0, this.master);
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = open.lp; lp.Q.value = FLAT_DB; lp.connect(wet);
+    const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = open.hp; hp.Q.value = FLAT_DB; hp.connect(lp);
+    this.game.connect(dry); this.game.connect(hp);
+    this._gameFilter = { hp, lp, dry, wet, on: false };
+    this._musicDuck = gain(1, this.game);
     this.buses = {
       master: this.master,
+      game: this.game,
       music: gain(v.music, this._musicDuck),
-      fx: gain(v.fx, this.master),
-      stinger: gain(v.stinger, this.master),
-      sampler: gain(v.sampler, this.master),
-      ambience: gain(v.ambience ?? 1, this.master),     // atmospheres: not ducked with the music
+      fx: gain(v.fx, this.game),
+      stinger: gain(v.stinger, this.game),
+      sampler: gain(v.sampler, this.game),
+      ambience: gain(v.ambience ?? 1, this.game),       // atmospheres: not ducked with the music
     };
   }
+
+  _filterOpen() { return { hp: 10, lp: Math.min(20000, this.ctx.sampleRate * 0.45) }; }
+
+  /**
+   * Band-limit the whole game bus (everything but master's direct inputs) or open it again: a highpass and a lowpass
+   * glide (exponentially) to the band around centerHz, octaves wide, within `time` seconds. Interrupting a glide
+   * starts the next one from where it is.
+   * @param {boolean} on
+   * @param {{centerHz?: number, octaves?: number, resonance?: number, level?: number, time?: number}} [o]
+   *   resonance: the peak at both band edges in dB (Web Audio's Q for these filters; -3 = flat), level: the game
+   *   bus level while filtered
+   */
+  setGameFilter(on, { centerHz = 1000, octaves = 1.5, resonance = FLAT_DB, level = 1, time = 1 } = {}) {
+    const F = this._gameFilter; if (!F) return;
+    F.on = !!on;
+    const ctx = this.ctx, t = ctx.currentTime, end = t + Math.max(0.05, time), X = 0.03, half = 2 ** (octaves / 2);
+    const open = this._filterOpen();
+    const to = on ? { hp: centerHz / half, lp: Math.min(open.lp, centerHz * half) } : open;
+    // Every glide starts NOW from the current value. (Dec 10 fix: cancelAndHoldAtTime alone adds no event when no
+    // automation is running, so a ramp then started from the previous glide's end, seconds ago, and jumped most of the
+    // way at once: the menu sweep took anything from almost 0 to the full time.)
+    const hold = (p) => {
+      const v = p.value;
+      if (p.cancelAndHoldAtTime) p.cancelAndHoldAtTime(t); else p.cancelScheduledValues(t);
+      p.setValueAtTime(v, t);
+    };
+    for (const p of [F.hp.frequency, F.lp.frequency, F.hp.Q, F.lp.Q, F.dry.gain, F.wet.gain]) hold(p);
+    F.hp.frequency.exponentialRampToValueAtTime(Math.max(1, to.hp), end);
+    F.lp.frequency.exponentialRampToValueAtTime(Math.max(1, to.lp), end);
+    for (const p of [F.hp.Q, F.lp.Q]) p.linearRampToValueAtTime(on ? resonance : FLAT_DB, end);
+    if (on) {                                           // onto the filter path, then to its level
+      F.dry.gain.linearRampToValueAtTime(0, t + X);
+      F.wet.gain.linearRampToValueAtTime(1, t + X); F.wet.gain.linearRampToValueAtTime(level, end);
+    } else {                                            // back to full level and open, then onto the dry path again
+      F.dry.gain.setValueAtTime(F.dry.gain.value > 0.5 ? 1 : 0, end);
+      F.wet.gain.linearRampToValueAtTime(1, end);
+      F.dry.gain.linearRampToValueAtTime(1, end + X); F.wet.gain.linearRampToValueAtTime(0, end + X);
+    }
+  }
+  get gameFiltered() { return !!(this._gameFilter && this._gameFilter.on); }
 
   /** @param {'master'|'music'|'fx'|'stinger'|'sampler'} bus */
   setVolume(bus, value, { fade = 0.05 } = {}) {

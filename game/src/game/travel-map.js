@@ -11,7 +11,7 @@ import { pixIcon } from '../sprites/icons.js';
 import { tr } from '../engine/i18n.js';
 import { story } from './state.js';
 import { startMission } from './minigames.js';
-import { tone } from '../engine/audio/synth.js';
+import { sfx, tone } from '../engine/audio/synth.js';
 import { ovOpen } from './player.js';
 import { dlg } from './dialog.js';
 import { changeMap, enterMap } from './world.js';
@@ -40,7 +40,7 @@ function travel(k) {
   travelled = true; returnTo = null;
   if (startMission(k)) return; // the place's mission (rose window, jump and run, …), see game/minigames.js
   if (cur.name === k && !story.mg) return;
-  tone(392, 0.1, 'triangle', 0.05); tone(587, 0.14, 'triangle', 0.05, 0.08);
+  sfx('missionStart');
   if (story.mg) { story.fadeDir = 1; story.fadeCb = () => { story.mg = null; enterMap(k, SPAWN[k]); }; return; }
   changeMap(k, SPAWN[k]);
 }

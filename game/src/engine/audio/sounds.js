@@ -1,14 +1,14 @@
 /* Synthesised sound effects of the current game (noise hits, sweeps, bells, trumpet, bird song, machine sounds, the jingle melody). */
 import { acx, synthOut } from './context.js';
-import { snd, tone } from './synth.js';
+import { sfx, snd, synthSceneLevel, tone } from './synth.js';
 import { gameAudio } from './audio.js';
-import { SYNTH } from '../../AudioSettings.js';   // bell partials, the synth trumpet, the bird's level
+import { PICKUP, SYNTH } from '../../AudioSettings.js';   // bell partials, the synth trumpet, the bird's level
 
 /* ---------- a tiny synth for the sounds you record ---------- */
 let NB = null;
 function noiseBuf(a) { if (!NB) { NB = a.createBuffer(1, a.sampleRate, a.sampleRate); const d = NB.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } return NB; }
 function noiseHit(dur, gain, freq, q, delay, type) {
-  if (!snd) return; const a = acx(); if (!a) return;
+  if (!snd) return; gain *= synthSceneLevel(); if (!(gain > 0)) return; const a = acx(); if (!a) return;
   try {
     const t = a.currentTime + (delay || 0), s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
     s.buffer = noiseBuf(a); f.type = type || 'bandpass'; f.frequency.value = freq; f.Q.value = q || 1;
@@ -17,11 +17,11 @@ function noiseHit(dur, gain, freq, q, delay, type) {
   } catch (e) {}
 }
 function sweep(f0, f1, dur, type, gain, delay) {
-  if (!snd) return; const a = acx(); if (!a) return;
+  if (!snd) return; gain = (gain || 0.1) * synthSceneLevel(); if (!(gain > 0)) return; const a = acx(); if (!a) return;
   try {
     const t = a.currentTime + (delay || 0), o = a.createOscillator(), g = a.createGain();
     o.type = type || 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain || 0.1, t + Math.min(0.01, dur / 4)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + Math.min(0.01, dur / 4)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g); g.connect(synthOut(a)); o.start(t); o.stop(t + dur + 0.03);
   } catch (e) {}
 }
@@ -33,7 +33,7 @@ function bigBell(f, gain, delay) {
 function trumpetNote(f, dur, delay, gain) {
   if (!snd) return; const a = acx(); if (!a) return;
   try {
-    const t = a.currentTime + (delay || 0), o = a.createOscillator(), fl = a.createBiquadFilter(), g = a.createGain(), lfo = a.createOscillator(), lg = a.createGain(), T = SYNTH.trumpet, gn = gain || T.gain;
+    const t = a.currentTime + (delay || 0), o = a.createOscillator(), fl = a.createBiquadFilter(), g = a.createGain(), lfo = a.createOscillator(), lg = a.createGain(), T = SYNTH.trumpet, gn = (gain || T.gain) * synthSceneLevel();
     o.type = 'sawtooth'; o.frequency.setValueAtTime(f, t); lfo.frequency.value = T.vibratoHz; lg.gain.value = f * T.vibratoDepth; lfo.connect(lg); lg.connect(o.frequency);
     fl.type = 'lowpass'; fl.Q.value = T.q; fl.frequency.setValueAtTime(T.filterStart, t); fl.frequency.exponentialRampToValueAtTime(T.filterPeak, t + T.filterRise); fl.frequency.exponentialRampToValueAtTime(T.filterEnd, t + dur);
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gn, t + T.attack); g.gain.setValueAtTime(gn, t + Math.max(0.04, dur - 0.06)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
@@ -69,4 +69,14 @@ function birdCall(delay, gain) { // -> true when the sampler played it
   birdSong(delay, g); return false;
 }
 
-export { JB, beep, bigBell, birdCall, birdSong, chirp, clack, noiseHit, sweep, thump, tick, trumpetNote };
+/* (Dec 10) a pickup: the market's bells and the station maze's bolts. A shake of the sleighbell sampler
+   (AudioSettings.js PICKUP, its takes in turn, the velocity picked at random), else the synth's two-note chime.
+   preparePickup() loads the sampler when a level starts. */
+function preparePickup() { gameAudio.loadInstrument(PICKUP.instrument, { warm: [PICKUP.note] }); }
+function pickupSound() {
+  if (!snd) return;
+  const v = PICKUP.velocity, vel = Array.isArray(v) ? Math.round(v[0] + Math.random() * (v[1] - v[0])) : v;
+  if (!gameAudio.playNote(PICKUP.instrument, PICKUP.note, vel)) sfx('pickupChime');
+}
+
+export { JB, beep, bigBell, birdCall, pickupSound, preparePickup, birdSong, chirp, clack, noiseHit, sweep, thump, tick, trumpetNote };

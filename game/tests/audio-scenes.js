@@ -10,6 +10,8 @@ const { gameUrl } = require('./url.js');
   const dev = async (k, ms = 2500) => { await p.evaluate(k => document.querySelector(`#dp [data-dev="${k}"]`).click(), k); await p.waitForTimeout(ms); };
   const check = (ok, what, s) => { if (!ok) fail++; console.log((ok ? 'ok  ' : 'FAIL') + ' ' + what.padEnd(34) + JSON.stringify(s)); };
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  // (Dec 10) a finished place shows the quest finisher first: accept the trophy, the hand-over runs, then the map opens
+  const accept = async () => { await p.waitForSelector('#finok', { state: 'visible' }); await p.click('#finok'); await p.waitForTimeout(2300); };
 
   await p.goto(gameUrl('#dev')); await p.waitForTimeout(600);
   let s = await state(); check(s.scene === 'title' && s.layers === null, 'title screen', s);
@@ -20,9 +22,9 @@ const { gameUrl } = require('./url.js');
   await p.evaluate(() => __game.map.close()); await p.waitForTimeout(300);
   s = await state(); check(!s.map && s.scene === 'garden_bright' && s.layers === null, 'map closed -> garden_bright', s); // stage 7: after the hens, the garden is bright
 
-  await dev('end-church');                                  // church recorded, the map opens by itself
+  await dev('end-church'); await accept();                                  // church recorded: the finisher, then the map opens by itself
   s = await state(); check(s.map && s.scene === 'map' && same(s.layers, [0, 1]), 'map, 1/4 recorded -> layers 0 1', s);
-  await dev('end-market');                                  // + market
+  await dev('end-market'); await accept();                                  // + market
   s = await state(); check(s.map && s.scene === 'map' && same(s.layers, [0, 1, 2]), 'map, 2/4 recorded -> layers 0 1 2', s);
 
   // the garden: one more layer per hen picked up, all layers once all 7 are home

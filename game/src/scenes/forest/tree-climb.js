@@ -9,7 +9,7 @@ import { gDisc } from '../../game/gear.js';
 import { setQSig, story } from '../../game/state.js';
 import { registerMinigame, registerMission } from '../../game/minigames.js';
 import { toast } from '../../game/hud.js';
-import { tone } from '../../engine/audio/synth.js';
+import { sfx, tone } from '../../engine/audio/synth.js';
 import { p } from '../../game/player.js';
 import { view } from '../../game/draw.js';
 import { advance, dlg, tickDialog } from '../../game/dialog.js';
@@ -82,7 +82,7 @@ function hjBuild() {
 }
 function startForestRun() {
   if (story.fadeDir !== 0) return;
-  tone(392, 0.1, 'triangle', 0.05); tone(587, 0.14, 'triangle', 0.05, 0.08);
+  sfx('missionStart');
   story.fadeDir = 1; story.fadeCb = hjStart;
 }
 function hjStart() {

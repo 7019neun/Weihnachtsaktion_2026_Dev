@@ -5,7 +5,7 @@
   "description": "Hey I am birdperson! Four chirps of the same note, played in turn (round robin).",
   "pitched": false,
   "release": 0.25,
-  "range": 12,
+  "range": 14,
   "zones": [
     { "file": "ke_bird_sampler_c3.wav", "name": "bird_low",  "rootNote": "C3"},
     { "file": "ke_bird_sampler_c4.wav", "name": "bird_mid",  "rootNote": "C4"},

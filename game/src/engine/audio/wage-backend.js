@@ -13,14 +13,14 @@
    suspends the whole context. Volumes: one value per bus (mixer in the developer menu), applied on top of the
    sound switch (master) and the menu pause (music). */
 import { AudioEngine } from '@wage';
-import { acx, setSynthTarget } from './context.js';
+import { acx, setSynthTarget, setUiTarget } from './context.js';
 import { gameAudio } from './audio.js';
-import { ENGINE_OPTIONS, LEVELS, TRANSITIONS, ambienceLevel, busLevel, fxLevel, loopLevel } from '../../AudioSettings.js';
+import { ENGINE_OPTIONS, LEVELS, MENU_AUDIO, TRANSITIONS, ambienceLevel, busLevel, fxLevel, loopLevel } from '../../AudioSettings.js';
 import { VOL, onPlayerVolume } from './volume.js';
 import { perfEvent, setAudioProbe } from '../perf.js';
 
-const BUSES = ['master', 'music', 'ambience', 'fx', 'stinger', 'sampler', 'synth'];
-const PLAYER_SOUND = ['ambience', 'fx', 'stinger', 'sampler']; // the Sounds slider (the synth: engine/audio/context.js)
+const BUSES = ['master', 'music', 'ambience', 'fx', 'stinger', 'sampler', 'synth', 'ui'];
+const PLAYER_SOUND = ['ambience', 'fx', 'stinger', 'sampler'];   // (synth and ui: their own gain in context.js does it) // the Sounds slider (the synth: engine/audio/context.js)
 const clamp01 = v => Math.min(1, Math.max(0, Number(v) || 0));
 
 /* experimental (developer menu > Audio): half-length soundtrack and atmosphere loops for phones short on memory.
@@ -38,13 +38,13 @@ const wageStatus = { state: 'off', note: '' };
  * @param {AudioEngine} audio      an engine with its manifest loaded
  * @param {{synthBus?: GainNode}} [o]  the node the built-in synth plays into (the "synth" bus of the mixer)
  */
-function createWageBackend(audio, { synthBus = null } = {}) {
+function createWageBackend(audio, { synthBus = null, uiBus = null } = {}) {
   const mix = Object.fromEntries(BUSES.map(b => [b, busLevel(b)]));   // start levels: src/AudioSettings.js
   // each scene's atmosphere at its level (AudioSettings.js AMBIENCE), before the scene first plays
   for (const [id, sc] of Object.entries((audio.manifest && audio.manifest.scenes) || {})) {
     if (sc.ambience) sc.ambience = { ...(typeof sc.ambience === 'object' ? sc.ambience : {}), volume: ambienceLevel(id) };
   }
-  let enabled = true, menuPaused = false, awayPaused = false, musicDuck = 1;
+  let enabled = true, menuPaused = false, menuFiltered = false, awayPaused = false, musicDuck = 1;
   let requested = null, override = null, playing = null, loading = null, prefetchWish = null, loadingSince = 0, lastSceneLoad = null;
   const listeners = new Set();
   const notify = () => { for (const fn of listeners) { try { fn(); } catch (e) {} } };
@@ -59,7 +59,7 @@ function createWageBackend(audio, { synthBus = null } = {}) {
       : bus === 'ambience' ? (menuPaused ? 0 : mix.ambience) : mix[bus];            // the menu silences music and atmospheres
     // the player's sliders (menu > Settings > Sound): Music = the music bus, Sounds = the rest (the synth's own gain does that one)
     if (bus === 'music') v *= VOL.music; else if (PLAYER_SOUND.includes(bus)) v *= VOL.sound;
-    if (bus === 'synth') { if (synthBus) synthBus.gain.setTargetAtTime(v, audio.ctx.currentTime, Math.max(fade, 0.001) / 3); }
+    if (bus === 'synth' || bus === 'ui') { const n = bus === 'ui' ? uiBus : synthBus; if (n) n.gain.setTargetAtTime(v, audio.ctx.currentTime, Math.max(fade, 0.001) / 3); }
     else audio.setVolume(bus, v, { fade });
   }
 
@@ -137,6 +137,19 @@ function createWageBackend(audio, { synthBus = null } = {}) {
     audio.prefetch(list).catch(() => {});
   }
 
+  /* sound-only scenes: a delivered scene with stingers and nothing else (no soundtrack, FX, atmosphere or sampler) holds
+     jingles that play over whatever scene is on, like the instruments above. stinger/ke_stinger_mission_success.wav is
+     read as scene 'mission', sound 'success' (tools/ke-audio-check.mjs); the game asks for it by the file's name,
+     'mission_success' (the quest finisher, game/ui/finisher.js). Each one is loaded once, in the background. */
+  const uiStingers = new Map();   // 'mission_success' -> { scene: Scene | null, name: 'success' }
+  for (const [id, sc] of Object.entries((audio.manifest && audio.manifest.scenes) || {})) {
+    const only = sc && sc.stingers && sc.stingers.length && !(sc.layers && sc.layers.length) && !(sc.fx && sc.fx.length) && !sc.ambience && !sc.sampler && !(sc.loops && sc.loops.length);
+    if (!only) continue;
+    const entries = sc.stingers.map(n => { const e = { scene: null, name: n }; uiStingers.set(id + '_' + n, e); return e; });
+    audio.preload(id).then(s => { for (const e of entries) e.scene = s; })
+      .catch(e => { try { console.warn('[audio] stinger scene', id, e && e.message); } catch (x) {} });
+  }
+
   /** @type {import('./audio.js').AudioBackend & {dev: object}} */
   const backend = {
     name: 'wage',
@@ -148,6 +161,9 @@ function createWageBackend(audio, { synthBus = null } = {}) {
       return s.fx.play(name, o);
     },
     stinger(name, opts) { const s = scene(); return s ? s.stingers.play(name, opts) : null; },
+    /* a stinger of a sound-only scene (above) by its file name ('mission_success') -> voice, or null while it is not
+       loaded (the caller plays a synth fallback) */
+    uiStinger(key, opts) { const e = uiStingers.get(key); return e && e.scene && e.scene.state === 'ready' ? e.scene.stingers.play(e.name, opts) : null; },
     /* a held loop of the scene that plays (loop/ke_loop_[scene]_[name].wav) -> handle { set({rate, volume, tone}, glide),
        setPitch(semitones, glide), stop({fade}), playing } or null while it is not loaded. Its level (AudioSettings.js LOOPS)
        applies to every volume; the menu silences the scene's loops like the music. */
@@ -191,9 +207,18 @@ function createWageBackend(audio, { synthBus = null } = {}) {
     /* the music bus times level (1 = no ducking), on top of the mixer and the menu pause */
     duckMusic(level, fade = 0.3) { musicDuck = clamp01(level); applyBus('music', fade); notify(); },
     allNotesOff() { const s = scene(); if (s) s.sampler.allNotesOff(); },
+    /* kind: 'away' (phone upright: everything suspended), 'menu' (the pause menu: MENU_AUDIO, the band filter by
+       default), 'studio' (the KE Studio computer: music and atmospheres duck, its instruments play clearly) */
     setPaused(paused, kind) {
-      const away = !!paused && kind === 'away', menu = !!paused && kind !== 'away';
+      const away = !!paused && kind === 'away';
+      const filter = !!paused && kind === 'menu' && MENU_AUDIO.mode === 'filter';
+      const menu = !!paused && !away && !filter;            // "silenced": music, atmospheres and loops down
       if (away !== awayPaused) { awayPaused = away; if (away) audio.pause(); else audio.resume(); }
+      if (filter !== menuFiltered) {
+        menuFiltered = filter;
+        const M = MENU_AUDIO;
+        audio.setGameFilter(filter, { centerHz: M.centerHz, octaves: M.octaves, resonance: M.resonance, level: M.level, time: filter ? M.closeTime : M.openTime });
+      }
       if (menu !== menuPaused) {
         menuPaused = menu; if (!menu) unduckedAt = performance.now(); applyBus('music', TRANSITIONS.menuFade); applyBus('ambience', TRANSITIONS.menuFade);
         const s = scene(); if (s && s.loops) s.loops.setLevel(menu ? 0 : 1, TRANSITIONS.menuFade);   // held loops (the race engine) too
@@ -219,6 +244,7 @@ function createWageBackend(audio, { synthBus = null } = {}) {
       get instruments() { return [...instruments.keys()]; },
       get melodies() { return [...melodies.keys()]; },
       get menuPaused() { return menuPaused; },
+      get menuFiltered() { return menuFiltered; },
       get musicDuck() { return musicDuck; },
       get delivered() { return Object.keys((audio.manifest && audio.manifest.scenes) || {}).sort(); },
       isDelivered: delivered,
@@ -271,7 +297,7 @@ function createWageBackend(audio, { synthBus = null } = {}) {
       scenesLoaded: [...audio.scenes.keys()], decoded: audio.cache.stats ? audio.cache.stats() : { files: audio.cache.size, bytes: 0 },
       prefetched: audio.prefetched, format: (audio.deliveryFormats || [])[0] || 'wav',
       voices: v, instruments: [...instruments.keys()], melodies: [...melodies.keys()],
-      mix: { ...mix }, menuPaused, musicDuck,
+      mix: { ...mix }, menuPaused, menuFiltered, musicDuck,
       halfLoops: !!audio.options.reducedLoops,
       halfVariants: Object.values((audio.manifest && audio.manifest.delivery && audio.manifest.delivery.files) || {}).filter(f => f.half).length,
     };
@@ -305,9 +331,12 @@ function startWage({ baseUrl = 'audio/' } = {}) {
     audio.on('fileload', e => perfEvent('audio-file', e.url.split('/').pop(), e.ms, { format: e.format, waitMs: Math.round(e.waitMs), fetchMs: Math.round(e.fetchMs), decodeMs: Math.round(e.decodeMs), kB: Math.round(e.bytes / 1024), decodedKB: Math.round(e.decodedBytes / 1024), prefetched: e.prefetched }));
     audio.on('formatfallback', e => perfEvent('audio', 'format fallback', null, e));
     const synthBus = ctx.createGain();
-    synthBus.connect(audio.buses.master);
-    setSynthTarget(synthBus);                      // the old synth through the engine: master, limiter, pause
-    gameAudio.setBackend(createWageBackend(audio, { synthBus }));
+    synthBus.connect(audio.buses.game);
+    setSynthTarget(synthBus);                      // the old synth through the engine: the game bus (menu filter), master, limiter, pause
+    const uiBus = ctx.createGain();
+    uiBus.connect(audio.buses.master);
+    setUiTarget(uiBus);                            // UI sounds: past the game bus, so the menu filter never touches them
+    gameAudio.setBackend(createWageBackend(audio, { synthBus, uiBus }));
     wageStatus.state = 'on'; wageStatus.note = `${Object.keys(manifest.scenes).length} scenes`;
     perfEvent('audio', 'engine ready', performance.now() - t0);
     return audio;

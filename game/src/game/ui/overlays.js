@@ -5,7 +5,7 @@ import { kfLogoCanvas } from '../../sprites/logo.js';
 import { KB, TC, setUseEdge } from '../../engine/input.js';
 import { syncPads } from '../../engine/touch.js';
 import { story } from '../state.js';
-import { tone } from '../../engine/audio/synth.js';
+import { tone, uiTone } from '../../engine/audio/synth.js';
 import { acx } from '../../engine/audio/context.js';
 import { setOvOpen } from '../player.js';
 import { menuOpen } from './menu.js';
@@ -37,7 +37,7 @@ let runT0 = 0, runTime = null; // how long it took to save Christmas: from Play 
 function startGame() {
   if (!runT0) runT0 = performance.now();
   acx(); document.body.classList.remove('intitle'); $('boot').hidden = true; setOv(null); story.started = true; setPrev(performance.now());
-  tone(523.25, 0.12, 'triangle', 0.06); tone(659.25, 0.12, 'triangle', 0.06, 0.1); tone(783.99, 0.2, 'triangle', 0.06, 0.2);
+  uiTone(523.25, 0.12, 'triangle', 0.06); uiTone(659.25, 0.12, 'triangle', 0.06, 0.1); uiTone(783.99, 0.2, 'triangle', 0.06, 0.2); // the Play chime (UI bus)
   START_HOOKS.forEach(fn => fn());
 }
 

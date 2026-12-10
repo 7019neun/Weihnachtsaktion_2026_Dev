@@ -61,6 +61,23 @@ const TRANSITIONS = {
   soundSwitchFade: 0.05,         // the sound on/off switch
 };
 
+/* ---------------------------------------------------------------- the pause menu */
+
+/* While the pause menu is open the game keeps sounding, band-limited: a highpass and a lowpass on the pre-master
+   "game" bus (everything but the UI sounds) glide to a band around centerHz, `octaves` wide (1.5: about 600-1700 Hz),
+   within closeTime seconds, and back out within openTime when the menu closes.
+   mode 'duck' instead: music and atmospheres fade out under the menu (the behaviour before Dec 10).
+   The KE Studio computer always ducks (its own instruments must be heard clearly). */
+const MENU_AUDIO = {
+  mode: 'filter',
+  centerHz: 1000,
+  octaves: 2.0,
+  resonance: 2,                  // a peak at both band edges in dB (-3 = flat, 0 = slight, 6 = strong)
+  level: 0.85,                   // the game's level while filtered
+  closeTime: 0.5,                // menu opens: the band closes in over this time
+  openTime: 0.2,                 // menu closes: back to the full sound
+};
+
 /* ---------------------------------------------------------------- ducking */
 
 /* while a recording plays its melody through the sampler (the bird at the top of the forest climb) */
@@ -145,6 +162,18 @@ const DAW = {
   },
 };
 
+/* ---------------------------------------------------------------- samplers: pickups */
+
+/* a pickup: a bell in the Christmas market's jump and run (scenes/market/jumprun.js) and a bolt in the Stuttgart Hbf maze
+   (scenes/station/maze.js), both through engine/audio/sounds.js pickupSound():
+   the sleighbell sampler, four takes of one shake (C3 = MIDI 48) played in turn. velocity: a range, picked at random,
+   so a quick row of bells never sounds the same twice. Until the sampler has loaded, the synth's two-note chime. */
+const PICKUP = { 
+  instrument: 'sleighbell', 
+  note: 48, 
+  velocity: [35, 45] 
+};
+
 /* ---------------------------------------------------------------- samplers: voices */
 
 /* while a line types out, the "voice" sampler plays a syllable for the letters that appear (game/voice.js) */
@@ -172,6 +201,28 @@ const SYNTH = {
   birdFullGain: 0.05,            // birdCall(): todo: delete birdCall()
 };
 
+/* ---------------------------------------------------------------- synth sound effects */
+
+/* named synth sounds the game uses in many places. Each note: [frequency Hz, length s, wave, level, delay s];
+   level: the whole sound (x every note's level). Played with sfx('name') (engine/audio/synth.js). */
+const SFX = {
+  // the player's jump: a character trait, the same in every scene (walking scenes, the market's jump and run)
+  jump: { level: 2.0, notes: [[520, 0.05, 'square', 0.025], [760, 0.07, 'square', 0.02, 0.04]] },
+  // a mission starts (the fade into the church, market, station, forest, race; travelling on the map)
+  missionStart: { level: 1, notes: [[392, 0.1, 'triangle', 0.05], [587, 0.14, 'triangle', 0.05, 0.08]] },
+  // the player gets hurt (market: hit; station maze: caught by security)
+  hurt: { level: 1, notes: [[180, 0.14, 'sawtooth', 0.045], [130, 0.2, 'sawtooth', 0.04, 0.1]] },
+  // recording: REC starts / stops
+  recStart: { level: 1, notes: [[520, 0.05, 'square', 0.04], [780, 0.07, 'square', 0.04, 0.06]] },
+  recStop: { level: 1, notes: [[660, 0.06, 'square', 0.04], [440, 0.1, 'square', 0.04, 0.07]] },
+  // a pickup while the sleighbell sampler is not loaded (PICKUP above)
+  pickupChime: { level: 1, notes: [[988, 0.05, 'triangle', 0.035], [1319, 0.08, 'triangle', 0.035, 0.05]] },
+};
+
+/* the level of every synth sound per audio scene (missing = 1): on top of the SFX levels and BUSES.synth.
+   e.g. { market_run: 0.8, race: 1.2 } — the scene ids are the ones in the developer menu's Audio > Scene list. */
+const SYNTH_SCENES = {};
+
 /* ---------------------------------------------------------------- helpers (used by the code, not settings) */
 
 const LEVELS = { BUSES, AMBIENCE, FX, LOOPS };
@@ -181,6 +232,7 @@ const fxLevel = (scene, name) => (FX[scene] && FX[scene][name] != null ? FX[scen
 const loopLevel = (scene, name) => (LOOPS[scene] && LOOPS[scene][name] != null ? LOOPS[scene][name] : 1);
 
 export {
+  MENU_AUDIO, SFX, SYNTH_SCENES,
   AMBIENCE, BUSES, DAW, DRUMS, ENGINE_OPTIONS, FX, LEVELS, LOOPS, MELODIES, RACE_ENGINE, RACE_SYNTH_ENGINE,
-  SAMPLER_DUCK, SYNTH, TRANSITIONS, VOICE, ambienceLevel, busLevel, fxLevel, loopLevel,
+  PICKUP, SAMPLER_DUCK, SYNTH, TRANSITIONS, VOICE, ambienceLevel, busLevel, fxLevel, loopLevel,
 };

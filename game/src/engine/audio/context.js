@@ -6,7 +6,7 @@
 
 import { VOL, onPlayerVolume } from './volume.js';
 
-let AC = null, synthBus = null, synthTarget = null;
+let AC = null, synthBus = null, synthTarget = null, uiBus = null, uiTarget = null;
 
 /* the context, created on first use (browsers only start it after a tap or key press) */
 function acx() {
@@ -23,8 +23,18 @@ function synthOut(a) {
   if (!synthBus || synthBus.context !== a) { synthBus = a.createGain(); synthBus.gain.value = VOL.sound; synthBus.connect(synthTarget || a.destination); }
   return synthBus;
 }
-/* the player's Sounds slider (engine/audio/volume.js) turns the synth up and down too (with or without the audio engine) */
-onPlayerVolume(k => { if (k === 'sound' && synthBus) synthBus.gain.setTargetAtTime(VOL.sound, synthBus.context.currentTime, 0.02); });
+/* UI sounds (menu clicks, the Play chime): their own bus, which the audio engine connects past the game bus, so the
+   pause menu's filter never touches them (setUiTarget) */
+function uiOut(a) {
+  if (!uiBus || uiBus.context !== a) { uiBus = a.createGain(); uiBus.gain.value = VOL.sound; uiBus.connect(uiTarget || a.destination); }
+  return uiBus;
+}
+function setUiTarget(node) {
+  uiTarget = node || null;
+  if (uiBus) { try { uiBus.disconnect(); } catch (e) {} uiBus.connect(uiTarget || uiBus.context.destination); }
+}
+/* the player's Sounds slider (engine/audio/volume.js) turns the synth and the UI sounds up and down too (with or without the audio engine) */
+onPlayerVolume(k => { if (k !== 'sound') return; for (const b of [synthBus, uiBus]) if (b) b.gain.setTargetAtTime(VOL.sound, b.context.currentTime, 0.02); });
 
 /* route the synth into another node of the same context (null: back to the speakers) */
 function setSynthTarget(node) {
@@ -32,4 +42,4 @@ function setSynthTarget(node) {
   if (synthBus) { try { synthBus.disconnect(); } catch (e) {} synthBus.connect(synthTarget || synthBus.context.destination); }
 }
 
-export { acx, synthOut, setSynthTarget };
+export { acx, setSynthTarget, setUiTarget, synthOut, uiOut };

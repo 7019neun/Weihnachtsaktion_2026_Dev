@@ -12,11 +12,12 @@ import { RM, tr } from '../../engine/i18n.js';
 import { setQSig, story } from '../../game/state.js';
 import { registerMinigame, registerMission } from '../../game/minigames.js';
 import { toast } from '../../game/hud.js';
-import { tone } from '../../engine/audio/synth.js';
+import { sfx, tone } from '../../engine/audio/synth.js';
+import { gameAudio } from '../../engine/audio/audio.js';
 import { p } from '../../game/player.js';
 import { view } from '../../game/draw.js';
 import { advance, dlg, tickDialog } from '../../game/dialog.js';
-import { trumpetNote } from '../../engine/audio/sounds.js';
+import { pickupSound, preparePickup, trumpetNote } from '../../engine/audio/sounds.js';
 import { melodyNotes, noteOf, playMelodyNote } from '../../game/melodies.js';
 import { drawSnow } from '../../game/effects.js';
 import { setNear } from '../../game/interact.js';
@@ -56,12 +57,13 @@ function mgBox(o, dt, hw, ph, nudge) {
 
 function startMarketRun() {
   if ((story.mg && !story.mg.tg && !story.mg.rw && !story.mg.hj && !story.mg.rc) || story.fadeDir !== 0) return;
-  tone(392, 0.1, 'triangle', 0.05); tone(587, 0.14, 'triangle', 0.05, 0.08);
+  sfx('missionStart');
   story.fadeDir = 1; story.fadeCb = mgStart;
 }
 const mgTouch = () => touchMode;
 let mgTimers = [];
 function mgStart() {
+  preparePickup(); // the bells' sleighbell (bellSound), loaded while the level starts
   mgSprites(); setMgLevel(mgBuild()); story.place = 'market'; setQSig('#'); setNear(null); story.think = 0; try { $('think').hidden = true; } catch (e) {}
   story.mg = { x: 120, y: 0, vx: 0, vy: 0, dir: 'r', air: false, on: null, coy: 0, buf: 0, jp: false, anim: 0, inv: 0, stun: 0, hp: 1, dead: false, cp: 120, cam: 0, cy: 0, cvx: 0, lf: null, duck: false, st: -1.2, kp: {}, song: null, hit: 0, flash: 0, fgot: false, phase: 'play', t: 0, coins: 0, bells: 0, safe: { x: 120, y: 0 }, fails: 0, notes: [], noteT: 0, fin: 0, ft: 0, flagY: MG_FLAGH - 8, heartTip: false };
   mgTimers.forEach(clearTimeout); mgTimers = [];
@@ -75,7 +77,7 @@ function mgRespawn(msg, pit) {
 }
 function mgHurt(srcx) {
   const m = story.mg; if (m.inv > 0 || m.dead || m.phase !== 'play') return;
-  if (m.hp > 1) { m.hp--; m.inv = 1.8; m.stun = 0.25; m.vx = (m.x < srcx ? -1 : 1) * 90; m.vy = 150; m.air = true; m.on = null; m.cvx = 0; m.duck = false; tone(180, 0.14, 'sawtooth', 0.045); tone(130, 0.2, 'sawtooth', 0.04, 0.1); }
+  if (m.hp > 1) { m.hp--; m.inv = 1.8; m.stun = 0.25; m.vx = (m.x < srcx ? -1 : 1) * 90; m.vy = 150; m.air = true; m.on = null; m.cvx = 0; m.duck = false; sfx('hurt'); }
   else if (story.fadeDir === 0) { m.dead = true; m.vy = 240; m.vx = 0; mgRespawn(); }
 }
 function mgPuff(x, y, n, col) { for (let i = 0; i < n; i++) mgLevel.parts.push({ k: 'bit', x, y, vx: (Math.random() - 0.5) * 70, vy: 60 + Math.random() * 80, life: 0.8, col }); }
@@ -87,15 +89,18 @@ function mgBump(b) {
     if (m.hp > 1) { L.blocks = L.blocks.filter(q => q !== b); L.sol = L.sol.filter(s => s.b !== b); for (let i = 0; i < 4; i++) L.parts.push({ k: 'bit', x: bx + (i % 2 ? 4 : -4), y: by - 4 + (i < 2 ? 4 : 0), vx: (i % 2 ? 1 : -1) * (30 + Math.random() * 30), vy: 170 + Math.random() * 60, life: 1.2, col: '#b0703c' }); tone(110, 0.1, 'sawtooth', 0.05); tone(80, 0.12, 'square', 0.03, 0.05); kill(); return; }
     b.bump = 0.16; tone(150, 0.07, 'square', 0.04); kill();
   } else if (b.t === 'gift') {
-    b.bump = 0.16; b.n--; mgBell(1); L.parts.push({ k: 'coin', x: bx, y: by + 2, vy: 230, life: 0.5 }); tone(988, 0.05, 'triangle', 0.035); tone(1319, 0.08, 'triangle', 0.035, 0.05); if (b.n <= 0) b.t = 'used'; kill();
+    b.bump = 0.16; b.n--; mgBell(1); L.parts.push({ k: 'coin', x: bx, y: by + 2, vy: 230, life: 0.5 }); bellSound(); if (b.n <= 0) b.t = 'used'; kill();
   } else if (b.t === 'pow') {
     b.bump = 0.16; b.t = 'used'; L.items.push({ x: bx, y: by, vx: 0, vy: 130, dir: 1, k: 'heart', born: 0.35 }); tone(523, 0.07, 'triangle', 0.04); tone(784, 0.1, 'triangle', 0.04, 0.06); kill();
   } else { b.bump = 0.1; tone(120, 0.05, 'square', 0.03); }
 }
+/* (Dec 10) a bell picked up: a shake of the sleighbell sampler (AudioSettings.js PICKUP), else the synth's two-note chime
+   (engine/audio/sounds.js pickupSound, shared with the station maze) */
+const bellSound = pickupSound;
 function mgBell(n) {
   const m = story.mg; for (let i = 0; i < n; i++) { m.coins++; m.bells++; if (m.bells >= 10) { m.bells = 0; if (m.hp < 5) { m.hp++; tone(784, 0.08, 'triangle', 0.05); tone(988, 0.08, 'triangle', 0.05, 0.08); tone(1319, 0.2, 'triangle', 0.05, 0.16); toast(tr({ en: 'Extra life!', de: 'Extra-Leben!' }), 2); } else toast(tr({ en: 'Maximum lives!', de: 'Maximale Leben!' }), 2); } }
 }
-function mgJumpSound() { tone(520, 0.05, 'square', 0.025); tone(760, 0.07, 'square', 0.02, 0.04); }
+function mgJumpSound() { sfx('jump'); }   // the character's jump, the same in every scene (AudioSettings.js SFX.jump)
 
 /* ---------- the update ---------- */
 function mgUpdate(dt) {
@@ -194,7 +199,7 @@ function mgUpdate(dt) {
     else mgHurt(e.x);
   }
   // bells, lanterns and chatter
-  for (const c of L.coins) if (!c.got && Math.abs(m.x - c.x) < 9 && Math.abs((m.y + 10) - c.y) < 13) { c.got = true; mgBell(1); tone(988, 0.05, 'triangle', 0.035); tone(1319, 0.08, 'triangle', 0.035, 0.05); }
+  for (const c of L.coins) if (!c.got && Math.abs(m.x - c.x) < 9 && Math.abs((m.y + 10) - c.y) < 13) { c.got = true; mgBell(1); bellSound(); }
   for (const c of L.cps) if (!c.on && m.x >= c.x) { c.on = true; m.cp = c.x; tone(659, 0.12, 'triangle', 0.045); tone(988, 0.2, 'triangle', 0.045, 0.1); }
   m.anim += dt * (Math.abs(m.vx) > 4 && !m.air ? (Math.abs(m.vx) > 80 ? 13 : 9) : 0);
   if (!m.air && !m.on && m.stun <= 0) { const sp = x => L.sol.some(q => !q.b && x >= q.x0 && x <= q.x1 && Math.abs(q.y1 - m.y) < 1) || L.plats.some(q => x >= q.x0 && x <= q.x1 && Math.abs(q.y - m.y) < 1); if (sp(m.x - 10) && sp(m.x + 10)) m.safe = { x: m.x, y: m.y }; }

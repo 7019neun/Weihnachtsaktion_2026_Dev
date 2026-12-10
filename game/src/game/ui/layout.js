@@ -116,11 +116,10 @@ if (window.ResizeObserver && $('tprobe')) new ResizeObserver(() => size()).obser
 /* touch / keyboard mode switches the portrait controls on and off: resize the screen with them */
 if (window.MutationObserver) { let tcWas = document.body.className; new MutationObserver(() => { const c = document.body.classList.contains('tc') + '|' + document.body.classList.contains('padsforce'); if (c !== tcWas) { tcWas = c; size(); } }).observe(document.body, { attributes: true, attributeFilter: ['class'] }); }
 /* the screen's outline: 45° corners bottom left and top right (CUT, a share of the shorter side), every corner rounded
-   (ROUND px). A clip path, so the canvas itself keeps its size and pixels. */
-const CUT = 0.07, ROUND = 5;
-function screenShape(w, h) {
-  const c = Math.round(Math.min(w, h) * CUT), r = ROUND;
-  const pts = [[0, 0], [w - c, 0], [w, c], [w, h], [c, h], [0, h - c]];
+   (ROUND px). A clip path, so the canvas itself keeps its size and pixels. (Dec 10: 7 % -> 12 %, room for the menu triangle) */
+const CUT = 0.10, ROUND = 5;
+/* a closed polygon with every corner rounded by r px (a quadratic curve through the corner), as an SVG path */
+function roundPath(pts, r) {
   const n = pts.length, f = v => Math.round(v * 10) / 10;
   let d = '';
   pts.forEach((p, i) => {
@@ -129,7 +128,24 @@ function screenShape(w, h) {
     const p1 = to(a, r), p2 = to(b, r);
     d += (i ? 'L' : 'M') + f(p1[0]) + ' ' + f(p1[1]) + 'Q' + f(p[0]) + ' ' + f(p[1]) + ' ' + f(p2[0]) + ' ' + f(p2[1]);
   });
-  cv.style.clipPath = "path('" + d + "Z')";
+  return d + 'Z';
+}
+function screenShape(w, h) {
+  const c = Math.round(Math.min(w, h) * CUT), r = ROUND;
+  cv.style.clipPath = "path('" + roundPath([[0, 0], [w - c, 0], [w, c], [w, h], [c, h], [0, h - c]], r) + "')";
+  menuShape(c);
+}
+/* the menu button (Dec 10): a triangle filling the top-right corner cut, its long side parallel to the screen's edge a small
+   gap away, corners rounded like the screen's; the signet sits upright in its square corner, as large as the triangle allows
+   (css/02-layout.css #menu) */
+const SIGNET = 580.42 / 1183.2;                                    // the signet's height / width
+function menuShape(c) {
+  const b = $('menu'); if (!b) return;
+  const gap = Math.max(3, Math.round(c * 0.07)), L = Math.max(12, Math.round(c - gap * Math.SQRT2));
+  b.style.width = b.style.height = L + 'px';
+  b.style.clipPath = "path('" + roundPath([[0, 0], [L, 0], [L, L]], ROUND) + "')";
+  const pad = Math.round(L * 0.11), lw = Math.max(8, (L - 2 * pad - 4 * Math.SQRT2) / (1 + SIGNET));
+  b.style.setProperty('--kp', pad + 'px'); b.style.setProperty('--kw', lw.toFixed(1) + 'px');
 }
 /* the on-screen controls (Dec 8): always 120 % (the menu's Button size option is gone); css/06-touch.css scales with --gbs */
 document.documentElement.style.setProperty('--gbs', '1.2');

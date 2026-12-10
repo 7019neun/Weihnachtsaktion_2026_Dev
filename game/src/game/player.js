@@ -5,7 +5,7 @@ import { I, MH, MW, cur, ground, hs } from '../engine/tilemap.js';
 import { down } from '../engine/input.js';
 import { RM } from '../engine/i18n.js';
 import { thinkShow } from './hud.js';
-import { tone } from '../engine/audio/synth.js';
+import { sfx, tone } from '../engine/audio/synth.js';
 
 /* ---------- player ---------- */
 const HB_W = 10, HB_H = 6, GRAV = 520, V0 = 132;
@@ -70,7 +70,7 @@ function updatePlayer(dt) {
   } else p.anim = 0;
   const fl = lowAt(p.x, p.y), onGround = p.z <= fl + 0.01 && p.vz <= 0;
   p.coy = onGround ? 0.08 : Math.max(0, p.coy - dt); p.buf = lock ? 0 : Math.max(0, p.buf - dt);
-  if (p.buf > 0 && p.coy > 0 && !p.duck) { p.vz = V0; p.buf = 0; p.coy = 0; p.air = true; puff(3, 8); }
+  if (p.buf > 0 && p.coy > 0 && !p.duck) { p.vz = V0; p.buf = 0; p.coy = 0; p.air = true; puff(3, 8); sfx('jump'); } // the character's jump sound (AudioSettings.js SFX.jump), as in the market
   if (!down('jump') && p.vz > 0) p.vz -= GRAV * dt * 1.6;
   const fl2 = lowAt(p.x, p.y);
   if (p.z > fl2 + 0.001 || p.vz > 0) {

@@ -14,6 +14,7 @@
  * @property {(scene: string|null, opts?: object) => any} enterScene     make this scene's sounds current (null: silence)
  * @property {(name: string, opts?: object) => any} fx                  a one-shot of the current scene -> voice or null
  * @property {(name: string, opts?: object) => any} stinger             a win/lose jingle (ducks the music) -> voice or null
+ * @property {(key: string, opts?: object) => any} [uiStinger]          a jingle of a sound-only scene by its file name ('mission_success'), over any scene -> voice or null
  * @property {(name: string, opts?: {rate?: number, volume?: number, tone?: number, fadeIn?: number}) => any} loop   a held loop of the current scene with live pitch -> handle or null
  * @property {(layers: Array<number|string>, opts?: object) => any} setLayers   the exact mix of soundtrack layers
  * @property {(layer: number|string, on: boolean, opts?: object) => any} setLayer
@@ -38,7 +39,7 @@ import { TRANSITIONS } from '../../AudioSettings.js';
 /** @type {AudioBackend} */
 const NULL_BACKEND = {
   name: 'none',
-  enterScene() {}, fx() { return null; }, stinger() { return null; }, loop() { return null; }, setLayers() {}, setLayer() {},
+  enterScene() {}, fx() { return null; }, stinger() { return null; }, uiStinger() { return null; }, loop() { return null; }, setLayers() {}, setLayer() {},
   noteOn() { return null; }, noteOff() {}, allNotesOff() {}, hasSampler() { return false; }, duckMusic() {}, prefetch() {}, loadInstrument() { return Promise.resolve(null); }, playNote() { return null; }, unloadInstrument() {}, loadMidi() { return Promise.resolve(null); }, midi() { return null; }, setPaused() {}, setEnabled() {}, setVolume() {},
 };
 
@@ -95,6 +96,8 @@ const gameAudio = {
 
   fx(name, opts) { return guard('fx', () => backend.fx(name, opts), null); },
   stinger(name, opts) { return guard('stinger', () => backend.stinger(name, opts), null); },
+  /** a stinger that plays over any scene, by its file name: 'mission_success' = stinger/ke_stinger_mission_success.wav -> voice or null */
+  uiStinger(key, opts) { return guard('uiStinger', () => (backend.uiStinger ? backend.uiStinger(key, opts) : null), null); },
   /* a held loop (the race engine): start once, then handle.set({ rate, volume, tone }) every frame; null while the scene
      is not loaded or without the engine (keep a synth fallback and try again later) */
   loop(name, opts) { return guard('loop', () => (backend.loop ? backend.loop(name, opts) : null), null); },

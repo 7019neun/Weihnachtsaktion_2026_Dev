@@ -6,7 +6,7 @@ import { syncPads } from '../../engine/touch.js';
 import { lang } from '../../engine/i18n.js';
 import { UI } from '../../data/texts.js';
 import { story } from '../state.js';
-import { setSnd, snd, tone } from '../../engine/audio/synth.js';
+import { setSnd, snd, uiTone } from '../../engine/audio/synth.js';
 import { VOL, setPlayerVolume } from '../../engine/audio/volume.js';
 import { cycleFpsCap, fpsCap } from '../../engine/framerate.js';
 
@@ -28,7 +28,7 @@ function fpsLabel() {
 $('mfps').addEventListener('click', () => { cycleFpsCap(); fpsLabel(); });
 function sndLabel() { const b = $('snd'); b.textContent = '♪ ' + UI[lang].mSndT + ': ' + (snd ? UI[lang].mOn : UI[lang].mOff); b.setAttribute('aria-pressed', snd ? 'true' : 'false'); }
 fpsLabel();
-$('snd').addEventListener('click', e => { setSnd(!snd); try { localStorage.setItem('fp-snd', snd ? '1' : '0'); } catch (x) {} sndLabel(); if (snd) tone(523.25, 0.3, 'sine', 0.1); });
+$('snd').addEventListener('click', e => { setSnd(!snd); try { localStorage.setItem('fp-snd', snd ? '1' : '0'); } catch (x) {} sndLabel(); if (snd) uiTone(523.25, 0.3, 'sine', 0.1); });
 /* the two volume sliders (Settings > Sound): Music and Sounds (engine/audio/volume.js) */
 function volUI() {
   for (const [id, k] of [['mvmus', 'music'], ['mvsnd', 'sound']]) {
@@ -36,7 +36,7 @@ function volUI() {
   }
 }
 for (const [id, k] of [['mvmus', 'music'], ['mvsnd', 'sound']]) $(id).addEventListener('input', () => { setPlayerVolume(k, $(id).value / 100); volUI(); });
-$('mvsnd').addEventListener('change', () => { if (snd) tone(659.25, 0.18, 'sine', 0.08); }); // a short tone at the new Sounds level
+$('mvsnd').addEventListener('change', () => { if (snd) uiTone(659.25, 0.18, 'sine', 0.08); }); // a short tone at the new Sounds level
 volUI();
 /* ---------- menu ---------- */
 let menuOpen = false;

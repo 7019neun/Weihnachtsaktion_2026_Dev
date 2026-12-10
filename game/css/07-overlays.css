@@ -138,3 +138,27 @@ body.tc .title .mhint { display: block; }
 .boot .chip:hover { background: #000000; color: #ffffff; }
 .boot .mhint { opacity: 1; background: #ffffff; }
 .boot button:focus-visible { outline-color: #000000; }
+/* the quest finisher (Dec 10, src/game/ui/finisher.js): its own canvas over the game screen (same size and shape), the texts
+   and the button in the lower part; fades out when the trophy is accepted, "+1 sound" comes in at the top after the impact */
+.fincv { position: absolute; left: 0; top: 0; z-index: 4; image-rendering: pixelated; image-rendering: crisp-edges; pointer-events: none; }
+.fincv[hidden], .finui[hidden] { display: none; }
+.finui { position: absolute; left: 0; right: 0; top: 63%; bottom: 0; z-index: 4; display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+  gap: max(4px, calc(var(--u, 3) * 1.4px)); text-align: center; line-height: 1.1; pointer-events: none; transition: opacity .25s; }
+.finui.away { top: 0; opacity: 0; pointer-events: auto; } /* handing over: a tap anywhere skips to the impact */
+.finui.got { top: 16%; bottom: auto; opacity: 1; }
+.finui.got .finpill, .finui.got .finh, .finui.got .finok, .finui.got .finkeys { display: none; }
+.finpill { background: #3a2a3c; color: #f3d98a; padding: 1px 12px 3px; font-size: max(16px, calc(var(--u, 3) * 5.5px)); letter-spacing: .14em; text-transform: uppercase;
+  box-shadow: 0 calc(-1 * var(--px)) 0 0 #f3d98a, 0 var(--px) 0 0 #f3d98a, calc(-1 * var(--px)) 0 0 0 #f3d98a, var(--px) 0 0 0 #f3d98a; animation: finin .35s ease-out both; }
+.finh { max-width: 92%; text-wrap: balance; font-size: max(24px, calc(var(--u, 3) * 11px)); letter-spacing: .04em; color: #fff6e6;
+  text-shadow: 0 3px 0 #2b2233, 0 -2px 0 #2b2233, 3px 0 0 #2b2233, -3px 0 0 #2b2233, 2px 2px 0 #2b2233, -2px 2px 0 #2b2233; animation: finin .35s .08s ease-out both; }
+.finpips { display: flex; flex-direction: column; align-items: center; gap: max(4px, calc(var(--u, 3) * 1.5px)); }
+.finrow { display: flex; gap: max(6px, calc(var(--u, 3) * 2.5px)); padding: var(--px); }
+.finrow i { width: max(10px, calc(var(--u, 3) * 5px)); height: max(10px, calc(var(--u, 3) * 5px)); box-shadow: var(--oll); }
+.finplus { font-size: max(22px, calc(var(--u, 3) * 10px)); color: #fff6e6; letter-spacing: .04em; text-shadow: 0 3px 0 #2b2233, 0 -2px 0 #2b2233, 3px 0 0 #2b2233, -3px 0 0 #2b2233; animation: finin .3s ease-out both; }
+.finok.mb { width: auto; margin-top: max(4px, calc(var(--u, 3) * 1.5px)); padding: 6px 22px 7px; font-size: max(20px, calc(var(--u, 3) * 7px)); pointer-events: auto; animation: finin .35s .16s ease-out both; }
+.finkeys { font-size: max(14px, calc(var(--u, 3) * 4.5px)); color: #fff6e6; opacity: .65; }
+body.tc .finkeys { display: none; }
+body.infin .quest, body.infin .ui, body.infin .lvlm, body.infin .rec, body.infin:not(.portrait) .gb, body.infin:not(.portrait) .touch { visibility: hidden; } /* the quest card and the chips wait */
+@keyframes finin { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .finpill, .finh, .finok.mb, .finplus { animation: none; } }
+

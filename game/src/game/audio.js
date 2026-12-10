@@ -14,7 +14,8 @@ import { allHens, placedN } from './hens.js';
 import { prepareMelody } from './melodies.js';
 import { creditsOpen } from './ui/credits.js';
 import { prepareVoice } from './voice.js';
-import { SAMPLER_DUCK } from '../AudioSettings.js';
+import { SAMPLER_DUCK, SYNTH_SCENES } from '../AudioSettings.js';
+import { setSynthSceneLevel } from '../engine/audio/synth.js';
 
 /* walking scenes whose audio scene is not simply the map's name: a scene id, or a function of the story.
    The garden is dark (the garden soundtrack, the dark atmosphere) for the whole game, the hen hunt and the way to the
@@ -106,9 +107,10 @@ function syncAudio(away) {
   /* 'menu' pauses the soundtrack and the atmosphere (the sounds, samplers and instruments go on): the menu, and (Dec 9)
      the studio computer, so the KE Studio's own sounds play without the studio soundtrack under them */
   const daw = !!(dawPanel && !dawPanel.hidden);
-  const kind = away ? 'away' : (menuOpen && !(devPanel && !devPanel.hidden)) || daw ? 'menu' : null;
+  const kind = away ? 'away' : (menuOpen && !(devPanel && !devPanel.hidden)) ? 'menu' : daw ? 'studio' : null;   // menu: the band filter (AudioSettings.js MENU_AUDIO); studio: music ducks
   const scene = audioScene();
   gameAudio.sync({ scene, layers: audioLayers(scene), paused: !!kind, pauseKind: kind, enabled: snd });
+  setSynthSceneLevel(scene && SYNTH_SCENES[scene] != null ? SYNTH_SCENES[scene] : 1);   // the synth's level in this scene (AudioSettings.js)
   duckForSampler();
   prefetchNext(scene);
 }

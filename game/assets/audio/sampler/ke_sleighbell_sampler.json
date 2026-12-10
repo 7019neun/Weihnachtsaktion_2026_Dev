@@ -1,0 +1,16 @@
+{
+  "$schema": "../../../docs/schema/ke-sampler.schema.json",
+  "type": "ke-sampler",
+  "instrument": "sleighbell",
+  "description": "Sleigh my bells.",
+  "pitched": true,
+  "release": 0.25,
+  "range": 1,
+  "zones": [
+    {
+      "name": "sleighbell",
+      "rootNote": "C3",
+      "files": ["ke_sleighbell_sampler_c3_0.wav", "ke_sleighbell_sampler_c3_1.wav", "ke_sleighbell_sampler_c3_2.wav", "ke_sleighbell_sampler_c3_3.wav"]
+    }
+  ]
+}

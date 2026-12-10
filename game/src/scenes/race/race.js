@@ -4,7 +4,7 @@ import { down, setUseEdge, useEdge } from '../../engine/input.js';
 import { tr } from '../../engine/i18n.js';
 import { setQSig, story } from '../../game/state.js';
 import { toast } from '../../game/hud.js';
-import { tone } from '../../engine/audio/synth.js';
+import { sfx, tone } from '../../engine/audio/synth.js';
 import { advance, dlg, tickDialog } from '../../game/dialog.js';
 import { noiseHit, sweep } from '../../engine/audio/sounds.js';
 import { gameAudio } from '../../engine/audio/audio.js';
@@ -19,7 +19,7 @@ import { rcScoreShow } from './scoreboard.js';
 /* ---------- start, engine, music ---------- */
 function startRace() {
   if (story.fadeDir !== 0) return;
-  tone(392, 0.1, 'triangle', 0.05); tone(587, 0.14, 'triangle', 0.05, 0.08);
+  sfx('missionStart');
   story.fadeDir = 1; story.fadeCb = () => { story.mg = null; rcStart(); };
 }
 function rcStart() {
