@@ -39,7 +39,7 @@ import { TRANSITIONS } from '../../AudioSettings.js';
 /** @type {AudioBackend} */
 const NULL_BACKEND = {
   name: 'none',
-  enterScene() {}, fx() { return null; }, stinger() { return null; }, uiStinger() { return null; }, loop() { return null; }, setLayers() {}, setLayer() {},
+  enterScene() {}, fx() { return null; }, fxFrom() { return null; }, loadFx() { return Promise.resolve(null); }, stinger() { return null; }, uiStinger() { return null; }, loop() { return null; }, setLayers() {}, setLayer() {},
   noteOn() { return null; }, noteOff() {}, allNotesOff() {}, hasSampler() { return false; }, duckMusic() {}, prefetch() {}, loadInstrument() { return Promise.resolve(null); }, playNote() { return null; }, unloadInstrument() {}, loadMidi() { return Promise.resolve(null); }, loadDialog() { return Promise.resolve(null); }, dialogDuration() { return null; }, playDialog() { return null; }, releaseDialog() {}, midi() { return null; }, setPaused() {}, setEnabled() {}, setVolume() {},
 };
 
@@ -95,6 +95,9 @@ const gameAudio = {
   },
 
   fx(name, opts) { return guard('fx', () => backend.fx(name, opts), null); },
+  /* FX of another delivered scene, whatever plays (the phone in the calls): loadFx(set) first, then fxFrom -> voice or null */
+  loadFx(set) { return guard('loadFx', () => (backend.loadFx ? backend.loadFx(set) : null), null) || Promise.resolve(null); },
+  fxFrom(set, name, opts) { return guard('fxFrom', () => (backend.fxFrom ? backend.fxFrom(set, name, opts) : null), null); },
   stinger(name, opts) { return guard('stinger', () => backend.stinger(name, opts), null); },
   /** a stinger that plays over any scene, by its file name: 'mission_success' = stinger/ke_stinger_mission_success.wav -> voice or null */
   uiStinger(key, opts) { return guard('uiStinger', () => (backend.uiStinger ? backend.uiStinger(key, opts) : null), null); },

@@ -23,6 +23,7 @@ import { advance, dlg, say, tickDialog } from '../../game/dialog.js';
 import { setNear } from '../../game/interact.js';
 import { onGameStart } from '../../game/ui/overlays.js';
 import { prepareDialog, recordedLength } from '../../game/dialog-audio.js';
+import { gameAudio } from '../../engine/audio/audio.js';
 import { DIALOG } from '../../AudioSettings.js';
 
 /* ---------- the stage: a close-up of 104 x 60 pixels, scaled up to fill the view (3x on the usual 320 x 180) ---------- */
@@ -145,12 +146,23 @@ function begin(kind) {
   setNear(null); story.think = 0; $('think').hidden = true;
   story.mg = { intro: true, kind, ph: 'in', t: 0, all: 0 };
   prepareDialog(kind); // Ari's recorded lines (assets/audio/dialog), loaded while the phone rings
+  gameAudio.loadFx('phone'); // the phone's ring, pickup, dial and hangup
   story.fade = 1; story.fadeDir = -1; setQSig('#');
 }
 function startIntro() { begin('intro'); }
 /* the outro: the picture goes black first, then the phone fades in */
 function startOutro() { story.fadeDir = 1; story.fadeCb = () => begin('outro'); }
-function next(m, ph) { m.ph = ph; m.t = 0; }
+/* the phone's sounds (fx/ke_fx_phone_*.wav, levels: FX.phone in AudioSettings.js), one per phase as it starts:
+   ring (intro), pickup, dial (outro), hangup. A sound still playing when its phase ends (the ring, a dial cut short
+   with reduced motion) stops with it. */
+const PHONE_FX = { ring: 'ring', pick: 'pickup', dial: 'dial', hang: 'hangup' };
+let phoneVoice = null;
+function phoneFx(ph) {
+  if (phoneVoice && (ph === 'pick' || ph === 'wait')) { try { phoneVoice.stop(0.06); } catch (e) {} }
+  phoneVoice = null;
+  if (PHONE_FX[ph]) phoneVoice = gameAudio.fxFrom('phone', PHONE_FX[ph]);
+}
+function next(m, ph) { m.ph = ph; m.t = 0; phoneFx(ph); }
 function introUpdate(dt) {
   const m = story.mg; if (!m || !m.intro) return;
   const C = CUTS[m.kind];

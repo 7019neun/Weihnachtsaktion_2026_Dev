@@ -161,6 +161,23 @@ function createWageBackend(audio, { synthBus = null, uiBus = null } = {}) {
       return s.fx.play(name, o);
     },
     stinger(name, opts) { const s = scene(); return s ? s.stingers.play(name, opts) : null; },
+    /* FX of a delivered scene that is not the one playing (the phone's ring, pickup, dial, hangup in the intro and outro
+       calls: fx/ke_fx_phone_*.wav): loadFx(set) loads only that scene's FX, without its music; fxFrom plays one */
+    loadFx(set) {
+      const def = audio.manifest && audio.manifest.scenes && audio.manifest.scenes[set];
+      if (!def || !(def.fx && def.fx.length)) return Promise.resolve(null);
+      const s = audio.scenes.get(set);
+      if (s) return s.load();
+      const t0 = performance.now();
+      return audio.preload({ name: set, layers: [], fx: def.fx, stingers: [] })
+        .then(sc => { perfEvent('audio-fx', set, performance.now() - t0, { fx: def.fx.length }); return sc; })
+        .catch(e => { try { console.warn('[audio] fx', set, e && e.message); } catch (x) {} return null; });
+    },
+    fxFrom(set, name, opts) {
+      const s = audio.scenes.get(set); if (!s || !s.fx.has(name)) return null;
+      const o = { ...(opts || {}) }; o.volume = (o.volume != null ? o.volume : 1) * fxLevel(set, name);
+      return s.fx.play(name, o);
+    },
     /* a stinger of a sound-only scene (above) by its file name ('mission_success') -> voice, or null while it is not
        loaded (the caller plays a synth fallback) */
     uiStinger(key, opts) { const e = uiStingers.get(key); return e && e.scene && e.scene.state === 'ready' ? e.scene.stingers.play(e.name, opts) : null; },
