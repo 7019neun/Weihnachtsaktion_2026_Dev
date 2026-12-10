@@ -20,22 +20,23 @@ function mgArrow(dir, cx, cy, col) {
 }
 const RH_D = ['left', 'up', 'down', 'right'];
 const RH_SONGS = {
-  // the church: 'rounds', the bell ringers' descending peal, then home again
-  rope: { notes: [[523, .3, 'left'], [494, .3, 'up'], [440, .3, 'down'], [392, .3, 'right'], [349, .3, 'left'], [330, .3, 'up'], [294, .3, 'down'], [262, .55, 'right'], [262, .3, 'left'], [392, .3, 'right'], [523, .8, 'up']],
+  // the church: the bell ringers ring Joy to the World, its descending scale (Dec 10: every scene melody is a Christmas
+  // song in Eb major, written by tools/make-christmas-midi.mjs; the notes here are the synth's fallback, the same song)
+  rope: { notes: [[622.25, 0.77, 'left'], [587.33, 0.57, 'up'], [523.25, 0.17, 'down'], [466.16, 1.17, 'right'], [415.3, 0.37, 'left'], [392.0, 0.77, 'up'], [349.23, 0.77, 'down'], [311.13, 1.37, 'right']],
     // the melody comes from audio/midi/ke_midi_church.midi when it is loaded (notes an octave below f, as the synth
     // plays them), the bell sampler plays it; the notes above and bigBell are the fallback
     melody: { scene: 'church', shift: -12 },
     play: (f, d) => bigBell(f / 2, 0.12, 0), miss: () => bigBell(98, 0.05, 0) },
-  // the bird: a little song of chirps
-  bird: { notes: [[1568, .22, 'up'], [1760, .22, 'up'], [2093, .4, 'right'], [1760, .22, 'down'], [1568, .22, 'left'], [1319, .4, 'down'], [1568, .22, 'up'], [2093, .22, 'right'], [2349, .6, 'up']],
+  // the bird: Deck the Halls in chirps
+  bird: { notes: [[2793.83, 0.645, 'up'], [2489.02, 0.195, 'left'], [2349.32, 0.42, 'down'], [2093.0, 0.42, 'down'], [1864.66, 0.42, 'down'], [2093.0, 0.42, 'up'], [2349.32, 0.42, 'up'], [1864.66, 0.67, 'right']],
     // the melody: audio/midi/ke_midi_forest.midi on the bird sampler (its G6 is the recordings' own pitch, C4 in the
     // file: 31 semitones below f). Older fallback: the forest scene's own sampler with the same mapping.
     melody: { scene: 'forest', shift: -31 },
     sampler: { ref: 1568, root: 60, velocity: 110 },
     play: (f, d) => { sweep(f, f * 1.25, Math.min(0.16, d * 0.7), 'sine', 0.05, 0); sweep(f * 1.25, f, 0.06, 'sine', 0.03, Math.min(0.16, d * 0.7)); }, miss: () => sweep(900, 600, 0.12, 'triangle', 0.03, 0) },
-  // the station roof: the station gong, the departure board flapping, a drill on the building site
+  // the station roof: We Wish You a Merry Christmas on the station gong, then the departure board flapping and a drill
   // the melody: audio/midi/ke_midi_station.midi, the gong on the bell sampler; flap and drill (channel 10) stay synth
-  hbf: { melody: { scene: 'station', shift: 0 }, notes: [[659, .45, 'left', 'gong'], [523, .45, 'right', 'gong'], [392, .7, 'down', 'gong'], [0, .22, 'up', 'flap'], [0, .22, 'up', 'flap'], [0, .45, 'down', 'drill'], [0, .45, 'down', 'drill'], [523, .45, 'left', 'gong'], [784, .8, 'right', 'gong']],
+  hbf: { melody: { scene: 'station', shift: 0 }, notes: [[233.08, 0.47, 'left', 'gong'], [311.13, 0.47, 'right', 'gong'], [311.13, 0.22, 'right', 'gong'], [349.23, 0.22, 'up', 'gong'], [311.13, 0.22, 'right', 'gong'], [293.66, 0.22, 'down', 'gong'], [261.63, 0.47, 'left', 'gong'], [261.63, 0.57, 'left', 'gong'], [0, .27, 'up', 'flap'], [0, .57, 'down', 'drill']],
     play: (f, d, kind) => { if (kind === 'flap') { for (let i = 0; i < 5; i++) clack(i * 0.04, 0.07); } else if (kind === 'drill') { for (let i = 0; i < 3; i++) { thump(i * 0.07, 0.12); noiseHit(0.05, 0.05, 1800, 1, i * 0.07); } } else { tone(f, 0.9, 'triangle', 0.07); tone(f * 2, 0.5, 'sine', 0.02); } },
     miss: () => tone(196, 0.12, 'sawtooth', 0.03) }
 };

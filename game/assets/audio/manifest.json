@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "generated": "2026-12-10T13:09:13.930Z",
+  "generated": "2026-12-10T13:47:20.240Z",
   "scenes": {
     "accept": {
       "layers": [],
@@ -429,38 +429,38 @@
   "midi": {
     "church": {
       "file": "ke_midi_church.midi",
-      "notes": 11,
-      "seconds": 4.35,
-      "bpm": 120,
-      "range": "C3-C4"
+      "notes": 8,
+      "seconds": 6.088,
+      "bpm": 75,
+      "range": "Eb3-Eb4"
     },
     "forest": {
       "file": "ke_midi_forest.midi",
-      "notes": 9,
-      "seconds": 2.96,
-      "bpm": 120,
-      "range": "A3-G4"
+      "notes": 8,
+      "seconds": 3.78,
+      "bpm": 133,
+      "range": "Eb4-Bb4"
     },
     "market": {
       "file": "ke_midi_market.midi",
       "notes": 11,
-      "seconds": 3.8,
+      "seconds": 3.72,
       "bpm": 120,
-      "range": "C4-G4"
+      "range": "Eb4-Bb4"
     },
     "station": {
       "file": "ke_midi_station.midi",
-      "notes": 9,
-      "seconds": 4.43,
+      "notes": 10,
+      "seconds": 3.952,
       "bpm": 120,
-      "range": "G4-G5"
+      "range": "Bb3-E5"
     },
     "studio": {
       "file": "ke_midi_studio.midi",
       "notes": 32,
-      "seconds": 2.35,
+      "seconds": 2.349,
       "bpm": 100,
-      "range": "C2-C6"
+      "range": "C2-Bb5"
     }
   },
   "dialog": {

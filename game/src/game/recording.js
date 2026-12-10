@@ -19,7 +19,7 @@ import { showFinisher } from './ui/finisher.js';
 function playSrc(id) {
   // a melody on a sampler ducks the soundtrack while the recording plays (game/audio.js, SAMPLER_DUCK)
   const ducked = () => { if (story.recording) story.recording.sampler = true; };
-  if (id === 'rope') { if (playMelody('church')) ducked(); else [[0, 196], [0.85, 247], [1.7, 196], [2.55, 262]].forEach(([t, f]) => bigBell(f, 0.15, t)); } // the MIDI melody on the bell sampler, else the synth
+  if (id === 'rope') { if (playMelody('church')) ducked(); else [[0, 311.13], [0.8, 293.66], [1.4, 261.63], [1.6, 233.08]].forEach(([t, f]) => bigBell(f, 0.15, t)); } // the MIDI melody on the bell sampler, else the synth
   else if (id === 'trumpet') { if (playMelody('market')) ducked(); else { let t = 0; JB.forEach(([f, d]) => { trumpetNote(f, d * 0.92, t, 0.085); t += d + 0.03; }); } }
   else if (id === 'ticket') { beep(0, 0.05); beep(0.32, 0.05); noiseHit(0.12, 0.05, 900, 1, 1.0); }
   else if (id === 'flap') { let t = 0; for (let i = 0; i < 28; i++) { clack(t, 0.07); t += 0.11 - i * 0.0028; } }

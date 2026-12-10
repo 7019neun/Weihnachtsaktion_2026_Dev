@@ -15,7 +15,7 @@
 import { AudioEngine } from '@wage';
 import { acx, setSynthTarget, setUiTarget } from './context.js';
 import { gameAudio } from './audio.js';
-import { ENGINE_OPTIONS, LEVELS, MENU_AUDIO, TRANSITIONS, ambienceLevel, busLevel, fxLevel, loopLevel } from '../../AudioSettings.js';
+import { ENGINE_OPTIONS, HUMANIZE, LEVELS, MENU_AUDIO, TRANSITIONS, ambienceLevel, busLevel, fxLevel, loopLevel } from '../../AudioSettings.js';
 import { VOL, onPlayerVolume } from './volume.js';
 import { perfEvent, setAudioProbe } from '../perf.js';
 
@@ -219,7 +219,11 @@ function createWageBackend(audio, { synthBus = null, uiBus = null } = {}) {
       const s = audio.scenes.get(instScene(name));
       if (!s || !s.sampler.ready) return null;
       const when = opts && opts.delay ? audio.ctx.currentTime + opts.delay : undefined;
-      return s.sampler.noteOn(note, velocity, when);
+      const H = HUMANIZE[name];                                   // AudioSettings.js: a little pitch and level per note
+      if (H && H.velocity) velocity = Math.max(1, Math.min(127, Math.round((velocity == null ? 100 : velocity) + (Math.random() * 2 - 1) * H.velocity)));
+      const v = s.sampler.noteOn(note, velocity, when);
+      if (v && H && H.cents) { try { v.src.playbackRate.value = 2 ** ((Math.random() * 2 - 1) * H.cents / 1200); } catch (e) {} }
+      return v;
     },
     unloadInstrument(name) { if (!instruments.delete(name)) return; const s = audio.scenes.get(instScene(name)); if (s) { s.sampler.allNotesOff(); audio.unload(s); } },
     /** download the files of these scenes (most likely next first; '*' = every delivered scene) without decoding */

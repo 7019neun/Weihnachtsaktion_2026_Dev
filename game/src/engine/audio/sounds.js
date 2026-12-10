@@ -56,7 +56,7 @@ const beep = (d, g) => {
 }
 const clack = (d, g) => noiseHit(0.035, g || 0.1, 2200, 2, d);
 const tick = (d, g) => noiseHit(0.02, g || 0.06, 5000, 3, d, 'highpass');
-const JB = [[329.63, .22], [329.63, .22], [329.63, .46], [329.63, .22], [329.63, .22], [329.63, .46], [329.63, .22], [392, .22], [261.63, .32], [293.66, .14], [329.63, .8]];
+const JB = [[392.0, 0.22], [392.0, 0.22], [392.0, 0.46], [392.0, 0.22], [392.0, 0.22], [392.0, 0.46], [392.0, 0.22], [466.17, 0.22], [311.13, 0.32], [349.22, 0.14], [392.0, 0.8]]; // Jingle Bells, chorus, in Eb major (Dec 10)
 
 /* a bird call: the bird sampler of the current audio scene (forest: ke_bird_sampler, 4 recordings in turn), or the
    synth's birdSong when the scene has no bird. gain as for birdSong (0.05 = full); the sampler's level follows it. */

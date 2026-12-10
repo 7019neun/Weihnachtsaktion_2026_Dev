@@ -19,10 +19,12 @@ const TRACKS = [
   { ic: 'bell', n: { en: 'Bells', de: 'Glocken' }, col: '#f3d98a' }, { ic: 'trumpet', n: { en: 'Trumpet', de: 'Trompete' }, col: '#f0a86a' },
   { ic: 'gear', n: { en: 'Machines', de: 'Maschinen' }, col: '#7fb8d8' }, { ic: 'bird', n: { en: 'Bird', de: 'Vogel' }, col: '#8fc79a' }
 ];
-const BELL_N = [523.25, 659.25, 783.99, 1046.5, 783.99, 659.25, 783.99, 523.25];
-const TRUMP_N = [329.63, 329.63, 329.63, 329.63, 392, 261.63, 293.66, 329.63];
+const BELL_N = [932.33, 830.61, 783.99, 698.46, 622.25, 698.46, 783.99, 622.25];
+const TRUMP_N = [311.13, 293.66, 261.63, 233.08, 207.65, 196.0, 174.61, 155.56];
 const MACH = ['k', 'h', 's', 'h', 'k', 'h', 's', 'h'];
-const BIRD_N = [[3400, 4600], [4200, 3300], [3600, 4800], [4700, 3600], [3300, 4500], [4400, 3500], [3500, 4700], [4600, 3400]];
+/* (Dec 10) the synth's notes, until ke_midi_studio.midi is loaded: the same songs in Eb major as the file (bells Deck the
+   Halls, trumpet Joy to the World, bird We Wish You a Merry Christmas) */
+const BIRD_N = [[2900, 3480], [4645, 3871], [3871, 4645], [5214, 4345], [3871, 4645], [4385, 3654], [3255, 3906], [3906, 3255]];
 /* the delivered samplers play the tracks (assets/audio/sampler), with the synth's note values until the MIDI file is
    loaded; without the audio engine (or until a sampler is loaded) the synth plays. Which sampler, velocity and
    transposition: DAW in src/AudioSettings.js.

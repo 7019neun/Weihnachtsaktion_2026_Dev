@@ -136,11 +136,16 @@ const RACE_SYNTH_ENGINE = {
    opts: sampler options (range: semitones the outer zones may be transposed), velocity 1..127,
    release: end each note after its MIDI length, shift: semitones added to the file's notes */
 const MELODIES = {
-  church: { instrument: 'bell', opts: { range: 24 }, velocity: 100 },            // the bell ringers' peal (C3..C4)
-  market: { instrument: 'trumpet', velocity: 105, release: true },              // Jingle Bells on the trumpet
-  forest: { instrument: 'bird', velocity: 110 },                                // the bird's song (A3..G4 on the sampler)
-  station: { instrument: 'bell', opts: { range: 24 }, velocity: 100 },           // the station gong (G4..G5)
+  church: { instrument: 'bell', opts: { range: 24 }, velocity: 100 },            // Joy to the World (Eb3..Eb4)
+  market: { instrument: 'trumpet', velocity: 105, release: true },              // Jingle Bells on the trumpet (Eb4..Bb4)
+  forest: { instrument: 'bird', velocity: 110 },                                // Deck the Halls (Eb4..Bb4 on the sampler)
+  station: { instrument: 'bell', opts: { range: 24 }, velocity: 100 },           // We Wish You a Merry Christmas on the gong (Bb3..F4)
   studio: { tracks: { 0: { instrument: 'bell', opts: { range: 24 }, shift: -24 }, 1: { instrument: 'trumpet', release: true }, 3: { instrument: 'bird' } } },
+};
+/* a little randomness per note of a sampler, so repeated notes never sound mechanical (every playNote: melodies,
+   KE Studio). cents: pitch up to +- this much; velocity: up to +- this much (1..127; the level goes with velocity^2) */
+const HUMANIZE = {
+  bell: { cents: 12, velocity: 10 },
 };
 /* MIDI channel 10 (drums): note -> the noise it names */
 const DRUMS = { 36: 'kick', 38: 'snare', 42: 'hat', 75: 'flap', 76: 'drill' };
@@ -268,7 +273,7 @@ const fxLevel = (scene, name) => (FX[scene] && FX[scene][name] != null ? FX[scen
 const loopLevel = (scene, name) => (LOOPS[scene] && LOOPS[scene][name] != null ? LOOPS[scene][name] : 1);
 
 export {
-  DIALOG, MENU_AUDIO, SFX, SYNTH_SCENES,
+  HUMANIZE, DIALOG, MENU_AUDIO, SFX, SYNTH_SCENES,
   AMBIENCE, BUSES, DAW, DRUMS, ENGINE_OPTIONS, FX, LEVELS, LOOPS, MELODIES, RACE_ENGINE, RACE_SYNTH_ENGINE,
   PICKUP, SAMPLER_DUCK, SYNTH, TRANSITIONS, VOICE, ambienceLevel, busLevel, fxLevel, loopLevel,
 };
