@@ -7,13 +7,6 @@ import { I, addEnt, hs } from '../engine/tilemap.js';
 import { FOREST_SET, WINTER_SET } from './trees.js';
 
 /* ---------- object sprites ---------- */
-function bushSpr() {
-  return sprite(14, 11, g => {
-    for (let y = 0; y < 11; y++) { const dy = (y - 5.5) / 5.5, hw = Math.round(Math.sqrt(1 - dy * dy) * 7); r(g, 7 - hw, y, hw * 2, 1, y < 4 ? K5 : y < 8 ? K4 : K3); }
-    [[3, 3], [8, 2], [10, 6], [5, 7]].forEach(([x, y]) => px(g, x, y, K9));
-    r(g, 2, 5, 3, 1, K6);
-  });
-}
 function rockSpr(w) {
   return sprite(w, 11, g => {
     const c = w / 2;
@@ -115,4 +108,4 @@ function tree(tx, ty, v) {
   hs[I(tx, ty)] = Infinity;
 }
 
-export { benchSpr, bushSpr, fenceSpr, logSpr, rockSpr, stumpSpr, tree };
+export { benchSpr, fenceSpr, logSpr, rockSpr, stumpSpr, tree };

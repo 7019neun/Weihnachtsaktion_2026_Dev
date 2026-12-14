@@ -1,9 +1,9 @@
 /* The garden map. */
 import { T, ctx } from '../../engine/canvas.js';
-import { I, MH, MW, actors, addEnt, beginMap, endMap, fill, ground, hs, interact, solid } from '../../engine/tilemap.js';
+import { I, MH, MW, actors, addEnt, beginMap, endMap, ents, fill, ground, hs, interact, solid } from '../../engine/tilemap.js';
 import { tree } from '../../sprites/objects.js';
-import { BIG_PINE, HAMMOCK_TREES, XMAS_HALF, placeXmas } from '../../sprites/trees.js';
-import { BENCH, BUSH, CAT_DARK, ENYAQ, GARAGE1, GARAGE2, GATE_C, GIFT1, GIFT2, GIFT3, HAMMOCK, HAMMOCK_CLOTH, HENHOUSE, LAMP, LIE, MOUNDS, OFFICE, PERCH_Y, PLANTER, REEDS, ROOST, ROOST_TOP, ROOST_X, SLOT_X, SNOWMAN, TRAIN_S, mkFence, mkFenceV } from './sprites.js';
+import { BIG_PINE, GRASS, HAMMOCK_TREES, POTTED, UNDER, XMAS_HALF, placeBush, placePlant, placeXmas } from '../../sprites/trees.js';
+import { BENCH, CAT_DARK, ENYAQ, GARAGE1, GARAGE2, GATE_C, GIFT1, GIFT2, HAMMOCK, HAMMOCK_CLOTH, HENHOUSE, LAMP, LIE, MOUNDS, OFFICE, PERCH_Y, REEDS, ROOST, ROOST_TOP, ROOST_X, SLOT_X, SNOWMAN, TRAIN_S, mkFence, mkFenceV } from './sprites.js';
 import { p } from '../../game/player.js';
 import { buildFrames } from '../../sprites/player.js';
 import { DOME_PAL } from '../office/map.js';
@@ -26,7 +26,8 @@ function buildGarden() {
     fill(2, r0, 18, 3, 12); solid(2, r0, 18, 3, Infinity);
     fill(17, r0, 2, 3, 13); solid(17, r0, 2, 3, 0);
     [16, 19].forEach(lx => addEnt(LAMP, lx * T + 5, r0 * T + 6 - 26, r0 * T + 6, 'fence'));
-    [3, 6, 10, 13].forEach((px0, i) => addEnt(PLANTER, px0 * T + 1 + (i % 2), r0 * T + 6 - 11, r0 * T + 6, 'fence'));
+    // (Dec 14) the pots on the walls: Nico's plants in terracotta pots (sprites/trees.js), a different one on each spot
+    [3, 6, 10, 13].forEach((px0, i) => { const t = POTTED[(i + r0) % POTTED.length]; addEnt(t.spr, px0 * T + 8 + (i % 2) - Math.round(t.w / 2), r0 * T + 6 - t.h, r0 * T + 6, 'fence'); });
   });
   // ground: terrace pavers on level 4, paths on the others
   fill(2, 8, 18, 3, 14);
@@ -37,8 +38,11 @@ function buildGarden() {
   fill(0, 38, MW, 1, 16); fill(0, 39, MW, 1, 18);
   // level 1: tracks, platform and the front gate
   fill(0, 40, MW, 1, 10); fill(0, 41, MW, 2, 9); solid(0, 41, MW, 2, Infinity);
-  for (let tx = 0; tx < MW; tx++) { tree(tx, 1); addEnt(BUSH, tx * T + 1, 43 * T + 3, 44 * T, 'soft'); }
-  for (let ty = 2; ty < 38; ty++) { tree(0, ty); tree(MW - 1, ty); if (ty % 2) { tree(1, ty); tree(MW - 2, ty); } }
+  for (let tx = 0; tx < MW; tx++) { tree(tx, 1); placeBush(addEnt, tx, 43); } // (Dec 14) Nico's bushes (sprites/trees.js)
+  for (let ty = 2; ty < 38; ty++) {
+    tree(0, ty); tree(MW - 1, ty);
+    if (ty % 2) { tree(1, ty); tree(MW - 2, ty); }
+  }
   addEnt(GARAGE2, 4 * T, 38 * T - 46, 38 * T - 1, 'fence'); addEnt(GARAGE1, 4 * T + 76 + 10, 38 * T - 46, 38 * T - 1, 'fence');
   gate = addEnt(GATE_C, 17 * T, 37 * T - 2, 38 * T, 'fence'); solid(17, 37, 2, 1, Infinity);
   // car, the white Skoda car, parked on the pavement beside the gate (needed again in a later level)
@@ -57,7 +61,7 @@ function buildGarden() {
   penOpenEnt = addEnt(mkFence(1), 9 * T + 8, 28 * T - 8, 28 * T + 3, 'fence'); // the pen's little gate, swung wide open
   penClosedEnt = addEnt(mkFenceV(2), 9 * T + 5, 28 * T, 30 * T, 'fence'); penClosedEnt.hidden = true; // ...and the same gate shut
   placeXmas(addEnt, XMAS_HALF, 14 * T + 8, 28 * T); hs[I(14, 27)] = Infinity; // (Dec 14) Nico's decorated tree (sprites/trees.js)
-  [[11, 26], [15, 31], [11, 32]].forEach(([x, y]) => { addEnt(BUSH, x * T + 1, y * T + 4, (y + 1) * T, 'soft'); }); // no collision: you walk through bushes
+  [[11, 26], [15, 31], [11, 32]].forEach(([x, y]) => placeBush(addEnt, x, y)); // no collision: you walk through bushes (Dec 14: Nico's)
 
   // level 3: the garden
   addEnt(SNOWMAN, 9 * T, 17 * T - 20, 17 * T + 4, 'soft'); hs[I(9, 16)] = Infinity;
@@ -73,14 +77,13 @@ function buildGarden() {
     addEnt(BENCH, bx * T + 1, (by + 1) * T - 15, (by + 1) * T - 1, 'soft'); hs[I(bx, by)] = Infinity; hs[I(bx + 1, by)] = Infinity;
     interact.push({ id: 'bench', x: (bx + 1) * T, y: (by + 1) * T + 8, r: 24, rest: { sx: (bx + 1) * T, sy: (by + 1) * T + 1, ex: (bx + 1) * T, ey: (by + 1) * T + 9 } });
   });
-  [[7, 15], [12, 19], [15, 17], [10, 20]].forEach(([x, y]) => { addEnt(BUSH, x * T + 1, y * T + 4, (y + 1) * T, 'soft'); }); // no collision: you walk through bushes
-  [[GIFT1, 11, 16], [GIFT3, 12, 16]].forEach(([s, x, y]) => addEnt(s, x * T + 4, (y + 1) * T - s.height + 2, (y + 1) * T, 'soft', x * T + 8));
+  [[7, 15], [12, 19], [15, 17], [10, 20]].forEach(([x, y]) => placeBush(addEnt, x, y)); // no collision: you walk through bushes (Dec 14: Nico's)
+  [[GIFT1, 11, 16]].forEach(([s, x, y]) => addEnt(s, x * T + 4, (y + 1) * T - s.height + 2, (y + 1) * T, 'soft', x * T + 8));
 
   // level 4: the terrace in front of the office
   addEnt(OFFICE, 6 * T, 2 * T, 8 * T, 'house', 6 * T + 56); solid(6, 2, 7, 6, Infinity);
   [[4, 7], [14, 7]].forEach(([x, y], i) => { placeXmas(addEnt, XMAS_HALF, x * T + 8, (y + 1) * T, i === 1); hs[I(x, y)] = Infinity; }); // a mirrored pair
-  [[GIFT1, 3, 7], [GIFT2, 5, 7], [GIFT3, 13, 7], [GIFT2, 15, 7]].forEach(([s, x, y]) => { addEnt(s, x * T + 4, (y + 1) * T - s.height + 2, (y + 1) * T, 'soft', x * T + 8); });
-  [[3, 9], [7, 9], [12, 9], [15, 9]].forEach(([x, y]) => { addEnt(BUSH, x * T + 1, y * T + 4, (y + 1) * T, 'soft'); }); // no collision: you walk through bushes
+  [[GIFT1, 3, 7], [GIFT2, 15, 7]].forEach(([s, x, y]) => { addEnt(s, x * T + 4, (y + 1) * T - s.height + 2, (y + 1) * T, 'soft', x * T + 8); }); // (Dec 14) one present under each tree (was two)
 
   // a little pond in the north-west corner of level 3 curls around a grassy nook where a hen is sitting: jump over the water
   [[4, 14], [4, 15], [4, 16], [5, 16], [3, 16], [2, 16], [3, 17], [4, 17], [5, 17]].forEach(([x, y]) => { ground[I(x, y)] = 20; hs[I(x, y)] = 7; });
@@ -117,8 +120,38 @@ function buildGarden() {
   interact.push({ id: 'snowman', x: 9 * T + 8, y: 17 * T + 8, r: 20 });
   actors.filter(a => a.kind === 'hen').forEach(a => interact.push({ id: 'hen', ref: a, r: 20 }));
   gardenBells();
+  forestEdge(); lawnPlants();
   const m = endMap('garden', { x: 11 * T, y: 40 * T + 13, dir: 'u' });
   return m;
+}
+
+/* (Dec 14) undergrowth along the forest's edge: Nico's big plants on the lawn's outermost tiles, nudged in among the
+   trees, on about one free tile in five (walk-through) */
+function forestEdge() {
+  for (let ty = 2; ty < 38; ty++) for (const [tx, out] of [[2, -6], [MW - 3, 6]]) {
+    if (ground[I(tx, ty)] !== 0 || hs[I(tx, ty)]) continue;
+    const h = (tx * 31 + ty * 17) % 10; if (h >= 2) continue;
+    placePlant(addEnt, UNDER[(tx + ty * 3) % UNDER.length], tx, ty, h % 2 === 1, out + (h % 3) - 1);
+  }
+}
+
+/* (Dec 14) Nico's small plants scattered on the lawn: on about one lawn tile in four that is free all round (no path,
+   wall, fence or anything placed near it) and away from the silver bells' hiding spots; walk-through. */
+function lawnPlants() {
+  const busy = new Set();
+  for (const e of ents) {   // everything placed so far keeps a tile of room round its foot
+    const tx = Math.floor(e.cx / T), ty = Math.floor((e.base - 1) / T);
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) busy.add(I(tx + dx, ty + dy));
+  }
+  for (const [bx, by] of GARDEN_BELLS) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) busy.add(I(bx + dx, by + dy));
+  const lawn = (x, y) => x >= 2 && x < MW - 2 && y >= 2 && y < 38 && ground[I(x, y)] === 0 && !hs[I(x, y)];
+  for (let ty = 2; ty < 38; ty++) for (let tx = 2; tx < MW - 2; tx++) {
+    if (busy.has(I(tx, ty)) || !lawn(tx, ty) || !lawn(tx - 1, ty) || !lawn(tx + 1, ty) || !lawn(tx, ty - 1) || !lawn(tx, ty + 1)) continue;
+    const h = ((tx * 73856093) ^ (ty * 19349663)) >>> 0;
+    if (h % 4) continue;
+    placePlant(addEnt, GRASS[(h >>> 3) % GRASS.length], tx, ty, ((h >>> 7) & 1) === 1, ((h >>> 9) % 7) - 3);
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) busy.add(I(tx + dx, ty + dy));
+  }
 }
 
 /* ---------- the garden's five silver bells (Dec 10, game/silver-bells.js) ----------

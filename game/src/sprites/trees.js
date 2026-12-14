@@ -7,7 +7,7 @@
    game's INK outline, like every sprite. (No wind for now: windFrames() and render.js's e.frames are ready for it.) */
 import { K0, K1, K10, K2, K3, K4, K5, K6, K7, K8, K9, R, tint } from '../engine/palette.js';
 import { mk, sprite } from '../engine/gfx.js';
-import { FOREST, FOREST_AL, HAMMOCK_ART, WINTER_BIG, WINTER_PINES, XMAS_FULL as XF, XMAS_TREE } from './trees-data.js';
+import { BUSHES as BUSH_ART, PLANT_GRASS, PLANT_POT, PLANT_UNDER, FOREST, FOREST_AL, HAMMOCK_ART, WINTER_BIG, WINTER_PINES, XMAS_FULL as XF, XMAS_TREE } from './trees-data.js';
 
 const KS = [K0, K1, K2, K3, K4, K5, K6, K7, K8, K9, K10];
 
@@ -61,8 +61,46 @@ const HAMMOCK_TREES = HAMMOCK_ART.map(d => ({ ...entry(fromForest(d)), fx: d.foo
 /* a big snowy pine (40 x 63, from his full drawing): the one at the top of the garden path, right of the pond */
 const BIG_PINE = tint(R.green, () => entry(fromRows(WINTER_BIG)));
 
+/* (Dec 14) Nico's bushes (sprite_bushes_set.png) at half size (25-32 px wide), in his own colours, snow baked in, no
+   shadow. placeBush(): a bush standing on tile (tx, ty), its bottom on the tile's lower edge; which of the three and whether
+   mirrored varies from tile to tile. No collision: you walk through bushes. */
+const BUSHES = BUSH_ART.map(d => entry(fromForest(d)));
+function placeBush(addEnt, tx, ty) {
+  const i = (tx * 7 + ty * 3) % BUSHES.length, b = BUSHES[i], flip = (tx + ty * 5) % 2 === 1, base = (ty + 1) * 16;
+  return addEnt(flip ? b.flip : b.spr, tx * 16 + 8 - Math.round(b.w / 2), base - b.h, base, 'soft');
+}
+
+/* (Dec 14) Nico's plants (plants_collection_3.png), reduced in their own colours with the game's INK outline, by use:
+   GRASS small tufts (on the lawn), UNDER the big lush ones (the
+   forest's undergrowth), POTTED the slender ones in a terracotta pot (on the walls). */
+const GRASS = PLANT_GRASS.map(d => entry(fromForest(d)));
+const UNDER = PLANT_UNDER.map(d => entry(fromForest(d)));
+/* the pot: terracotta, a lighter rim with a little snow on it, shaded on the right, 12 x 8 (+ the INK outline) */
+const POT = sprite(12, 8, g => {
+  const r = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+  r(0, 0, 12, 2, '#c97b5b'); r(0, 0, 12, 1, '#dd9a78'); r(2, 0, 2, 1, '#fff6e6'); r(8, 0, 1, 1, '#fff6e6');   // the rim
+  r(1, 2, 10, 1, '#7d4433');                                                                              // its shadow
+  r(1, 3, 10, 2, '#b0654a'); r(2, 5, 8, 2, '#b0654a'); r(3, 7, 6, 1, '#8a4a3a');                           // the body
+  r(2, 3, 1, 3, '#c97b5b'); r(9, 3, 1, 2, '#8a4a3a'); r(8, 5, 2, 2, '#8a4a3a');                           // light, shade
+});
+/* a plant in the pot: the plant's lowest rows behind the rim, as if it grew out of the soil */
+function potted(t) {
+  const pp = POT.pad || 0, pw = POT.width, ph = POT.height, sink = 4;
+  const W = Math.max(pw, t.w), H = t.h + ph - pp - sink, [c, g] = mk(W, H);
+  g.drawImage(t.spr, Math.round((W - t.w) / 2), 0);
+  g.drawImage(POT, Math.round((W - pw) / 2), H - ph);
+  c.pad = 0; return { spr: c, w: W, h: H };
+}
+const POTTED = PLANT_POT.map(d => potted(entry(fromForest(d))));
+/* a plant (or potted plant) standing on tile (tx, ty), its bottom on the tile's lower edge (dx: a few pixels sideways);
+   no collision: you walk through plants */
+function placePlant(addEnt, t, tx, ty, flip = false, dx = 0, kind = 'soft') {
+  const base = (ty + 1) * 16;
+  return addEnt(flip && t.flip ? t.flip : t.spr, tx * 16 + 8 + dx - Math.round(t.w / 2), base - t.h, base, kind);
+}
+
 /* the decorated tree with its trunk's foot at (x, base) (the middle of a tile's lower edge) on the map being built;
    flip: mirrored */
 function placeXmas(addEnt, t, x, base, flip) { return addEnt(flip ? t.flip : t.spr, x - Math.round(t.w / 2), base - t.h, base, 'soft', x); }
 
-export { BIG_PINE, FOREST_SET, HAMMOCK_TREES, WINTER_SET, WIND_FRAMES, XMAS_FULL, XMAS_HALF, placeXmas, windFrames };
+export { BIG_PINE, BUSHES, FOREST_SET, GRASS, POTTED, UNDER, HAMMOCK_TREES, WINTER_SET, WIND_FRAMES, XMAS_FULL, XMAS_HALF, placeBush, placePlant, placeXmas, windFrames };
