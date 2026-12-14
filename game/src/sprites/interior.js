@@ -1,4 +1,4 @@
-/* Interior sprites: the office building, christmas tree, gifts, furniture, boards, shelves, windows. */
+/* Interior sprites: the office building, gifts, furniture, boards, shelves, windows. */
 import { K0, K1, K10, K2, K3, K4, K5, K6, K7, K8, K9 } from '../engine/palette.js';
 import { px, r, sprite } from '../engine/gfx.js';
 import { pixText } from '../engine/pixelfont.js';
@@ -37,19 +37,6 @@ function officeSpr() {
     kfLogoSmall(g, 31, 67, '#fff6e6');
     // fairy lights along the roof edge
     for (let x = 4; x < 110; x += 8) { px(g, x, 23, K10); px(g, x + 1, 23, K10); px(g, x, 24, K8); }
-  });
-}
-function xmasTreeSpr() {
-  return sprite(24, 38, g => {
-    r(g, 10, 32, 4, 6, '#8a6150'); r(g, 10, 32, 1, 6, '#a8795f');
-    [[2, 14, 10], [9, 18, 14], [17, 22, 18], [24, 26, 24]].forEach(([y, w, h], i) => {
-      for (let k = 0; k < h / 2; k++) {
-        const hw = Math.round(w / 2 * (k + 1) / (h / 2));
-        r(g, 12 - hw, y + k * 2, hw * 2, 2, i % 2 ? K4 : K3); px(g, 12 - hw, y + k * 2, K10);
-      }
-    });
-    r(g, 11, 0, 2, 3, K10); r(g, 10, 1, 4, 1, K10);
-    [[8, 10], [15, 12], [11, 17], [6, 22], [17, 24], [10, 28], [14, 30], [5, 29]].forEach(([x, y], i) => { r(g, x, y, 2, 2, i % 2 ? K10 : K8); });
   });
 }
 function giftSpr(w, h, c1) { return sprite(w, h, g => { r(g, 0, 0, w, h, c1); r(g, Math.floor(w / 2) - 1, 0, 2, h, K10); r(g, 0, Math.floor(h / 2) - 1, w, 2, K10); px(g, Math.floor(w / 2) - 2, 0, K10); px(g, Math.floor(w / 2) + 1, 0, K10); }); }
@@ -103,4 +90,4 @@ function winSpr() {
   });
 }
 
-export { boardSpr, chairSpr, deskSpr, giftSpr, officeSpr, plantSpr, shelfSpr, tableSpr, winSpr, xmasTreeSpr };
+export { boardSpr, chairSpr, deskSpr, giftSpr, officeSpr, plantSpr, shelfSpr, tableSpr, winSpr };

@@ -3,7 +3,8 @@ import { T } from '../../engine/canvas.js';
 import { buildFrames, mkPal } from '../../sprites/player.js';
 import { I, MH, MW, actors, addEnt, beginMap, endMap, fill, ground, hs, interact, solid } from '../../engine/tilemap.js';
 import { r, sprite } from '../../engine/gfx.js';
-import { BED, BOARD, CAT_LIGHT, CHAIR, DESK, GIFT1, GIFT3, PLANT, SHELF, TABLE, WIN, XMAS } from '../garden/sprites.js';
+import { BED, BOARD, CAT_LIGHT, CHAIR, DESK, GIFT1, GIFT3, PLANT, SHELF, TABLE, WIN } from '../garden/sprites.js';
+import { XMAS_HALF, placeXmas } from '../../sprites/trees.js';
 
 /* ---------- the office ---------- */
 const mkTeam = o => mkPal(Object.assign({ pom: null, pat: null, scarfStripe: null, cuff: null }, o));
@@ -60,7 +61,8 @@ function buildOffice() {
   const desk = (tx, ty) => { addEnt(DESK, tx * T, (ty + 1) * T - 26, (ty + 1) * T, 'soft'); solid(tx, ty, 2, 1, Infinity); };
   desk(1, 6); desk(1, 10); desk(18, 10);
   [[2, 12], [19, 7], [1, 4]].forEach(([x, y]) => { addEnt(PLANT, x * T + 1, (y + 1) * T - 22, (y + 1) * T, 'soft'); hs[I(x, y)] = Infinity; });
-  addEnt(XMAS, 19 * T - 4, 6 * T - 38 + 16, 6 * T + 16, 'soft', 19 * T + 8); hs[I(19, 5)] = Infinity; hs[I(19, 6)] = Infinity;
+  placeXmas(addEnt, XMAS_HALF, 19 * T + 8, 6 * T + 16); // (Dec 14) Nico's decorated tree, half size (sprites/trees.js)
+  hs[I(19, 5)] = Infinity; hs[I(19, 6)] = Infinity;
   addEnt(GIFT1, 18 * T + 4, 6 * T + 8, 7 * T - 2, 'soft'); addEnt(GIFT3, 20 * T - 4, 6 * T + 12, 7 * T, 'soft');
   addEnt(BED, 4 * T, 11 * T - 2, 11 * T + 9, 'soft'); solid(4, 11, 2, 1, Infinity);
   const ocat = { kind: 'cat', set: CAT_LIGHT, x: 4 * T + 13, y: 11 * T + 11, dir: 'r', state: 'sleep', sleeper: true, t: 0, wait: 0, react: 0, freeze: 0, zt: 1 };

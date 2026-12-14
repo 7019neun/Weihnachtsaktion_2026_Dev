@@ -1,7 +1,8 @@
 /* The church map. */
 import { T } from '../../engine/canvas.js';
 import { I, MH, MW, actors, addEnt, beginMap, endMap, fill, ground, hs, interact, solid } from '../../engine/tilemap.js';
-import { CAT_LIGHT, PLANT, XMAS } from '../garden/sprites.js';
+import { CAT_LIGHT, PLANT } from '../garden/sprites.js';
+import { XMAS_HALF, placeXmas } from '../../sprites/trees.js';
 import { ALTAR, CANDLE, CH_DOOR, GLASS, PEW, ROPE } from './sprites.js';
 
 function buildChurch() {
@@ -10,7 +11,7 @@ function buildChurch() {
   for (let ty = 0; ty < MH; ty++) for (let tx = 0; tx < MW; tx++) if (ground[I(tx, ty)] === 21) hs[I(tx, ty)] = Infinity;
   [48, 96, 160, 224, 272].forEach(cx => addEnt(GLASS, cx - 12, 8, 4 * T - 2, 'wall'));
   addEnt(ALTAR, 10 * T - 26, 6 * T - 32, 6 * T - 4, 'soft'); solid(8, 5, 4, 1, Infinity);
-  addEnt(XMAS, 6 * T - 4, 6 * T - 38, 6 * T, 'soft', 6 * T + 8); hs[I(6, 5)] = Infinity; addEnt(XMAS, 13 * T - 4, 6 * T - 38, 6 * T, 'soft', 13 * T + 8); hs[I(13, 5)] = Infinity;
+  placeXmas(addEnt, XMAS_HALF, 6 * T + 8, 6 * T); hs[I(6, 5)] = Infinity; placeXmas(addEnt, XMAS_HALF, 13 * T + 8, 6 * T, true); hs[I(13, 5)] = Infinity; // (Dec 14) Nico's tree
   addEnt(CANDLE, 7 * T + 4, 6 * T - 20, 6 * T - 2, 'soft'); addEnt(CANDLE, 12 * T + 4, 6 * T - 20, 6 * T - 2, 'soft');
   [8, 10, 12].forEach(ty => { addEnt(PEW, 5 * T, (ty + 1) * T - 15, (ty + 1) * T - 1, 'soft'); solid(5, ty, 4, 1, 8); addEnt(PEW, 11 * T, (ty + 1) * T - 15, (ty + 1) * T - 1, 'soft'); solid(11, ty, 4, 1, 8); });
   addEnt(ROPE, 17 * T + 4, 12, 6 * T + 6, 'soft');

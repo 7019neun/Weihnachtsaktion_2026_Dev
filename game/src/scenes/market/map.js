@@ -4,7 +4,8 @@ import { buildFrames, mkPal } from '../../sprites/player.js';
 import { actors, addEnt, beginMap, endMap, fill, interact, solid } from '../../engine/tilemap.js';
 import { tree } from '../../sprites/objects.js';
 import { LAMP } from '../garden/sprites.js';
-import { BARREL, BIGTREE, FACADES, PODIUM, STALLS, TRUMPET } from './sprites.js';
+import { BARREL, FACADES, PODIUM, STALLS, TRUMPET } from './sprites.js';
+import { XMAS_FULL, placeXmas } from '../../sprites/trees.js';
 import { VISITORS, addWalker } from '../../game/visitors.js';
 
 function buildMarket() {
@@ -12,7 +13,7 @@ function buildMarket() {
   fill(0, 0, 24, 18, 25); solid(0, 0, 24, 5, Infinity); solid(0, 5, 1, 13, Infinity); solid(23, 5, 1, 13, Infinity); solid(0, 17, 11, 1, Infinity); solid(13, 17, 11, 1, Infinity);
   FACADES.forEach((f, i) => addEnt(f, i * 64, 0, 5 * T - 1, 'house'));
   for (let ty = 6; ty < 17; ty += 3) { tree(0, ty, ty % 2); tree(23, ty, (ty + 1) % 2); }
-  addEnt(BIGTREE, 12 * T - 24, 9 * T - 76, 9 * T, 'soft', 12 * T); solid(11, 8, 2, 1, Infinity);
+  placeXmas(addEnt, XMAS_FULL, 12 * T, 9 * T); solid(11, 8, 2, 1, Infinity);
   [['ginger', 2], ['wine', 6]].forEach(([k, tx]) => { addEnt(STALLS[k], tx * T, 8 * T - 42, 8 * T - 1, 'soft'); solid(tx, 7, 3, 1, Infinity); });
   [['wood', 15], ['nuts', 19]].forEach(([k, tx]) => { addEnt(STALLS[k], tx * T, 8 * T - 42, 8 * T - 1, 'soft'); solid(tx, 7, 3, 1, Infinity); });
   addEnt(STALLS.wine, 3 * T, 14 * T - 42, 14 * T - 1, 'soft'); solid(3, 13, 3, 1, Infinity);

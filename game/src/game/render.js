@@ -10,6 +10,7 @@ import { drawActor, drawPlayer, view } from './draw.js';
 import { MAX_CARRY, carriedList } from './hens.js';
 import { drawFX } from './effects.js';
 
+const WIND_FPS = 3; // the trees' sway: frames per second (a loop of sprites/trees.js WIND_FRAMES)
 function render() {
   const cx = Math.round(cam.x), cy = Math.round(cam.y); view.cx = cx; view.cy = cy;
   ctx.fillStyle = INK; ctx.fillRect(0, 0, VW, VH);
@@ -18,13 +19,16 @@ function render() {
   for (const n of actors) dyn.push({ k: n.y + (n.keyAdd || 0), f: () => drawActor(n, cx, cy) });
   dyn.sort((a, b) => a.k - b.k);
   let di = 0;
+  // (Dec 14) entities with wind frames (the trees, sprites/trees.js): a frame by the clock and their own phase; still with reduced motion
+  const wind = RM ? -1 : performance.now() / 1000 * WIND_FPS;
   for (const e of ents) {
     while (di < dyn.length && dyn[di].k < e.base) dyn[di++].f();
     if (e.hidden) continue;
     const sx = e.x - cx, sy = e.top - cy;
     if (sx > VW || sx + e.w < 0 || sy > VH || sy + e.h < 0) continue;
-    if (e.clip) { ctx.save(); ctx.beginPath(); ctx.rect(-cx, -cy, MW * T, MH * T); ctx.clip(); ctx.drawImage(e.spr, Math.round(sx) - e.spr.pad, Math.round(sy) - e.spr.pad); ctx.restore(); }
-    else ctx.drawImage(e.spr, Math.round(sx) - e.spr.pad, Math.round(sy) - e.spr.pad);
+    const spr = e.frames && wind >= 0 ? e.frames[Math.floor(wind + (e.ph || 0)) % e.frames.length] : e.spr;
+    if (e.clip) { ctx.save(); ctx.beginPath(); ctx.rect(-cx, -cy, MW * T, MH * T); ctx.clip(); ctx.drawImage(spr, Math.round(sx) - spr.pad, Math.round(sy) - spr.pad); ctx.restore(); }
+    else ctx.drawImage(spr, Math.round(sx) - spr.pad, Math.round(sy) - spr.pad);
     if (e.after) e.after(cx, cy);
   }
   while (di < dyn.length) dyn[di++].f();

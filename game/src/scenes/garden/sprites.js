@@ -5,7 +5,7 @@ import { mk, px, r, sprite } from '../../engine/gfx.js';
 import { FR } from '../../sprites/player.js';
 import { pixText } from '../../engine/pixelfont.js';
 import { gateSpr } from '../../sprites/story.js';
-import { boardSpr, chairSpr, deskSpr, giftSpr, officeSpr, plantSpr, shelfSpr, tableSpr, winSpr, xmasTreeSpr } from '../../sprites/interior.js';
+import { boardSpr, chairSpr, deskSpr, giftSpr, officeSpr, plantSpr, shelfSpr, tableSpr, winSpr } from '../../sprites/interior.js';
 import { benchSpr, bushSpr, fenceSpr } from '../../sprites/objects.js';
 
 /* ---------- scenery sprites ---------- */
@@ -71,7 +71,7 @@ function enyaqSpr() {
     }
   });
 }
-const XMAS = tint(R.xmas, xmasTreeSpr), OFFICE = tint(R.house, officeSpr), GATE_C = tint(R.wood, () => gateSpr(false)), GATE_O = tint(R.wood, () => gateSpr(true)),
+const OFFICE = tint(R.house, officeSpr), GATE_C = tint(R.wood, () => gateSpr(false)), GATE_O = tint(R.wood, () => gateSpr(true)),
   HENHOUSE = tint(R.house, henhouseSpr), NEST = tint(R.straw, nestSpr), SNOWMAN = tint(R.snowman, snowmanSpr),
   TABLE = tint(R.wood, tableSpr), CHAIR = tint(R.house, chairSpr), DESK = tint(R.wood, deskSpr), PLANT = tint(R.green, plantSpr),
   BOARD = tint(R.wood, boardSpr), SHELF = tint(R.shelf, shelfSpr), WIN = tint(R.win, winSpr), BUSH = tint(R.bush, bushSpr),
@@ -240,4 +240,4 @@ const CAT_DARK = tint(R.catDark, () => catSet({ c: K2, a: K4, e: K10 })), CAT_LI
 const ZSPR = sprite(5, 5, g => { r(g, 0, 0, 4, 1, K10); px(g, 3, 1, K10); px(g, 2, 2, K10); px(g, 1, 3, K10); r(g, 0, 4, 4, 1, K10); });
 const BED = tint(R.bed, () => sprite(28, 14, g => { r(g, 2, 4, 24, 9, K4); r(g, 4, 2, 20, 3, K4); r(g, 4, 4, 20, 7, K7); r(g, 2, 11, 24, 2, K3); r(g, 4, 2, 20, 1, K8); px(g, 6, 7, K6); px(g, 12, 8, K6); px(g, 18, 7, K6); }));
 
-export { BED, BENCH, BOARD, BUSH, CAT_DARK, CAT_LIGHT, CHAIR, DESK, ENYAQ, GARAGE1, GARAGE2, GATE_C, GATE_O, GIFT1, GIFT2, GIFT3, HAMMOCK, HAMMOCK_CLOTH, HENHOUSE, LAMP, LIE, MOUNDS, NOTES, NOTE_COL, OFFICE, PERCH_Y, PLANT, PLANTER, REEDS, ROOST, ROOST_TOP, ROOST_X, SHELF, SLOT_X, SNOWMAN, TABLE, TRAIN_S, TRAIN_W, TRAIN_X, WIN, XMAS, ZSPR, ZZ, mkFence, mkFenceV };
+export { BED, BENCH, BOARD, BUSH, CAT_DARK, CAT_LIGHT, CHAIR, DESK, ENYAQ, GARAGE1, GARAGE2, GATE_C, GATE_O, GIFT1, GIFT2, GIFT3, HAMMOCK, HAMMOCK_CLOTH, HENHOUSE, LAMP, LIE, MOUNDS, NOTES, NOTE_COL, OFFICE, PERCH_Y, PLANT, PLANTER, REEDS, ROOST, ROOST_TOP, ROOST_X, SHELF, SLOT_X, SNOWMAN, TABLE, TRAIN_S, TRAIN_W, TRAIN_X, WIN, ZSPR, ZZ, mkFence, mkFenceV };

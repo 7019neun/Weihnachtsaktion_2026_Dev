@@ -2,7 +2,8 @@
 import { T, ctx } from '../../engine/canvas.js';
 import { I, MH, MW, actors, addEnt, beginMap, endMap, fill, ground, hs, interact, solid } from '../../engine/tilemap.js';
 import { tree } from '../../sprites/objects.js';
-import { BENCH, BUSH, CAT_DARK, ENYAQ, GARAGE1, GARAGE2, GATE_C, GIFT1, GIFT2, GIFT3, HAMMOCK, HAMMOCK_CLOTH, HENHOUSE, LAMP, LIE, MOUNDS, OFFICE, PERCH_Y, PLANTER, REEDS, ROOST, ROOST_TOP, ROOST_X, SLOT_X, SNOWMAN, TRAIN_S, XMAS, mkFence, mkFenceV } from './sprites.js';
+import { BIG_PINE, HAMMOCK_TREES, XMAS_HALF, placeXmas } from '../../sprites/trees.js';
+import { BENCH, BUSH, CAT_DARK, ENYAQ, GARAGE1, GARAGE2, GATE_C, GIFT1, GIFT2, GIFT3, HAMMOCK, HAMMOCK_CLOTH, HENHOUSE, LAMP, LIE, MOUNDS, OFFICE, PERCH_Y, PLANTER, REEDS, ROOST, ROOST_TOP, ROOST_X, SLOT_X, SNOWMAN, TRAIN_S, mkFence, mkFenceV } from './sprites.js';
 import { p } from '../../game/player.js';
 import { buildFrames } from '../../sprites/player.js';
 import { DOME_PAL } from '../office/map.js';
@@ -55,12 +56,13 @@ function buildGarden() {
   roostEnt = addEnt(ROOST, ROOST_X, ROOST_TOP, ROOST_TOP + 12, 'fence', ROOST_X + 48); roostEnt.after = (cx, cy) => drawRoostExtras(cx, cy); solid(3, 30, 6, 1, Infinity);
   penOpenEnt = addEnt(mkFence(1), 9 * T + 8, 28 * T - 8, 28 * T + 3, 'fence'); // the pen's little gate, swung wide open
   penClosedEnt = addEnt(mkFenceV(2), 9 * T + 5, 28 * T, 30 * T, 'fence'); penClosedEnt.hidden = true; // ...and the same gate shut
-  addEnt(XMAS, 14 * T - 4, 28 * T - 38, 28 * T, 'soft', 14 * T + 8); hs[I(14, 27)] = Infinity;
+  placeXmas(addEnt, XMAS_HALF, 14 * T + 8, 28 * T); hs[I(14, 27)] = Infinity; // (Dec 14) Nico's decorated tree (sprites/trees.js)
   [[11, 26], [15, 31], [11, 32]].forEach(([x, y]) => { addEnt(BUSH, x * T + 1, y * T + 4, (y + 1) * T, 'soft'); }); // no collision: you walk through bushes
 
   // level 3: the garden
   addEnt(SNOWMAN, 9 * T, 17 * T - 20, 17 * T + 4, 'soft'); hs[I(9, 16)] = Infinity;
-  tree(14, 15); tree(3, 20, 0); tree(7, 20, 0);
+  tree(14, 15, BIG_PINE); tree(3, 20, HAMMOCK_TREES[0]); // (Dec 14) a big pine at the top of the path (a bell hides behind it)
+  tree(7, 20, HAMMOCK_TREES[1]); // (Dec 14) the hammock's trees: Nico's two big leafy trees (sprites/trees.js)
   // a hammock between the two new trees
   const hamE = addEnt(HAMMOCK, 58, 21 * T - 24, 21 * T - 1, 'fence'); solid(4, 20, 3, 1, Infinity);
   hamE.after = (cx, cy) => { if (!(p.rest && p.rest.kind === 'hammock')) return; ctx.drawImage(LIE, 88 - cx - 13, 21 * T - 27 - cy); ctx.drawImage(HAMMOCK_CLOTH, 58 - cx - 1, 21 * T - 24 - cy - 1); };
@@ -76,7 +78,7 @@ function buildGarden() {
 
   // level 4: the terrace in front of the office
   addEnt(OFFICE, 6 * T, 2 * T, 8 * T, 'house', 6 * T + 56); solid(6, 2, 7, 6, Infinity);
-  [[4, 7], [14, 7]].forEach(([x, y]) => { addEnt(XMAS, x * T - 4, (y + 1) * T - 38, (y + 1) * T, 'soft', x * T + 8); hs[I(x, y)] = Infinity; });
+  [[4, 7], [14, 7]].forEach(([x, y], i) => { placeXmas(addEnt, XMAS_HALF, x * T + 8, (y + 1) * T, i === 1); hs[I(x, y)] = Infinity; }); // a mirrored pair
   [[GIFT1, 3, 7], [GIFT2, 5, 7], [GIFT3, 13, 7], [GIFT2, 15, 7]].forEach(([s, x, y]) => { addEnt(s, x * T + 4, (y + 1) * T - s.height + 2, (y + 1) * T, 'soft', x * T + 8); });
   [[3, 9], [7, 9], [12, 9], [15, 9]].forEach(([x, y]) => { addEnt(BUSH, x * T + 1, y * T + 4, (y + 1) * T, 'soft'); }); // no collision: you walk through bushes
 

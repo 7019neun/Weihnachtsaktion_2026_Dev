@@ -1,36 +1,12 @@
 /* Sprites of everyday objects (trees, bushes, rocks, logs, fences, hedges, houses, benches, stumps, ripples) and tree() to plant a tree on a map. */
 import { T } from '../engine/canvas.js';
-import { K1, K10, K2, K3, K4, K5, K6, K7, K8, K9, R, tint } from '../engine/palette.js';
+import { K1, K10, K2, K3, K4, K5, K6, K7, K8, K9 } from '../engine/palette.js';
 import { rnd, rngOf } from '../engine/random.js';
 import { mk, px, r, sprite } from '../engine/gfx.js';
 import { I, addEnt, hs } from '../engine/tilemap.js';
+import { FOREST_SET, WINTER_SET } from './trees.js';
 
 /* ---------- object sprites ---------- */
-function treeRound() {
-  return sprite(16, 32, g => {
-    r(g, 6, 20, 4, 12, '#8a6150'); r(g, 6, 20, 1, 12, '#a8795f'); r(g, 9, 20, 1, 12, '#6a4a40'); r(g, 5, 29, 6, 3, '#8a6150'); r(g, 5, 31, 6, 1, '#6a4a40');
-    for (let y = 0; y < 20; y++) {
-      const dy = (y - 9.5) / 10, hw = Math.round(Math.sqrt(Math.max(0, 1 - dy * dy)) * 8);
-      for (let x = 8 - hw; x < 8 + hw; x++) {
-        const l = -((x - 8) * 0.6 + (y - 10) * 0.8) / 10 + (rnd() - 0.5) * 0.5;
-        px(g, x, y, l > 0.35 ? K7 : l > 0 ? K6 : l > -0.35 ? K5 : K4);
-      }
-    }
-    for (let i = 0; i < 7; i++) px(g, 4 + (rnd() * 8 | 0), 13 + (rnd() * 6 | 0), K3);
-  });
-}
-function treePine() {
-  return sprite(16, 32, g => {
-    r(g, 7, 24, 3, 8, '#8a6150'); r(g, 7, 24, 1, 8, '#a8795f'); r(g, 6, 30, 5, 2, '#6a4a40');
-    [[0, 8, 16], [5, 8, 12], [10, 8, 8], [14, 8, 4]].forEach(([y, c, w], i) => {
-      for (let k = 0; k < 8; k++) {
-        const hw = Math.round(w / 2 * (k + 1) / 8 + 1);
-        r(g, c - hw, y + k * (i < 3 ? 1 : 1) + i * 3, hw * 2, 1, k < 3 ? K5 : K4);
-        px(g, c - hw, y + k + i * 3, K6); px(g, c + hw - 1, y + k + i * 3, K3);
-      }
-    });
-  });
-}
 function bushSpr() {
   return sprite(14, 11, g => {
     for (let y = 0; y < 11; y++) { const dy = (y - 5.5) / 5.5, hw = Math.round(Math.sqrt(1 - dy * dy) * 7); r(g, 7 - hw, y, hw * 2, 1, y < 4 ? K5 : y < 8 ? K4 : K3); }
@@ -125,7 +101,18 @@ function rippleSpr(f, v) {
   c.pad = 0; return c;
 }
 
-const TREES = tint(R.green, () => [treeRound(), treePine(), treeRound()]);
-function tree(tx, ty, v) { addEnt(TREES[v == null ? (rnd() * 3 | 0) : v], tx * T, (ty - 1) * T, (ty + 1) * T, 'tree', tx * T + 8); hs[I(tx, ty)] = Infinity; }
+/* (Dec 14) the trees are Nico's (sprites/trees.js): mostly his snowy pines, some of his forest set. v = 0: a round tree,
+   1: a pine, none: any of them (a pine seven times out of thirteen), every other one mirrored; or a tree of trees.js
+   itself ({ spr, flip, w, h, fx: its trunk's foot }, as drawn: the hammock's). A tree stands on its tile: its trunk's foot at the
+   middle of the tile's lower edge, whatever its size; it blocks that one tile. */
+const TREE_POOL = [...WINTER_SET, ...WINTER_SET, ...WINTER_SET, WINTER_SET[0], ...FOREST_SET];
+function tree(tx, ty, v) {
+  const own = typeof v === 'object' && v;
+  const t = own ? v : v === 0 ? FOREST_SET[1] : v === 1 ? WINTER_SET[(tx + ty) % 2] : v != null ? TREE_POOL[v % TREE_POOL.length] : TREE_POOL[rnd() * TREE_POOL.length | 0];
+  const flip = !own && (tx * 3 + ty * 7) % 2 === 1;   // every other tree mirrored, for variety
+  const fx = t.fx != null ? (flip ? t.w - 1 - t.fx : t.fx) : Math.round(t.w / 2);   // the trunk's foot in the sprite
+  addEnt(flip ? t.flip : t.spr, tx * T + 8 - fx, (ty + 1) * T - t.h, (ty + 1) * T, 'tree', tx * T + 8);
+  hs[I(tx, ty)] = Infinity;
+}
 
 export { benchSpr, bushSpr, fenceSpr, logSpr, rockSpr, stumpSpr, tree };
