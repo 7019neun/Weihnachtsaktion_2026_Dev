@@ -21,6 +21,7 @@ UI.en.iBell = 'Snowflake'; UI.de.iBell = 'Schneeflocke'; // the inventory chip's
 const TW = 0.9, FALL = 3.0, HOVER = 2.4, LOWER = 0.7, HOLD = 0.9;   // the stages, in seconds
 // the thought when it is in your hands
 const TEXT = { en: 'Santa sent us a thank-you. A wooden ornament with a little bell for the Christmas tree!', de: 'Santa hat uns ein Dankeschön geschickt. Ein Holzornament mit einem Glöckchen für den Weihnachtsbaum!' };
+const INK_EDGE = ['#2b2233', '#9c6b45'];   // the wood seen edge-on while it turns
 const READ = 6;   // seconds to read it before the end card comes
 let G = null;
 /* the top of the rainbow, in the world (game/effects.js draws it: its feet on the map edges, standing below the hen pen) */
@@ -95,7 +96,17 @@ function drawGift(cx, cy) {
     const held = t >= TW + FALL + HOVER + LOWER * 0.6;   // big while it comes down, hand-sized once it is in the hands (else it would hide the player)
     const o = held ? ornamentSprite(13, 0) : ornamentSprite(28, 8), sw = hov || t < TW + FALL ? (RM ? 0 : Math.sin(story.t * 2.6) * 0.12) : 0; // it swings a little on its twine
     ctx.globalAlpha = Math.min(1, (t - TW * 0.6) / 0.4);
-    ctx.save(); ctx.translate(bx, by - o.cy + 1); ctx.rotate(sw); ctx.drawImage(o, -Math.round(o.cx), 0); ctx.restore(); ctx.globalAlpha = 1;
+    ctx.save(); ctx.translate(bx, by - o.cy + 1); ctx.rotate(sw);
+    if (!held && !RM && t < TW + FALL) {
+      /* Dec 15: on the way down it turns round its twine like a coin, twice: the snowflake in front, the little tree on
+         the back (mirrored, as it would be). The bell and twine hang in front and do not turn. It ends snowflake up. */
+      const k = Math.max(0, (t - TW) / FALL), a = ease(k) * Math.PI * 4, c = Math.cos(a), W = o.width * Math.abs(c);
+      const wd = ornamentSprite(28, 8, c >= 0 ? 'flake' : 'tree', 'wood'), x0 = -Math.round(o.cx);
+      if (W >= 3) { ctx.save(); ctx.scale(c >= 0 ? Math.max(c, 0.1) : Math.min(c, -0.1), 1); ctx.drawImage(wd, x0, 0); ctx.restore(); }
+      else { ctx.fillStyle = INK_EDGE[0]; ctx.fillRect(-1, o.cy - 13, 2, 26); ctx.fillStyle = INK_EDGE[1]; ctx.fillRect(0, o.cy - 12, 1, 24); } // edge-on: the cut edge of the wood
+      ctx.drawImage(ornamentSprite(28, 8, 'flake', 'top'), x0, 0);
+    } else ctx.drawImage(o, -Math.round(o.cx), 0);
+    ctx.restore(); ctx.globalAlpha = 1;
     if (!RM && Math.floor(story.t * 3) % 3 === 0) star(bx + o.bx - o.cx - 1, by - o.cy + o.by - 1, 1, '#ffffff', 0.9);   // a glint on the bell
   }
 }
