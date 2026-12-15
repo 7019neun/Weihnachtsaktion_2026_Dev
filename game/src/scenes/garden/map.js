@@ -6,7 +6,7 @@ import { I, MH, MW, actors, addEnt, beginMap, endMap, ents, fill, ground, hs, in
 import { tree } from '../../sprites/objects.js';
 import { HOUSE_SIGN } from '../../sprites/house-data.js';
 import { BIG_PINE, GRASS, HAMMOCK_TREES, POTTED, UNDER, XMAS_HALF, placeBush, placePlant, placeXmas } from '../../sprites/trees.js';
-import { penFence, penFenceV, penGateOpen, penGateShut } from './sprites.js';
+import { HOUSE_GLOWS, penFence, penFenceV, penGateOpen, penGateShut } from './sprites.js';
 import { BENCH, CAT_DARK, ENYAQ, GARAGE1, GARAGE2, GATE_C, GIFT1, GIFT2, CHIMNEY, GARDEN_DOOR, HOUSE_WALL_Y, smokePuff, snowPatch, HAMMOCK, HOUSE_TOP, HOUSE_X, HAMMOCK_CLOTH, HENHOUSE, LAMP, LIE, MOUNDS, OFFICE, PERCH_Y, REEDS, ROOST, ROOST_TOP, ROOST_X, SLOT_X, SNOWMAN, TRAIN_S, mkFence, mkFenceV } from './sprites.js';
 import { p } from '../../game/player.js';
 import { buildFrames } from '../../sprites/player.js';
@@ -34,6 +34,8 @@ function chimneySmoke(cx, cy) {
 let enyaq = null, gate = null, train = null, roostEnt = null, penOpenEnt = null, penClosedEnt = null;
 /* (Dec 15) the lanterns beside the three flights of stairs: the middle of their glass, lit in the dark night (game/effects.js) */
 const STAIR_LAMPS = [];
+/* (Dec 15) the house's lit windows, in the map's coordinates: their glow at night like the lanterns' (game/effects.js) */
+const HOUSE_LIGHTS = [];
 
 function buildGarden() {
   beginMap(22, 44);
@@ -116,6 +118,7 @@ function buildGarden() {
   // map's top edge. Sorted from row 9 on, so you stand in front of it on terrace row 9; rows 2..8 under its walls (tiles 5..16) are solid
   const house = addEnt(OFFICE, HOUSE_X, HOUSE_TOP, 9 * T, 'house', HOUSE_X + Math.round(OFFICE.width / 2)); solid(5, 2, 12, 7, Infinity);
   house.after = chimneySmoke;
+  HOUSE_LIGHTS.length = 0; HOUSE_GLOWS.forEach(L => HOUSE_LIGHTS.push({ ...L, x: HOUSE_X + L.x, y: HOUSE_TOP + L.y }));
   // (Dec 15) snow blown onto the pavers around the house: [x, y (its middle, px), w, h]
   [[76, 150, 24, 9], [62, 155, 14, 5], [100, 155, 12, 4], [248, 155, 16, 5], [276, 148, 20, 9], [294, 154, 12, 5], [268, 136, 16, 7], [80, 136, 14, 6], [302, 140, 10, 5], [132, 156, 8, 3], [228, 157, 7, 3]]
     .forEach(([x, y, w, h], i) => { const s = snowPatch(w, h, i * 1.7 + 0.4); addEnt(s, x - (w >> 1), y - (h >> 1), y, 'decal'); });
@@ -137,9 +140,9 @@ function buildGarden() {
   });
 
   // hens: seven homes. Four of them end up on the roost (see below), three stay loose on levels 3 and 4.
-  const HOMES = [[70, 140, 40, 118, 110, 166], [150, 414, 56, 409, 262, 420], [200, 264, 170, 240, 232, 290], [48, 242, 36, 230, 58, 250], [216, 148, 196, 134, 250, 168], [262, 300, 236, 284, 290, 336], [250, 80, 216, 50, 310, 120]];
+  const HOMES = [[70, 140, 40, 118, 110, 166], [150, 414, 56, 409, 262, 420], [200, 264, 170, 240, 232, 290], [48, 242, 36, 230, 58, 250], [216, 148, 196, 134, 250, 168], [262, 300, 236, 284, 290, 336], [54, 108, 38, 64, 72, 140]]; // (Dec 15) id 6: on the lawn left of the house (was behind it, at 250, 80)
   HOMES.forEach(([x, y, x0, y0, x1, y1], i) => actors.push({ kind: 'hen', id: i, x, y, dir: i % 2 ? 'r' : 'l', leash: { x0, y0, x1, y1 }, pecking: false, t: Math.random() * 2, wait: Math.random() * 2, tx: null, ty: null, petted: false, freeze: 0, st: 'loose', lift: 0, flee: 0, fcd: 0, slot: -1 }));
-  // four hens are already on the roost in the pen (slots 0-3); the other three stay loose: one in the nook behind the pond (id 3), one on level 3 (id 1) and one on the office terrace (id 6)
+  // four hens are already on the roost in the pen (slots 0-3); the other three stay loose: one in the nook behind the pond (id 3), one on level 3 (id 1) and one on the office terrace, on the lawn left of the house (id 6)
   [0, 2, 4, 5].forEach((id, k) => { const h = actors.find(a => a.kind === 'hen' && a.id === id); Object.assign(h, { st: 'perched', slot: k, x: SLOT_X[k], y: PERCH_Y, dir: k % 2 ? 'r' : 'l', lift: 0, petted: true, tx: null, ty: null }); });
   // behaviours of the three loose hens: id 3 (pond nook) is unchanged; id 6 (office terrace) is skittish and only lets you creep up slowly ('creep'); id 1 runs along the narrow strip between the pen and the top wall of level 2 and can only be caught by sprinting after her ('chase')
   actors.find(a => a.kind === 'hen' && a.id === 6).mode = 'creep';
@@ -153,8 +156,11 @@ function buildGarden() {
   interact.push({ id: 'garage', x: 4 * T + 76 + 10 + 20, y: 38 * T + 6, r: 20 }); // the small garage (part_j.js)
   interact.push({ id: 'enyaq', x: 14 * T + 8, y: 39 * T + 10, r: 26 }); // the car: replay the drive (part_j.js)
   interact.push({ id: 'door', x: GARDEN_DOOR.x, y: GARDEN_DOOR.y, r: 24 });
-  // Dome, smoking by the office until the meeting (kind 'dome': scenes/colleagues.js)
-  { const dome = { kind: 'dome', team: 'dome', x: 17 * T + 8, y: 8 * T + 14, dir: 'd', home: 'd', set: buildFrames(DOME_PAL), keyAdd: 0, t: 0, smoke: 0.5, tile: I(17, 8) }; // (Dec 15) by the house's right corner, off the walkway
+  // Dome, smoking by the office until the meeting (kind 'dome': scenes/colleagues.js). (Dec 15) Right of the door, in front of the
+  // lower right window, in the snow at the foot of the wall (its tile is the house's already, so the walkway in front stays free);
+  // keyAdd: drawn in front of the house (sorted from y 144)
+  { const win = HOUSE_LIGHTS.reduce((a, b) => (b.y > a.y || (b.y === a.y && b.x > a.x) ? b : a)), x = Math.round(win.x + win.w / 2), y = HOUSE_WALL_Y + 4;
+    const dome = { kind: 'dome', team: 'dome', x, y, dir: 'd', home: 'd', set: buildFrames(DOME_PAL), keyAdd: 9 * T + 1 - y, t: 0, smoke: 0.5, tile: I(x / T | 0, y / T | 0) }; // (Dec 15) by the house's right corner, off the walkway
     dome.hs0 = hs[dome.tile]; hs[dome.tile] = Infinity; actors.push(dome); interact.push({ id: 'npc', ref: dome, r: 24 }); }
   interact.push({ id: 'pengate', x: 9 * T + 8, y: 29 * T, r: 24 });
   interact.push({ id: 'roost', x: 6 * T + 8, y: 29 * T + 8, r: 56 });
@@ -226,4 +232,4 @@ function gardenBellTick() {
   }
 }
 
-export { STAIR_LAMPS, buildGarden, enyaq, gardenBellTick, gate, penClosedEnt, penOpenEnt, train };
+export { HOUSE_LIGHTS, STAIR_LAMPS, buildGarden, enyaq, gardenBellTick, gate, penClosedEnt, penOpenEnt, train };

@@ -6,7 +6,7 @@ import { FR } from '../../sprites/player.js';
 import { pixText } from '../../engine/pixelfont.js';
 import { gateSpr } from '../../sprites/story.js';
 import { boardSpr, chairSpr, deskSpr, giftSpr, plantSpr, shelfSpr, tableSpr, winSpr } from '../../sprites/interior.js';
-import { HOUSE_AL, HOUSE_ART, HOUSE_SIGN } from '../../sprites/house-data.js';
+import { HOUSE_AL, HOUSE_ART, HOUSE_SIGN, HOUSE_WINDOWS } from '../../sprites/house-data.js';
 import { kfLogoSmall } from '../../sprites/logo.js';
 import { FENCE_AL, FENCE_ART, FENCE_PAL } from '../../sprites/fence-data.js';
 import { benchSpr, fenceSpr } from '../../sprites/objects.js';
@@ -103,6 +103,28 @@ const OFFICE = houseSpr(), GATE_C = tint(R.wood, () => gateSpr(false)), GATE_O =
   BOARD = tint(R.wood, boardSpr), SHELF = tint(R.shelf, shelfSpr), WIN = tint(R.win, winSpr),
   GIFT1 = tint(R.gift, () => giftSpr(9, 8, K5)), GIFT2 = tint(R.gift, () => giftSpr(7, 6, K8)), GIFT3 = tint(R.gift, () => giftSpr(8, 7, K3)),
   BENCH = tint(R.wood, benchSpr), ENYAQ = enyaqSpr();
+/* (Dec 15) the house's lit windows at night, like the stair lanterns (game/effects.js): for each window (its panes and mullions,
+   HOUSE_WINDOWS) a soft glow in the window's own shape, a rectangle with rounded corners fading out over WIN_R px the way a
+   lantern's glow does (white, by its alpha: the effects tint it and also cut the night out with it), and the panes alone, to make
+   them shine. In the sprite's coordinates */
+const WIN_R = 18, WIN_CORNER = 5;
+function windowGlow(w, h) {
+  const W = w + 2 * WIN_R, H = h + 2 * WIN_R, [c, g] = mk(W, H), im = g.createImageData(W, H), rr = Math.min(WIN_CORNER, w / 2, h / 2);
+  const stops = [[0, 1], [0.3, 0.55], [0.65, 0.18], [1, 0]];        // the lanterns' fall-off, from the window's edge outwards
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const qx = Math.abs(x + 0.5 - W / 2) - (w / 2 - rr), qy = Math.abs(y + 0.5 - H / 2) - (h / 2 - rr);
+    const d = Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - rr; // distance outside the rounded rectangle
+    const t = Math.max(0, d) / WIN_R; if (t >= 1) continue;
+    let a = 0; for (let i = 1; i < stops.length; i++) if (t <= stops[i][0]) { const [t0, a0] = stops[i - 1], [t1, a1] = stops[i]; a = a0 + (a1 - a0) * (t - t0) / (t1 - t0); break; }
+    const o = (y * W + x) * 4; im.data[o] = im.data[o + 1] = im.data[o + 2] = 255; im.data[o + 3] = Math.round(a * 255);
+  }
+  g.putImageData(im, 0, 0); return c;
+}
+const HOUSE_GLOWS = HOUSE_WINDOWS.map(([x, y, w, h]) => {
+  const [pc, pg] = mk(w, h), src = OFFICE.getContext('2d').getImageData(x, y, w, h).data;
+  for (let i = 0; i < w * h; i++) { const r = src[i * 4], gg = src[i * 4 + 1], b = src[i * 4 + 2]; if (src[i * 4 + 3] && r > 235 && gg > 180 && gg < 216 && b > 135 && b < 179) px(pg, i % w, i / w | 0, '#ffe08a'); }
+  return { x, y, w, h, R: WIN_R, glow: windowGlow(w, h), panes: pc };
+});
 const mkFence = n => tint(R.wood, () => fenceSpr(n)), mkFenceV = n => tint(R.wood, () => fenceVSpr(n));
 /* (Dec 15) the hen pen's new fence: Nico's fence_set_3 pieces (sprites/fence-data.js), halved, as drawn */
 function fencePiece(k) {
@@ -313,4 +335,4 @@ const CAT_DARK = tint(R.catDark, () => catSet({ c: K2, a: K4, e: K10 })), CAT_LI
 const ZSPR = sprite(5, 5, g => { r(g, 0, 0, 4, 1, K10); px(g, 3, 1, K10); px(g, 2, 2, K10); px(g, 1, 3, K10); r(g, 0, 4, 4, 1, K10); });
 const BED = tint(R.bed, () => sprite(28, 14, g => { r(g, 2, 4, 24, 9, K4); r(g, 4, 2, 20, 3, K4); r(g, 4, 4, 20, 7, K7); r(g, 2, 11, 24, 2, K3); r(g, 4, 2, 20, 1, K8); px(g, 6, 7, K6); px(g, 12, 8, K6); px(g, 18, 7, K6); }));
 
-export { penFence, penFenceV, penGateOpen, penGateShut, CHIMNEY, HOUSE_WALL_Y, smokePuff, snowPatch, GARDEN_DOOR, HOUSE_BASE_Y, HOUSE_TOP, HOUSE_X, BED, BENCH, BOARD, CAT_DARK, CAT_LIGHT, CHAIR, DESK, ENYAQ, GARAGE1, GARAGE2, GATE_C, GATE_O, GIFT1, GIFT2, GIFT3, HAMMOCK, HAMMOCK_CLOTH, HENHOUSE, LAMP, LIE, MOUNDS, NOTES, NOTE_COL, OFFICE, PERCH_Y, PLANT, REEDS, ROOST, ROOST_TOP, ROOST_X, SHELF, SLOT_X, SNOWMAN, TABLE, TRAIN_S, TRAIN_W, TRAIN_X, WIN, ZSPR, ZZ, mkFence, mkFenceV };
+export { HOUSE_GLOWS, penFence, penFenceV, penGateOpen, penGateShut, CHIMNEY, HOUSE_WALL_Y, smokePuff, snowPatch, GARDEN_DOOR, HOUSE_BASE_Y, HOUSE_TOP, HOUSE_X, BED, BENCH, BOARD, CAT_DARK, CAT_LIGHT, CHAIR, DESK, ENYAQ, GARAGE1, GARAGE2, GATE_C, GATE_O, GIFT1, GIFT2, GIFT3, HAMMOCK, HAMMOCK_CLOTH, HENHOUSE, LAMP, LIE, MOUNDS, NOTES, NOTE_COL, OFFICE, PERCH_Y, PLANT, REEDS, ROOST, ROOST_TOP, ROOST_X, SHELF, SLOT_X, SNOWMAN, TABLE, TRAIN_S, TRAIN_W, TRAIN_X, WIN, ZSPR, ZZ, mkFence, mkFenceV };

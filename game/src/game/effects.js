@@ -1,7 +1,7 @@
 /* Gloom, fog, the rainbow, snowfall, the phone, the flashlight and the other screen effects. */
 import { T, VH, VW, ctx } from '../engine/canvas.js';
 import { mk } from '../engine/gfx.js';
-import { MW, cur } from '../engine/tilemap.js';
+import { MW, actors, cur } from '../engine/tilemap.js';
 import { stickAng, stk } from '../engine/touch.js';
 import { NOTE_COL, ROOST_TOP, TRAIN_W } from '../scenes/garden/sprites.js';
 import { RM } from '../engine/i18n.js';
@@ -10,7 +10,7 @@ import { story } from './state.js';
 import { ovOpen, p } from './player.js';
 import { menuOpen } from './ui/menu.js';
 import { dlg } from './dialog.js';
-import { STAIR_LAMPS, train } from '../scenes/garden/map.js';
+import { HOUSE_LIGHTS, STAIR_LAMPS, train } from '../scenes/garden/map.js';
 import { drawGift } from './gift.js';
 
 /* ---------- gloom, fog and the rainbow ---------- */
@@ -134,6 +134,8 @@ function drawFlashlight(cx, cy) {
   for (const L of STAIR_LAMPS) { const x = L.x - cx, y = L.y - cy; if (x < -LAMP_R || x > VW + LAMP_R || y < -LAMP_R || y > VH + LAMP_R) continue;
     const gr = flG.createRadialGradient(x, y, 0, x, y, LAMP_R); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(0.35, 'rgba(0,0,0,.75)'); gr.addColorStop(0.7, 'rgba(0,0,0,.3)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
     flG.fillStyle = gr; flG.fillRect(x - LAMP_R, y - LAMP_R, LAMP_R * 2, LAMP_R * 2); }
+  // (Dec 15) ...and round the house's lit windows, in the windows' own shape (not on Dome in front of them: windowLight)
+  { const wl = windowLight(cx, cy); if (wl) { flG.globalAlpha = 0.85; flG.drawImage(wl.glow, 0, 0); flG.globalAlpha = 1; } }
   flG.globalCompositeOperation = 'source-over'; flG.imageSmoothingEnabled = false;
   ctx.drawImage(flCv, 0, 0);
   // the warm yellow of the torch's light over what it lights (the same soft shape, tinted)
@@ -149,7 +151,33 @@ function drawFlashlight(cx, cy) {
    under the lighter gloom, the glow is a little stronger so they still read as lit. k: the glow's strength */
 const lampsOn = () => cur.name === 'garden' && story.stage < 11 && !story.mg;
 const LAMP_R = 34; // how far a lantern's light reaches (px), centred on its glass, fading out to nothing
+/* (Dec 15) the light of the house's windows on screen, for this frame: their glows (white, by alpha) and their panes, each on a layer
+   of its own, with the silhouettes of the actors that stand in front of a window cut out of both (Dome: actors with a glowMask), so
+   the windows' light leaves them as they are. null when no window is on screen */
+let WL = null;
+function windowLight(cx, cy) {
+  if (cur.name !== 'garden' || !HOUSE_LIGHTS.length) return null;
+  if (!WL || WL.glow.width !== VW || WL.glow.height !== VH) { const [a, ag] = mk(VW, VH), [b, bg] = mk(VW, VH), [c, cg] = mk(VW, VH); WL = { glow: a, gg: ag, panes: b, pg: bg, warm: c, wg: cg }; }
+  if (WL.t === story.t && WL.cx === cx && WL.cy === cy) return WL.on ? WL : null;
+  WL.t = story.t; WL.cx = cx; WL.cy = cy; WL.on = false;
+  WL.gg.clearRect(0, 0, VW, VH); WL.pg.clearRect(0, 0, VW, VH);
+  for (const W of HOUSE_LIGHTS) {
+    const x = Math.round(W.x - cx), y = Math.round(W.y - cy); if (x - W.R > VW || y - W.R > VH || x + W.w + W.R < 0 || y + W.h + W.R < 0) continue;
+    WL.gg.drawImage(W.glow, x - W.R, y - W.R); WL.pg.drawImage(W.panes, x, y); WL.on = true;
+  }
+  if (!WL.on) return null;
+  for (const g of [WL.gg, WL.pg]) { g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; for (const n of actors) if (n.glowMask) n.glowMask(g, cx, cy); g.globalCompositeOperation = 'source-over'; }
+  return WL;
+}
 function drawLampGlow(cx, cy, k) {
+  // (Dec 15) the house's yellow-white windows glow the same way: a warm glow in the window's shape (a rounded rectangle fading out
+  // like a lantern's), and the panes shining; not on Dome in front of them (windowLight)
+  const wl = windowLight(cx, cy);
+  if (wl) {
+    wl.wg.globalCompositeOperation = 'copy'; wl.wg.drawImage(wl.glow, 0, 0); wl.wg.globalCompositeOperation = 'source-in'; wl.wg.fillStyle = 'rgb(255,192,74)'; wl.wg.fillRect(0, 0, VW, VH); wl.wg.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = Math.min(1, (0.3 + (RM ? 0 : 0.03 * Math.sin(story.t * 3))) * k); ctx.drawImage(wl.warm, 0, 0);
+    ctx.globalAlpha = 0.55; ctx.drawImage(wl.panes, 0, 0); ctx.globalAlpha = 1;
+  }
   for (const L of STAIR_LAMPS) {
     const x = L.x - cx, y = L.y - cy; if (x < -LAMP_R || x > VW + LAMP_R || y < -LAMP_R || y > VH + LAMP_R) continue;
     const a = Math.min(1, (0.3 + (RM ? 0 : 0.03 * Math.sin(story.t * 3 + L.x))) * k);
