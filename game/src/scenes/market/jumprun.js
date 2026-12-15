@@ -20,6 +20,7 @@ import { advance, dlg, tickDialog } from '../../game/dialog.js';
 import { preparePickup, trumpetNote } from '../../engine/audio/sounds.js';
 import { melodyNotes, noteOf, playMelodyNote } from '../../game/melodies.js';
 import { drawSnow } from '../../game/effects.js';
+import { bloom } from '../../game/bloom.js';
 import { setNear } from '../../game/interact.js';
 import { MGL, MGS, MG_FIN, MG_FLAGH, MG_GRAV, MG_POLE, MG_ROOFS, MG_RUN, MG_SONG, MG_WALK, mgHash, mgLevel, setMgLevel } from './jumprun-common.js';
 import { mgDim, mgSprites } from './jumprun-sprites.js';
@@ -285,6 +286,15 @@ function mgRender() {
   for (const x0 of L.lamps) { const x = x0 - cx; if (x > -10 && x < VW + 10) ctx.drawImage(mgDim(LAMP, 0.25), x - 1, gy - 27); }
   // the lanterns that mark the checkpoints
   for (const c of L.cps) { const x = c.x - cx; if (x < -10 || x > VW + 10) continue; ctx.fillStyle = '#4a3f55'; ctx.fillRect(x - 1, gy - 26, 2, 26); ctx.fillStyle = c.on ? '#ffd45e' : '#6b6580'; ctx.fillRect(x - 4, gy - 34, 8, 9); ctx.fillStyle = c.on ? '#fff6d0' : '#8f8aa3'; ctx.fillRect(x - 2, gy - 32, 4, 5); if (c.on && !RM && Math.floor(story.t * 3) % 2) { ctx.globalAlpha = 0.25; ctx.fillStyle = '#ffd45e'; ctx.fillRect(x - 9, gy - 38, 18, 17); ctx.globalAlpha = 1; } }
+  // (Dec 15) light bloom: the market is at night, so its lights glow (game/bloom.js), sized to this level's small scale: the street
+  // lamps (round their glass), the garland's lit bulbs and the lanterns once you have reached them
+  for (let i = 0; i < L.lamps.length; i++) {
+    const x = L.lamps[i] - cx; if (x < -60 || x > VW + 60) continue;
+    bloom(x + 3.5, gy - 20.5, 26, 0.62 + (RM ? 0 : 0.05 * Math.sin(story.t * 3 + L.lamps[i]))); // (stronger than the garden's: the market's facades are light)
+    const nx = (L.lamps[i + 1] || L.lamps[i] + 250) - cx;
+    for (let k = 0; k <= 22; k += 4) { const t = k / 22, qx = x + 3 + (nx - x) * t, qy = gy - 24 + Math.sin(t * Math.PI) * 7; if (qx > -8 && qx < VW + 8) bloom(qx + 1, qy + 1, 7, 0.6, k % 8 === 0 ? '255,212,94' : '255,120,128'); }
+  }
+  for (const c of L.cps) { const x = c.x - cx; if (c.on && x > -30 && x < VW + 30) bloom(x, gy - 30, 28, 0.6); }
   const c0 = Math.max(0, Math.floor(cx / T)), c1 = Math.min(L.cells - 1, c0 + Math.ceil(VW / T) + 1);
   // the market street below the roofs: stalls, the crowd and the cobbles
   const sb = gy + 46;

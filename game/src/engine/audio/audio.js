@@ -32,6 +32,7 @@
  * @property {(scene: string) => Promise<any>} loadMidi                  load audio/midi/ke_midi_[scene].midi (parsed)
  * @property {(scene: string) => any} midi                              the parsed melody once loaded, else null
  * @property {(bus: string, value: number) => any} setVolume             'master' | 'music' | 'fx' | 'stinger' | 'sampler'
+ * @property {(n?: number) => number[]} [musicBands]                    the music as it sounds now: n bands 40 Hz-8 kHz, 0..1 (band 0 = bass)
  */
 
 import { TRANSITIONS } from '../../AudioSettings.js';
@@ -127,6 +128,8 @@ const gameAudio = {
   loadMidi(scene) { return guard('loadMidi', () => (backend.loadMidi ? backend.loadMidi(scene) : null), null) || Promise.resolve(null); },
   midi(scene) { return guard('midi', () => (backend.midi ? backend.midi(scene) : null), null); },
   setVolume(bus, value) { return guard('setVolume', () => backend.setVolume(bus, value)); },
+  /** (Dec 15) the music as it sounds right now: n bands (40 Hz-8 kHz, 0..1, band 0 = the bass); null without the engine */
+  musicBands(n) { return guard('musicBands', () => (backend.musicBands ? backend.musicBands(n) : null), null); },
 };
 
 export { gameAudio, NULL_BACKEND };

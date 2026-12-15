@@ -2,6 +2,7 @@
 import { VH, VW, ctx } from '../../engine/canvas.js';
 import { INK } from '../../engine/palette.js';
 import { mk } from '../../engine/gfx.js';
+import { bloom } from '../../game/bloom.js';
 import { down } from '../../engine/input.js';
 import { RM, tr } from '../../engine/i18n.js';
 import { story } from '../../game/state.js';
@@ -146,7 +147,8 @@ function rcSeg(m, n, abs) {
       rcSpr(img, x, by, w, h, fi);
       const hx = o.t === 'lampL' ? x + w * (15.5 - 9) / 18 : o.t === 'lampR' ? x - w * (9 - 1.5) / 18 : x - w * 0.5 + w * 1.5 / 18, hy = by - h * 46 / 52;
       const gr = Math.max(2, 7 * ws * sA / 14); ctx.globalAlpha = fade * 0.28; ctx.fillStyle = '#ffe7a0'; ctx.fillRect(Math.round(hx - gr), Math.round(hy - gr * 0.6), Math.round(gr * 2), Math.round(gr * 1.2)); ctx.globalAlpha = fade * 0.5; ctx.fillRect(Math.round(hx - gr * 0.4), Math.round(hy - gr * 0.25), Math.max(1, Math.round(gr * 0.8)), Math.max(1, Math.round(gr * 0.5))); ctx.globalAlpha = fade;
-      if (o.t === 'lampM') { const hx2 = x + w * 0.5 - w * 1.5 / 18; ctx.globalAlpha = fade * 0.28; ctx.fillRect(Math.round(hx2 - gr), Math.round(hy - gr * 0.6), Math.round(gr * 2), Math.round(gr * 1.2)); ctx.globalAlpha = fade; }
+      if (o.t === 'lampM') { const hx2 = x + w * 0.5 - w * 1.5 / 18; ctx.globalAlpha = fade * 0.28; ctx.fillRect(Math.round(hx2 - gr), Math.round(hy - gr * 0.6), Math.round(gr * 2), Math.round(gr * 1.2)); ctx.globalAlpha = fade; bloom(hx2, hy, gr * 4.5, fade * 0.32); }
+      bloom(hx, hy, gr * 4.5, fade * 0.32); ctx.globalAlpha = fade; // (Dec 15) the night race: each lamp's bloom (game/bloom.js), its size with the lamp's (perspective)
     }
   }
   const bk = V.bk[n];

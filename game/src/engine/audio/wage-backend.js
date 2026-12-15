@@ -45,6 +45,7 @@ function createWageBackend(audio, { synthBus = null, uiBus = null } = {}) {
     if (sc.ambience) sc.ambience = { ...(typeof sc.ambience === 'object' ? sc.ambience : {}), volume: ambienceLevel(id) };
   }
   let enabled = true, menuPaused = false, menuFiltered = false, awayPaused = false, musicDuck = 1;
+  let anl = null, anlBuf = null; // (Dec 15) musicBands' analyser
   let requested = null, override = null, playing = null, loading = null, prefetchWish = null, loadingSince = 0, lastSceneLoad = null;
   const listeners = new Set();
   const notify = () => { for (const fn of listeners) { try { fn(); } catch (e) {} } };
@@ -246,6 +247,21 @@ function createWageBackend(audio, { synthBus = null, uiBus = null } = {}) {
     hasSampler() { const s = scene(), sm = s && s.sampler && s.sampler.sampler; try { return !!(sm && sm.describe().length); } catch (e) { return false; } },
     /* the music bus times level (1 = no ducking), on top of the mixer and the menu pause */
     duckMusic(level, fade = 0.3) { musicDuck = clamp01(level); applyBus('music', fade); notify(); },
+    /* (Dec 15) what the music sounds like right now, for things that move with it (the studio's speakers and screens): n bands,
+       log-spaced from 40 Hz to 8 kHz, each 0..1 (band 0: the bass, the kick). An analyser tapped off the music bus, made on the
+       first call; it only listens. */
+    musicBands(n = 8) {
+      if (!anl) { anl = audio.ctx.createAnalyser(); anl.fftSize = 1024; anl.smoothingTimeConstant = 0.3; anl.minDecibels = -85; anl.maxDecibels = -5; /* a wide range: loud bass doesn't clip, the kick stands out */ audio.buses.music.connect(anl); anlBuf = new Uint8Array(anl.frequencyBinCount); }
+      anl.getByteFrequencyData(anlBuf);
+      const hz = audio.ctx.sampleRate / anl.fftSize, out = new Array(n);
+      for (let i = 0; i < n; i++) {
+        const f0 = 40 * Math.pow(200, i / n), f1 = 40 * Math.pow(200, (i + 1) / n);
+        const b0 = Math.max(1, Math.floor(f0 / hz)), b1 = Math.max(b0 + 1, Math.ceil(f1 / hz)); let s = 0;
+        for (let b = b0; b < b1 && b < anlBuf.length; b++) s += anlBuf[b];
+        out[i] = s / (b1 - b0) / 255;
+      }
+      return out;
+    },
     allNotesOff() { const s = scene(); if (s) s.sampler.allNotesOff(); },
     /* kind: 'away' (phone upright: everything suspended), 'menu' (the pause menu: MENU_AUDIO, the band filter by
        default), 'studio' (the KE Studio computer: music and atmospheres duck, its instruments play clearly) */

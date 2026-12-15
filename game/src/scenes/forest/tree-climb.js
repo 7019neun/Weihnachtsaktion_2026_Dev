@@ -6,6 +6,7 @@ import { FR } from '../../sprites/player.js';
 import { down, setUseEdge, useEdge } from '../../engine/input.js';
 import { RM, tr } from '../../engine/i18n.js';
 import { gDisc } from '../../game/gear.js';
+import { bloom } from '../../game/bloom.js';
 import { setQSig, story } from '../../game/state.js';
 import { registerMinigame, registerMission } from '../../game/minigames.js';
 import { toast } from '../../game/hud.js';
@@ -40,6 +41,9 @@ const HJ_W = 180, VW = HJ_W, HJ_LEAD = 150, HJ_FALL = 180; // HJ_FALL: how far b
 const HJ_DX0 = 56, HJ_DX1 = 70;
 const hjH = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 const HJ_STOPS = [[0, [40, 31, 38]], [500, [34, 52, 44]], [1100, [30, 72, 54]], [1800, [46, 106, 72]], [2500, [96, 150, 98]], [2850, [78, 100, 130]], [3150, [56, 62, 122]], [3500, [38, 36, 92]], [3800, [138, 88, 112]], [4000, [236, 152, 96]], [4300, [252, 220, 146]]];
+/* (Dec 15) how dark the sky is at height a (0 bright … 1 dark), by its colour: the light bloom (game/bloom.js) only shows where
+   it is dark, at the forest floor and at dusk near the top */
+function hjDark(a) { const c = hjBg(a), lum = (0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]) / 255; return Math.max(0, Math.min(1, (0.42 - lum) / 0.25)); }
 function hjBg(a) {
   a /= HJ_ZS;
   if (a <= 0) return HJ_STOPS[0][1];
@@ -250,7 +254,7 @@ function hjRender() {
   if (g0 < VH + 40) {
     ctx.fillStyle = '#2a2024'; hjFr(-ox, g0 + 2, SW, VH - g0); ctx.fillStyle = '#3a2c30'; hjFr(-ox, g0 + 2, SW, 3); ctx.fillStyle = '#4a7a4a'; hjFr(-ox, g0 - 1, SW, 3);
     for (let i = 0; i < 18; i++) { const x = -ox + hjH(i * 5.3) * SW, h = 3 + ((hjH(i * 2.1) * 6) | 0); tgR(x, g0 - 1 - h, 1, h, '#5fa05a'); tgR(x + 1, g0 - h, 1, h - 1, '#4a8a4a'); }
-    for (let i = 0; i < 7; i++) { const x = -ox + hjH(i * 11.3 + 2) * SW; if (Math.abs(x - cxT) < 46) continue; ctx.globalAlpha = 0.25 + 0.15 * Math.sin(story.t * 2 + i); hjDisc(x, g0 - 4, 6, '#ff9ad5'); ctx.globalAlpha = 1; tgR(x - 2, g0 - 5, 5, 2, '#ff9ad5'); tgR(x, g0 - 3, 1, 3, '#f0e6d8'); }
+    for (let i = 0; i < 7; i++) { const x = -ox + hjH(i * 11.3 + 2) * SW; if (Math.abs(x - cxT) < 46) continue; ctx.globalAlpha = 0.25 + 0.15 * Math.sin(story.t * 2 + i); hjDisc(x, g0 - 4, 6, '#ff9ad5'); ctx.globalAlpha = 1; bloom(x, g0 - 4, 14, 0.28 * hjDark(0), '255,154,213'); tgR(x - 2, g0 - 5, 5, 2, '#ff9ad5'); tgR(x, g0 - 3, 1, 3, '#f0e6d8'); }
     ctx.fillStyle = '#8f8a82'; hjFr(cxT - 46, g0 - 2, 92, 8); ctx.fillStyle = '#b8b2a8'; hjFr(cxT - 46, g0 - 2, 92, 1); ctx.fillStyle = '#6e6a64'; hjFr(cxT - 46, g0 + 5, 92, 1); // the tower's concrete foundation
   }
   // THE STUTTGART TV TOWER (Nov 30, after a reference photo), drawn instead of the big tree; the layout (all platforms) is unchanged.
@@ -317,7 +321,7 @@ function hjRender() {
   ctx.globalAlpha = 1;
   // fireflies at dusk
   const ff = Math.max(0, Math.min(1, (aZ - 2800) / 300)) * Math.max(0, Math.min(1, (4000 - aZ) / 300));
-  if (ff > 0) for (let i = 0; i < 16; i++) { const x = -ox + hjH(i * 4.4) * SW + Math.sin(story.t * 0.7 + i) * 10, y2 = ((hjH(i * 6.6) * VH * 1.2 + cam * 0.6 * (0.5 + hjH(i) * 0.5)) % (VH + 20)); ctx.globalAlpha = ff * (0.35 + 0.35 * Math.sin(story.t * 3 + i * 2)); hjDisc(Math.round(x), Math.round(VH - y2), 3, '#e8ff9a'); ctx.globalAlpha = ff; tgR(x, VH - y2, 1, 1, '#ffffe0'); }
+  if (ff > 0) for (let i = 0; i < 16; i++) { const x = -ox + hjH(i * 4.4) * SW + Math.sin(story.t * 0.7 + i) * 10, y2 = ((hjH(i * 6.6) * VH * 1.2 + cam * 0.6 * (0.5 + hjH(i) * 0.5)) % (VH + 20)); ctx.globalAlpha = ff * (0.35 + 0.35 * Math.sin(story.t * 3 + i * 2)); hjDisc(Math.round(x), Math.round(VH - y2), 3, '#e8ff9a'); bloom(x, VH - y2, 7, ff * hjDark(aMid) * (0.3 + 0.25 * Math.sin(story.t * 3 + i * 2)), '232,255,154'); ctx.globalAlpha = ff; tgR(x, VH - y2, 1, 1, '#ffffe0'); }
   ctx.globalAlpha = 1;
   // branches
   for (const p of m.P) {
@@ -338,7 +342,7 @@ function hjRender() {
     if (p.type === 'move') { ctx.globalAlpha = 0.6 + 0.4 * Math.sin(story.t * 4 + p.id); tgR(x0 + 2, s + 1, 1, 1, '#e8ffb0'); tgR(x0 + p.w - 3, s + 1, 1, 1, '#e8ffb0'); ctx.globalAlpha = 1; }
     if (p.type === 'cp') {
       const lx = x0 + p.w - 6, lit = p.lit || m.cp === p;
-      tgR(lx, s - 14, 1, 8, '#4a3024'); tgR(lx - 3, s - 8, 7, 8, lit ? '#ffd25a' : '#8a7a5a'); tgR(lx - 3, s - 8, 7, 1, '#4a3024'); tgR(lx - 3, s - 1, 7, 1, '#4a3024'); if (lit) { ctx.globalAlpha = 0.25 + 0.1 * Math.sin(story.t * 6); hjDisc(lx, s - 4, 11, '#ffd25a'); ctx.globalAlpha = 1; tgR(lx - 1, s - 6, 3, 4, '#fff6c8'); }
+      tgR(lx, s - 14, 1, 8, '#4a3024'); tgR(lx - 3, s - 8, 7, 8, lit ? '#ffd25a' : '#8a7a5a'); tgR(lx - 3, s - 8, 7, 1, '#4a3024'); tgR(lx - 3, s - 1, 7, 1, '#4a3024'); if (lit) { ctx.globalAlpha = 0.25 + 0.1 * Math.sin(story.t * 6); hjDisc(lx, s - 4, 11, '#ffd25a'); ctx.globalAlpha = 1; tgR(lx - 1, s - 6, 3, 4, '#fff6c8'); bloom(lx, s - 4, 28, 0.4 * hjDark(p.y)); } // (Dec 15) its bloom, where it is dark
     }
     if (p.type === 'goal') {
       ctx.globalAlpha = 0.18 + 0.06 * Math.sin(story.t * 3); for (let k = 0; k < 7; k++) { const ax = k - 3; ctx.fillStyle = '#fff2b8'; for (let h = 0; h < 90; h += 2) hjFr(px + ax * (6 + h * 0.35), s - h, 3, 2); } ctx.globalAlpha = 1;
