@@ -104,42 +104,34 @@ const OFFICE = houseSpr(), GATE_C = tint(R.wood, () => gateSpr(false)), GATE_O =
   GIFT1 = tint(R.gift, () => giftSpr(9, 8, K5)), GIFT2 = tint(R.gift, () => giftSpr(7, 6, K8)), GIFT3 = tint(R.gift, () => giftSpr(8, 7, K3)),
   BENCH = tint(R.wood, benchSpr), ENYAQ = enyaqSpr();
 const mkFence = n => tint(R.wood, () => fenceSpr(n)), mkFenceV = n => tint(R.wood, () => fenceVSpr(n));
-/* (Dec 15) the hen pen's new fence: Nico's fence_v2 pieces (sprites/fence-data.js), as drawn */
+/* (Dec 15) the hen pen's new fence: Nico's fence_set_3 pieces (sprites/fence-data.js), halved, as drawn */
 function fencePiece(k) {
   const rows = FENCE_ART[k], n = FENCE_AL.length, h = rows.length, w = rows[0].length / 2, [c, g] = mk(w, h);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const a = rows[y][2 * x], b = rows[y][2 * x + 1]; if (a !== '.') px(g, x, y, FENCE_PAL[FENCE_AL.indexOf(a) * n + FENCE_AL.indexOf(b)]); }
-  return c;
-}
-const FP_ = {}; ['POST', 'RAILS', 'VPOST', 'GPOST', 'GPANEL', 'LPOST', 'GEDGE'].forEach(k => { FP_[k] = fencePiece(k); });
-// a run along x over n tiles: a post on every tile edge (centred on it, 7 px), the two rails between; 20 px tall, its foot on the last row
-function penFence(n) {
-  const P = FP_.POST, w = n * 16 + P.width, [c, g] = mk(w, P.height);
-  for (let i = 0; i < n; i++) g.drawImage(FP_.RAILS, i * 16 + P.width - 1, 0, 16 - P.width + 2, P.height);
-  for (let i = 0; i <= n; i++) g.drawImage(P, i * 16, 0);
   c.pad = 0; return c;
 }
-// a run along y with n posts, seen from the side: a post on every tile, the rails running away from you between them (a narrow bar
-// at rail height, as in Nico's side piece); each post in front of the one behind it. Its last post's foot is the sprite's bottom
-function penFenceV(n) {
-  const P = FP_.VPOST, [c, g] = mk(P.width, (n - 1) * 16 + P.height), R = FP_.RAILS, mid = P.width >> 1;
-  for (let i = 0; i < n - 1; i++) for (const ry of [3, 10]) g.drawImage(R, 4, ry, 2, 3, mid - 1, i * 16 + ry, 3, 16 + 2); // the rails, end-on
-  for (let i = 0; i < n; i++) g.drawImage(P, 0, i * 16);
-  c.pad = 0; return c;
+const FP_ = {}; ['POST', 'BRACE', 'LATCH', 'GATE', 'VSIDE', 'VGATE'].forEach(k => { FP_[k] = fencePiece(k); });
+// a run along x: posts centred on x = 0 and x = len (the corners) and evenly between, about 21 px apart (Nico's section), the braced
+// section stretched to fit between them; 25 px tall, its foot on the sprite's bottom; the sprite starts half a post left of x = 0
+function penFence(len) {
+  const P = FP_.POST, n = Math.max(1, Math.round(len / 21)), w = len + P.width, [c, g] = mk(w, P.height), half = P.width >> 1;
+  for (let i = 0; i < n; i++) { const a = Math.round(i * len / n) + P.width, b = Math.round((i + 1) * len / n); g.drawImage(FP_.BRACE, a - 1, 0, b - a + 2, P.height); }
+  for (let i = 0; i <= n; i++) g.drawImage(P, Math.round(i * len / n), 0);
+  c.half = half; c.pad = 0; return c;
 }
-// the pen's gate in its east side (2 tiles), shut: the thick hinge post at the top, the gate seen edge-on running down to the latch post
-function penGateShut() {
-  const E = FP_.GEDGE, L = FP_.VPOST, [c, g] = mk(E.width, 32 + L.height - 8);
-  for (let y = 10; y < 28; y += 6) g.drawImage(E, 7, 0, 4, E.height, 7 - 3, y, 4, E.height - 8); // the gate's edge, its planks one behind the other
-  g.drawImage(FP_.GPOST, 0, 0, 7, E.height, 0, 0, 7, E.height);                                    // the hinge post (its left 7 px)
-  g.drawImage(L, 0, 32 - 8);                                                                         // the latch post
-  c.pad = 0; return c;
+// (Dec 15) a run along y, seen from the side: Nico's side piece as drawn (a post with the rails above it) repeated close together,
+// about every 16 px down to foot y1, each one in front of the one behind it; none on the corner post at y0 (Dec 15: its rails stuck
+// out above the run along x there). Returns the sprite and its top (y of the map)
+const SIDE_STEP = 16;
+function penFenceV(y0, y1) {
+  const P = FP_.VSIDE, n = Math.max(1, Math.round((y1 - y0) / SIDE_STEP)), top = Math.round(y0 + (y1 - y0) / n) - P.height, [c, g] = mk(P.width, y1 - top);
+  for (let i = 1; i <= n; i++) g.drawImage(P, 0, Math.round(y0 + (y1 - y0) * i / n) - P.height - top);
+  c.pad = 0; return { spr: c, top };
 }
-// ...and open: swung out east into the yard, so you see its front: the hinge post, then the gate
-function penGateOpen() {
-  const G = FP_.GPOST, Pn = FP_.GPANEL, [c, g] = mk(G.width - 2 + Pn.width, G.height);
-  g.drawImage(Pn, G.width - 2, 0); g.drawImage(G, 0, 0);
-  c.pad = 0; return c;
-}
+// the pen's gate in its east side, shut: Nico's side piece of the gate as drawn, the gate edge-on above its latch post (foot y)
+function penGateShut() { return FP_.VGATE; }
+// ...and open: swung out east into the yard, so you see its front: the hinge post and the picket gate
+function penGateOpen() { const c = FP_.GATE; return c; }
 
 /* ---------- the Stadtbahn ---------- */
 function trainSpr() { // a two-car Stuttgart Stadtbahn, yellow, black window band, grey roof. Tall enough to hide the player standing on the platform behind it

@@ -73,20 +73,24 @@ function buildGarden() {
   train = addEnt(TRAIN_S, MW * T + 24, 39 * T, 39 * T + 54, 'train'); train.clip = true;
 
   // level 2: the hen pen with the roost, and the yard beside it
-  // (Dec 15) Nico's new fence (fence_v2): the runs along x with a post on every tile edge, the sides seen from the side; collision as before
-  const FP = penFence(7), fx = 2 * T + 8 - (FP.width - 7 * T) / 2 | 0;            // posts on x = 2.5 .. 9.5 tiles: the side runs' lines
-  addEnt(FP, fx, 27 * T - FP.height + 1, 27 * T, 'fence'); solid(2, 26, 8, 1, Infinity);
-  addEnt(FP, fx, 32 * T - FP.height + 1, 32 * T, 'fence'); solid(2, 31, 8, 1, Infinity);
+  // (Dec 15) Nico's new fence (fence_set_3): the runs along x with their corner posts on the side runs' lines, the sides seen from
+  // the side; collision as before
   const vx = x => x * T + 8 - 3;                                                    // a side run's posts centred on the tile
-  const sideRun = (x, y0, y1) => { const V = penFenceV(y1 - y0 + 1); addEnt(V, vx(x), y1 * T - V.height, y1 * T - 1, 'fence'); }; // posts with their feet on rows y0..y1 (tile tops)
-  sideRun(2, 28, 31); solid(2, 26, 1, 6, Infinity);                                 // between the corner posts of the two runs along x (feet on 27 and 32)
-  sideRun(9, 28, 28); sideRun(9, 31, 31); solid(9, 26, 1, 2, Infinity); solid(9, 30, 1, 2, Infinity);
+  { const FP = penFence(7 * T); [27, 32].forEach(r => addEnt(FP, 2 * T + 8 - FP.half, r * T - FP.height + 1, r * T, 'fence')); }
+  solid(2, 26, 8, 1, Infinity); solid(2, 31, 8, 1, Infinity);
+  // the side runs: Nico's side piece repeated close together, from corner post to corner post (feet on 27 and 32); the east side with
+  // the gate: the side run up to the hinge post (foot on 28), the gate shut edge-on above its latch post (foot 35 px further down, so
+  // the gate's edge reaches back to the hinge post), the side run on from the latch post
+  const HINGE = 28 * T, LATCH = HINGE + 35;
+  const sideRun = (x, y0, y1) => { const V = penFenceV(y0, y1); addEnt(V.spr, vx(x) + 1, V.top, y1 - 1, 'fence'); };
+  sideRun(2, 27 * T, 32 * T); solid(2, 26, 1, 6, Infinity);
+  sideRun(9, 27 * T, HINGE); sideRun(9, LATCH, 32 * T); solid(9, 26, 1, 2, Infinity); solid(9, 30, 1, 2, Infinity);
   fill(3, 27, 6, 4, 5);
   addEnt(HENHOUSE, 3 * T + 2, 28 * T - 18, 29 * T - 2, 'soft'); solid(3, 27, 3, 2, Infinity);
   roostEnt = addEnt(ROOST, ROOST_X, ROOST_TOP, ROOST_TOP + 12, 'fence', ROOST_X + 48); roostEnt.after = (cx, cy) => drawRoostExtras(cx, cy); solid(3, 30, 6, 1, Infinity);
   { const O = penGateOpen(), C = penGateShut();                                    // (Dec 15) the pen's gate (east side, rows 28-29), Nico's pieces
-    penOpenEnt = addEnt(O, vx(9) - 1, 28 * T + 4 - O.height, 28 * T + 4, 'fence');   // swung wide open into the yard
-    penClosedEnt = addEnt(C, vx(9) - 1, 28 * T + 4 - 29, 30 * T + 4, 'fence'); penClosedEnt.hidden = true; } // ...and shut
+    penOpenEnt = addEnt(O, vx(9) - 1, HINGE - O.height, HINGE + 1, 'fence');          // swung wide open into the yard: its front, the log on its right too
+    penClosedEnt = addEnt(C, vx(9) + 1, LATCH - C.height, 32 * T, 'fence'); penClosedEnt.hidden = true; } // ...and shut: edge-on, over the latch post
   placeXmas(addEnt, XMAS_HALF, 14 * T + 8, 28 * T); hs[I(14, 27)] = Infinity; // (Dec 14) Nico's decorated tree (sprites/trees.js)
   [[11, 26], [15, 31], [11, 32]].forEach(([x, y]) => placeBush(addEnt, x, y)); // no collision: you walk through bushes (Dec 14: Nico's)
 
