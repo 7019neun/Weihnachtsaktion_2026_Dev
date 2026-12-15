@@ -66,7 +66,7 @@ The id is the `[scene]` part of every file name (`ke_st_[scene]_layer_0.wav`, `k
 | Id | When | Where it is decided |
 |---|---|---|
 | `title` | title screen (before Play) | `game/audio.js` |
-| `credits` | the credits (from the menu or the end card); silent until its files are delivered | `game/audio.js` (`creditsOpen()`, `game/ui/credits.js`) |
+| `credits` | the credits (from the menu or the end card); silent until its files are delivered. Its music: `soundtrack/ke_st_credits_layer_0.wav` (+ `ke_st_credits.json`), see "Credits music" below | `game/audio.js` (`creditsOpen()`, `game/ui/credits.js`) |
 | `map` | the travel map is open (over any scene); layers: the base + one per recorded place | `game/audio.js` (`LAYERS`) |
 | `garden_dark` / `garden_bright` | the garden: dark for the whole game, bright only from the ending on, when the rainbow appears (`story.stage >= 11`) | `MAP_AUDIO` in `game/audio.js`. Dark: the garden soundtrack (layers = base + one per hen picked up) and `ke_amb_garden_dark`. Bright: `ke_amb_garden_bright`, its soundtrack `ke_st_garden_bright_layer_0.wav` when it is rendered |
 | `office` | the office (meeting, after the jingle) | map name |
@@ -291,3 +291,17 @@ Open points for sound design:
   (the hen scale `SCALE`) and the trumpet plays Jingle Bells from `JB` (`engine/audio/sounds.js`). If the
   recordings are in Eb, these notes need to move as well, or the spec gets an exception.
 - The six arcade games in `assets/arcade/` are whole documents with their own sound; they are not part of this.
+
+## Credits music
+
+The credits (`game/ui/credits.js`, opened from Menu > Settings > Credits and from the end card) are their own audio scene,
+`credits`. Everything is wired; only the files are missing, so the credits are silent for now:
+
+1. Put the loop into `assets/audio/soundtrack/`: `ke_st_credits_layer_0.wav` (16-bit, at most 90 s, it loops while the
+   credits are open). More layers are possible (`_layer_1` …), like any soundtrack; without a layer rule the scene plays layer 0.
+2. Add its description `ke_st_credits.json` (bpm, bars, beatsPerBar, key: copy another `ke_st_*.json`).
+3. Run `npm run audio:check` in `game/` (writes it into `manifest.json`).
+
+Opening the credits crossfades from the scene's music into it, closing them crossfades back. After the ending its files
+are downloaded first in the background (`NEXT.garden_bright` in `game/audio.js`), so it starts right away from the end
+card. Its level: `LEVELS` / the mixer like every soundtrack. The scroll always takes `CR_DURATION` = 77 s from opening to the last name (`game/ui/credits.js`), whatever the list's length, so a 77 s piece fits it exactly.

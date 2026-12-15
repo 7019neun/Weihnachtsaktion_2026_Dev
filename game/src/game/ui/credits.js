@@ -9,10 +9,12 @@ import { RM, tr } from '../../engine/i18n.js';
 import { CREDITS, CREDITS_TITLE } from '../../data/credits.js';
 
 /* ---------- (Dec 15) the credit scroll: the roles and names from data/credits.js, in the current language ----------
-   It scrolls up by itself (CR_SPEED px a second) and starts again from the top after a pause at the end; touching,
+   It scrolls up by itself and starts again from the top after a pause at the end. (Dec 15) Its speed adapts to the list:
+   from opening the credits to the last name it always takes CR_DURATION seconds (the short wait at the start included),
+   however many roles and names data/credits.js has, and on any screen size. Touching,
    dragging or the mouse wheel takes over and the scroll goes on by itself CR_IDLE seconds later.
    Reduced motion: no auto scroll, the list just scrolls by hand. */
-const CR_SPEED = 28, CR_IDLE = 2.5, CR_END_PAUSE = 2.5;
+const CR_DURATION = 77, CR_START = 1.2, CR_IDLE = 2.5, CR_END_PAUSE = 2.5; // seconds: the whole scroll, the wait before it starts
 function fillCredits() {
   const list = $('crlist'); list.textContent = '';
   const add = (cls, text) => { const d = document.createElement('div'); d.className = cls; d.textContent = text; list.appendChild(d); return d; };
@@ -31,9 +33,9 @@ function crTick(now) {
   if (crIdle > 0) { crIdle -= dt; crPos = el.scrollTop; return; }
   const max = el.scrollHeight - el.clientHeight; if (max <= 0) return;
   if (crPos >= max) { crHold += dt; if (crHold >= CR_END_PAUSE) { crHold = 0; crPos = 0; el.scrollTop = 0; } return; }
-  crPos = Math.min(max, crPos + CR_SPEED * dt); el.scrollTop = crPos;
+  crPos = Math.min(max, crPos + max / (CR_DURATION - CR_START) * dt); el.scrollTop = crPos; // px a second: the whole height in the time left
 }
-function crStart() { fillCredits(); const el = $('crscroll'); el.scrollTop = 0; crPos = 0; crIdle = 1.2; crHold = 0; crLast = 0; if (!RM && !crRaf) crRaf = requestAnimationFrame(crTick); }
+function crStart() { fillCredits(); const el = $('crscroll'); el.scrollTop = 0; crPos = 0; crIdle = CR_START; crHold = 0; crLast = 0; if (!RM && !crRaf) crRaf = requestAnimationFrame(crTick); }
 function crStop() { if (crRaf) cancelAnimationFrame(crRaf); crRaf = 0; }
 ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach(ev => $('crscroll').addEventListener(ev, () => { crIdle = CR_IDLE; }, { passive: true }));
 

@@ -81,7 +81,7 @@ const NEXT = {
   intro: ['garden_dark', 'map'], // the intro cutscene has no sound of its own
   outro: ['office'], // nor does the outro
   garden_dark: ['garden_bright', 'office'],
-  garden_bright: ['forest', 'market', 'race'],
+  garden_bright: ['credits', 'forest', 'market', 'race'], // the end card's Credits button: its music ready first (Dec 15)
   map: ['forest', 'market', 'race', 'garden_bright'],
 };
 let lastScene, lastBackend;
