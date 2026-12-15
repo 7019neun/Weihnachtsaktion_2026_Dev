@@ -65,7 +65,7 @@ function drawDome(n, cx, cy) {
   const glow = RM || Math.floor(n.t * 2.5) % 3; ctx.fillStyle = glow ? '#e8707c' : '#f0b26a'; ctx.fillRect(x + 10, y - 14, 1, 2); ctx.fillStyle = glow ? '#f0b26a' : '#ffe08a'; ctx.fillRect(x + 10, y - 13, 1, 1);
   jointSmoke(n, x, y);
 }
-registerActorKind('dome', { update: updateDome, draw: drawDome });
+registerActorKind('dome', { update: updateDome, draw: drawDome, pose: n => n.gone ? null : { spr: n.set[n.dir].stand, x: Math.round(n.x) - 9, y: Math.round(n.y) - 25, fx: n.x, fy: n.y } }); // pose: his torch shadow (game/draw.js actorPose)
 
 /* the office door (or Dome himself), the first time while he is there: his line, then in you go */
 registerUseHandler(it => {

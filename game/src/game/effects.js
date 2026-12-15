@@ -9,6 +9,7 @@ import { SCENES } from '../data/dialogue.js';
 import { story } from './state.js';
 import { ovOpen, p } from './player.js';
 import { menuOpen } from './ui/menu.js';
+import { actorPose } from './draw.js';
 import { dlg } from './dialog.js';
 import { HOUSE_LIGHTS, STAIR_LAMPS, train } from '../scenes/garden/map.js';
 import { drawGift } from './gift.js';
@@ -104,7 +105,8 @@ function flBeamOn() {
    transform that keeps its foot in place and its width on the ground where it stands (along x: a fence's shadow stays on the
    fence's line and only shears, it doesn't turn), and lays its height flat along the light's direction (longer the further it
    is from the torch). Things whose sprite is not one upright object (a fence run seen from the side) list their upright parts
-   in e.shadows ({ spr, x, top, base, cx } each), which cast instead. The objects' own silhouettes are then cut out again (the lit side stays lit, the shadows
+   in e.shadows ({ spr, x, top, base, cx } each), which cast instead. The characters (hens, the cat, Dome, visitors) cast their
+   picture of this frame the same way (game/draw.js actorPose); not the hens you carry, and not you (you hold the torch). The objects' own silhouettes are then cut out again (the lit side stays lit, the shadows
    fall on the ground), the layer is masked by the beam's soft shape (only where the torch shines) and added to the night.
    Per frame: a handful of small drawImage calls and a few full-screen composites, like the beam itself.
    lx, ly: the torch on the ground (screen px); ca, sa: the beam's direction; S: the beam masks' scale (FL_SOFT) */
@@ -136,6 +138,16 @@ function beamShadows(cx, cy, lx, ly, ca, sa, S) {
       if (od > SH_REACH || od < 3 || (odx * ca + ody * sa) / od < 0.2 && od > 16) continue; // out of reach, or behind the torch
       cast(o, ox, oy, odx, ody, od);
     }
+  }
+  for (const n of actors) {
+    if (n.hidden || n.gone || n.st === 'carried') continue;
+    const P = actorPose(n); if (!P || !P.spr) continue;
+    const pd = P.spr.pad || 0, o = { spr: P.spr, x: P.x + pd, top: P.y + pd, base: Math.round(P.fy), cx: P.fx, w: P.spr.width }; // P.x, P.y: the canvas's corner (actors are drawn without the pad offset)
+    const ox = o.cx - cx, oy = o.base - cy, odx = ox - lx, ody = oy - ly, od = Math.hypot(odx, ody);
+    if (od > SH_REACH + 16 || o.x - cx > VW || o.x - cx + o.w < 0) continue;
+    near.push(o);
+    if (od < 3 || od > SH_REACH || (odx * ca + ody * sa) / od < 0.2 && od > 16) continue;
+    cast(o, ox, oy, odx, ody, od);
   }
   if (!near.length) return;
   shG.setTransform(1, 0, 0, 1, 0, 0); shG.globalCompositeOperation = 'destination-out';
