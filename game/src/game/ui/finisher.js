@@ -59,7 +59,7 @@ const TXT = {
 };
 
 /* ---------- timeline after "accept" (seconds) ---------- */
-const T_RAYS = 0.3, T_UP0 = 0.15, T_UP = 0.35, T_FLY0 = 0.45, T_FLY = 0.5, T_HIT = 0.95, T_PULL0 = 0.4, T_END = 1.75;
+const T_RAYS = 0.3, T_UP0 = 0.15, T_UP = 0.35, T_FLY0 = 0.45, T_FLY = 0.5, T_HIT = 0.95, T_PULL0 = 0.4, T_END = 3.2; // (Dec 15) T_END was 1.75: the recorder with its new sound stays 1.45 s longer before the map (about 2 s after the item is in)
 
 /* ---------- state ---------- */
 const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];

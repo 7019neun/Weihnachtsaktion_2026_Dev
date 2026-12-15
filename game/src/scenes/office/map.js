@@ -2,8 +2,9 @@
 import { T } from '../../engine/canvas.js';
 import { buildFrames, mkPal } from '../../sprites/player.js';
 import { I, MH, MW, actors, addEnt, beginMap, endMap, fill, ground, hs, interact, solid } from '../../engine/tilemap.js';
-import { r, sprite } from '../../engine/gfx.js';
-import { BED, BOARD, CAT_LIGHT, CHAIR, DESK, GIFT1, GIFT3, PLANT, SHELF, TABLE, WIN } from '../garden/sprites.js';
+import { px, r, sprite } from '../../engine/gfx.js';
+import { kfLogoCanvas } from '../../sprites/logo.js';
+import { BED, CAT_LIGHT, CHAIR, DESK, GIFT1, GIFT3, PLANT, TABLE, WIN } from '../garden/sprites.js';
 import { XMAS_HALF, placeXmas } from '../../sprites/trees.js';
 
 /* ---------- the office ---------- */
@@ -24,16 +25,47 @@ const OFFICE_NPCS = [
   { name: 'office1', desk: [1, 6], pal: mkTeam({ style: 'long', hair: '#3f2f2f', shirt: '#e0a0b0', stripe: '#f6ecd9', arm: '#e0a0b0', pants: '#3a4a6a', scarf: '#79b08e' }) },
   { name: 'office2', desk: [18, 10], pal: mkTeam({ style: 'hair', hair: '#c9a25a', shirt: '#5a8a7a', stripe: '#f6ecd9', arm: '#5a8a7a', pants: '#4f4a5e', scarf: '#e8707c' }) }
 ];
-/* (Dec 10) the door to the studio, in the left of the back wall (where a window and a shelf were): a wooden door in a
-   light frame, the red ON AIR lamp above it. 26 x 42, standing on the foot of the wall */
-const STUDIO_DOOR = sprite(26, 42, g => {
-  r(g, 6, 0, 14, 5, '#3a2a3c'); r(g, 7, 1, 12, 3, '#d4333f'); r(g, 8, 1, 4, 1, '#ff8a8a');         // ON AIR
-  r(g, 0, 7, 26, 35, '#b9a98f'); r(g, 0, 7, 26, 1, '#d8cbb2');                                        // the frame
-  r(g, 3, 10, 20, 32, '#7a5238'); r(g, 3, 10, 20, 1, '#9a6a48');                                      // the door
-  r(g, 6, 13, 14, 11, '#8a6150'); r(g, 6, 27, 14, 12, '#8a6150'); r(g, 7, 14, 12, 1, '#a07454'); r(g, 7, 28, 12, 1, '#a07454'); // panels
-  r(g, 18, 25, 3, 2, '#e6c36a'); r(g, 0, 40, 26, 2, '#8f806a');                                       // the handle, the threshold
+/* ---------- the back wall (Dec 15): everything is measured against the window (WIN, 28 x 30, top at y 14) ----------
+   - the door to the studio (Dec 10): its frame starts at the window's top and goes down to the floor, the red ON AIR
+     lamp above it; it stands where a window and a shelf were, its middle at STUDIO_DOOR_AT
+   - two square pictures of the same size, their middles level with the window's: the Klangerfinder signet in black on
+     white in a dark frame, and a vinyl record on a white panel (after a photo of the one in the studio)
+   - door, signet, vinyl and window are spaced evenly along the wall */
+const WIN_X = 17 * T, WIN_TOP = 14, WIN_W = 28, WIN_H = 30, WALL_FOOT = 4 * T; // the window's place and size; the wall's foot
+const DOOR_W = 30, DOOR_H = WALL_FOOT - WIN_TOP, LAMP_H = 8;                    // the door: from the window's top to the floor
+const STUDIO_DOOR = sprite(DOOR_W, LAMP_H + DOOR_H, g => {
+  const y0 = LAMP_H, m = DOOR_W / 2;
+  r(g, m - 8, 0, 16, 6, '#3a2a3c'); r(g, m - 7, 1, 14, 4, '#d4333f'); r(g, m - 6, 1, 5, 1, '#ff8a8a');                   // ON AIR
+  r(g, 0, y0, DOOR_W, DOOR_H, '#b9a98f'); r(g, 0, y0, DOOR_W, 1, '#d8cbb2');                                             // the frame
+  r(g, 3, y0 + 3, DOOR_W - 6, DOOR_H - 3, '#7a5238'); r(g, 3, y0 + 3, DOOR_W - 6, 1, '#9a6a48');                         // the door
+  const ph = Math.floor((DOOR_H - 12) / 2);
+  r(g, 6, y0 + 6, DOOR_W - 12, ph - 2, '#8a6150'); r(g, 6, y0 + 6 + ph, DOOR_W - 12, ph - 2, '#8a6150');              // two panels
+  r(g, 7, y0 + 7, DOOR_W - 14, 1, '#a07454'); r(g, 7, y0 + 7 + ph, DOOR_W - 14, 1, '#a07454');
+  r(g, DOOR_W - 9, y0 + 4 + ph, 3, 2, '#e6c36a'); r(g, 0, y0 + DOOR_H - 2, DOOR_W, 2, '#8f806a');                       // the handle, the threshold
 });
-const STUDIO_DOOR_AT = { x: 5 * T, y: 4 * T + 8 }; // where you use it; coming out of the studio you stand just below it
+const PIC = 34;                                                     // both pictures: PIC x PIC, a little larger than the window
+const LOGO_FRAME = sprite(PIC, PIC, g => {
+  r(g, 0, 0, PIC, PIC, '#d9d6cf');                                                                                        // only the outline as a frame, like the vinyl panel (Dec 15)
+  r(g, 1, 1, PIC - 2, PIC - 2, '#f7f5f0'); r(g, 1, 1, PIC - 2, 1, '#ffffff');                                         // white inside
+  const c = document.createElement('canvas'); kfLogoCanvas(c, 24, 12, '#1d1a22'); g.drawImage(c, (PIC - 24) / 2, (PIC - 12) / 2); // the signet, black
+});
+const VINYL = sprite(PIC, PIC, g => {
+  r(g, 0, 0, PIC, PIC, '#d9d6cf'); r(g, 1, 1, PIC - 2, PIC - 2, '#f1efea'); r(g, 1, 1, PIC - 2, 1, '#ffffff'); r(g, PIC - 2, 1, 1, PIC - 2, '#d0ccc4'); // the panel
+  const cx = PIC / 2, cy = PIC / 2, R = PIC / 2 - 2;
+  for (let y = 0; y < PIC; y++) for (let x = 0; x < PIC; x++) {
+    const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy); if (d > R) continue;
+    let c = '#7fb2c4';                                             // the record, pale blue
+    if (d > R - 1) c = '#2f3f4a';                                  // its rim
+    else if (d < 5.6) c = d < 0.9 ? '#ffffff' : d > 4.9 ? '#262329' : '#3a3540'; // the label, its edge, the hole
+    else if ([7.5, 9.5, 11.5, 13.5].some(k => Math.abs(d - k) < 0.45)) c = '#557f90'; // grooves between the tracks
+    else if (x + y < 26 && d > 7 && d < 13.5 && (x - y + PIC) % 7 === 0) c = '#a6d0de'; // a little shine top left
+    px(g, x, y, c);
+  }
+});
+const STUDIO_DOOR_AT = { x: 5 * T, y: 4 * T + 8 };    // the door's middle (where you use it; coming out of the studio you stand just below it)
+/* the pictures' places: the gaps door | signet | vinyl | window are all the same */
+const WALL_GAP = (WIN_X - (STUDIO_DOOR_AT.x + DOOR_W / 2) - 2 * PIC) / 3;
+const LOGO_X = Math.round(STUDIO_DOOR_AT.x + DOOR_W / 2 + WALL_GAP), VINYL_X = Math.round(LOGO_X + PIC + WALL_GAP), PIC_TOP = WIN_TOP + WIN_H / 2 - PIC / 2;
 /* Dome (Dec 9): smoking in front of the office door until the meeting (scenes/garden/map.js), later at his desk in the studio */
 const DOME_PAL = mkTeam({ style: 'beanie', hat: '#f0d98a', band: '#5a4a6a', hair: '#6a4a3e', shirt: '#4a6a9a', stripe: '#f6ecd9', arm: '#4a6a9a', pants: '#2f2f3f', scarf: '#f0b26a' });
 /* a desk at tile (tx, ty) (2 tiles wide), unless the room has it already, and a colleague working at it */
@@ -50,9 +82,9 @@ function buildOffice() {
   fill(0, 0, 22, 15, 6); fill(0, 0, 22, 4, 7); fill(6, 6, 10, 7, 8); fill(10, 13, 2, 1, 8);
   for (let ty = 0; ty < MH; ty++) for (let tx = 0; tx < MW; tx++) if (tx === 0 || tx === MW - 1 || ty < 4 || ty === MH - 1) hs[I(tx, ty)] = Infinity;
   ground[I(10, 14)] = 7; ground[I(11, 14)] = 7;
-  addEnt(WIN, 17 * T, 14, 44, 'wall'); // (Dec 10) the left window and the left shelf made way for the door to the studio
-  addEnt(BOARD, 9 * T - 4, 12, 42, 'wall'); addEnt(SHELF, 14 * T + 4, 18, 44, 'wall');
-  addEnt(STUDIO_DOOR, STUDIO_DOOR_AT.x - 13, 4 * T - 42, 4 * T, 'wall');
+  addEnt(WIN, WIN_X, WIN_TOP, WIN_TOP + WIN_H, 'wall'); // (Dec 10) the left window and the left shelf made way for the door to the studio
+  addEnt(LOGO_FRAME, LOGO_X, PIC_TOP, 42, 'wall'); addEnt(VINYL, VINYL_X, PIC_TOP, 43, 'wall'); // (Dec 15) were the whiteboard and the record shelf
+  addEnt(STUDIO_DOOR, STUDIO_DOOR_AT.x - DOOR_W / 2, WIN_TOP - LAMP_H, WALL_FOOT, 'wall');
   // table with chairs and the team
   [[148, 127], [176, 127], [204, 127], [160, 175], [192, 175], [116, 151], [236, 151]].forEach(([x, y]) => addEnt(CHAIR, x - 5, y - 10, y, 'soft', x));
   addEnt(TABLE, 8 * T, 10 * T - 44, 10 * T, 'soft'); solid(8, 8, 6, 2, Infinity);
@@ -69,8 +101,8 @@ function buildOffice() {
   actors.push(ocat); interact.push({ id: 'cat', ref: ocat, r: 22 });
   interact.push({ id: 'exit', x: 11 * T, y: 13 * T + 8, r: 24 });
   interact.push({ id: 'studiodoor', x: STUDIO_DOOR_AT.x, y: STUDIO_DOOR_AT.y, r: 22 }); // game/extras.js
-  interact.push({ id: 'board', x: 11 * T, y: 4 * T + 10, r: 26 });
-  interact.push({ id: 'shelf', x: 16 * T + 8, y: 4 * T + 10, r: 22 });
+  interact.push({ id: 'board', x: LOGO_X + PIC / 2, y: 4 * T + 10, r: 22 }); // the signet (data/dialogue.js SCENES.board)
+  interact.push({ id: 'shelf', x: VINYL_X + PIC / 2, y: 4 * T + 10, r: 22 }); // the vinyl picture (SCENES.shelf)
   actors.filter(a => a.kind === 'person').forEach(a => interact.push({ id: 'team', ref: a, r: 24 }));
   OFFICE_NPCS.forEach(o => deskWorker(o, false)); // at the desks that are already there
   return endMap('office', { x: 11 * T, y: 13 * T + 4, dir: 'u' });

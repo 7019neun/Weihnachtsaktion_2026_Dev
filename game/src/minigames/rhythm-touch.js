@@ -20,6 +20,10 @@ function due() {
   return n ? n.dir : null;
 }
 const rhythmOn = () => !!((RH && RH.song) || (story.mg && story.mg.song && story.mg.phase === 'rec'));
+/* (Dec 15) the church's rose window on touch: the arrow cross too (tap UP / DOWN for a ring, LEFT / RIGHT to turn it),
+   easier to hit than the joystick; a tap picks the arrow by its direction (no arrow is "due" there) */
+const roseOn = () => !!(story.mg && story.mg.rw);
+const crossOn = () => rhythmOn() || roseOn();
 const V = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 /* the direction of a tap at (dx, dy) from the pad's centre, R = the pad's radius */
 function pick(dx, dy, R) {
@@ -30,14 +34,14 @@ function pick(dx, dy, R) {
   return best;
 }
 /* the Game Boy D-pad (src/engine/touch.js asks this on every tap) */
-touchHooks.rhythmPick = (dx, dy, R) => rhythmOn() ? pick(dx, dy, R) : null;
+touchHooks.rhythmPick = (dx, dy, R) => rhythmOn() ? pick(dx, dy, R) : roseOn() && Math.hypot(dx, dy) > R * 0.15 ? pick(dx, dy, R) : null;
 
 /* while a rhythm game runs (class rhy: css/06-touch.css): the arrow cross replaces the joystick, and its hit area grows
    (the arrows themselves look the same) */
 (() => {
   const gb = $('gbdir'); if (!gb) return;
   let was = false;
-  const tick = () => { requestAnimationFrame(tick); const on = rhythmOn(); if (on !== was) { was = on; gb.classList.toggle('rhy', on); } };
+  const tick = () => { requestAnimationFrame(tick); const on = crossOn(); if (on !== was) { was = on; gb.classList.toggle('rhy', on); } };
   requestAnimationFrame(tick);
 })();
 

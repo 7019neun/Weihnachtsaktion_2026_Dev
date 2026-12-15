@@ -33,8 +33,8 @@ const SCENES = {
   ],
   nest: [Ln(null, 'An empty nest. Not a single egg, not a single feather.', 'Ein leeres Nest. Kein einziges Ei, keine einzige Feder.')],
   snowman: [Ln(null, 'A snowman in tiny headphones. He seems to enjoy the music.', 'Ein Schneemann mit winzigen Kopfhörern. Er scheint die Musik zu genießen.')],
-  board: [Ln(null, 'A whiteboard: seven doodled hens in a row, with seven little notes below them, C to B. Underlined twice: "ALL SEVEN".', 'Ein Whiteboard: sieben gekritzelte Hühner in einer Reihe, darunter sieben kleine Noten, C bis H. Doppelt unterstrichen: "ALLE SIEBEN".')],
-  shelf: [Ln(null, 'Golden records, row after row. Every jingle ever made here started with seven cluck notes.', 'Goldene Schallplatten, Reihe um Reihe. Jeder Jingle, der hier je entstand, begann mit sieben Gacker-Tönen.')],
+  board: [Ln(null, 'The Klangerfinder signet. Every jingle that leaves this office carries it.', 'Das Klangerfinder-Signet. Jeder Jingle, der dieses Büro verlässt, trägt es.')], // (Dec 15) the signet on the back wall (was the whiteboard)
+  shelf: [Ln(null, 'A huge picture of a vinyl record. If only there were a turntable big enough.', 'Ein riesiges Bild einer Schallplatte. Wenn es nur einen Plattenspieler gäbe, der groß genug ist.')], // (Dec 15) the vinyl picture (was the record shelf)
   meeting: [
     Ln('ari', 'You\'re finally here! We really need to talk.', 'Da bist du ja endlich! Wir müssen unbedingt was besprechen.'),
     Ln('ari', 'Santa just called us. All his data was erased by a swarm of AI agents!!!', 'Santa hat gerade angerufen. Alle seine Daten wurden von einem Schwarm KI-Agenten gelöscht!!!'),
