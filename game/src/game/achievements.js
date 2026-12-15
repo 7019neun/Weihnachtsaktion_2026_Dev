@@ -24,7 +24,7 @@ const ACH = [
   { k: 'animals', n: { en: 'Animal-Friend', de: 'Tierfreund' } },
   { k: 'bells', n: { en: 'Dedicated Bell Ringer', de: 'Hingebungsvoller Glöckner' } },
   { k: 'careful', n: { en: 'Careful Driver', de: 'Vorsichtiger Fahrer' } },
-  { k: 'schumi', n: { en: 'Michael Schumacher', de: 'Michael Schumacher' } },
+  { k: 'schumi', n: { en: '100 things 80', de: '100 Sachen 80' } },
   { k: 'loud', n: { en: 'You won the loudness war', de: 'Du hast den Loudness War gewonnen' } }
 ];
 story.ach = {};
@@ -87,7 +87,7 @@ function achTick(dt) {
   if (m && m.rc) {
     // Careful Driver: over the finish line without a crash and without scraping a wall
     if (!A.careful && m.phase === 'finish' && !m.cr && !m.scraped) achUnlock('careful');
-    // Michael Schumacher: 15 seconds of boost in one go, without a crash or a wall scrape in between (only on a drive after the ending)
+    // 100 Sachen 80 (was "Michael Schumacher"): 15 seconds of boost in one go, without a crash or a wall scrape in between (only on a drive after the ending)
     const boosting = m.phase === 'race' && (down('up') || down('jump') || down('sprint'));
     const bump = (m.cr || 0) !== achCr || m.scrapeT > 0; achCr = m.cr || 0;
     achBoost = boosting && !bump ? achBoost + dt : 0;

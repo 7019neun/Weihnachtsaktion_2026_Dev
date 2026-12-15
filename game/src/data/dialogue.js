@@ -71,8 +71,8 @@ const TEAM_TALK = {
 /* the colleagues at the desks (Dec 8; Dec 9: in the studio Dome at his desk and Swobi at the mixing desk). Placeholder lines until their
    descriptions are in; their names are in data/texts.js (NAMES), their look and desk in scenes/office/map.js and scenes/studio/map.js */
 const NPC_TALK = {
-  office1: Ln('office1', 'Sorry, deadline. Talk later?', 'Sorry, Deadline. Später reden?'),
-  office2: Ln('office2', 'Almost done with this. Just one more thing.', 'Gleich fertig. Nur noch eine Sache.'),
+  office1: Ln('office1', 'There are still receipts missing.', 'Mir fehlen noch Belege.'),                      // Marion
+  office2: Ln('office2', 'I am so happy to see you again.', 'Ich freu mich so, euch alle wieder zu sehen.'),  // Alec
   dome: Ln('dome', 'Shh, I am listening to a mix.', 'Psst, ich höre gerade einen Mix.'), // Dome at his desk in the studio
   swobi: Ln('swobi', 'You do the arrangement, I\'ll take care of the mix for you.', 'Kümmere du dich um das Arrangement, ich mische dann alles für dich ab.')
 };

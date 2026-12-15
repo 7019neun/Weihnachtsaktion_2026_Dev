@@ -5,17 +5,48 @@ import { setPrev } from '../../engine/clock.js';
 import { focusSoon, onOverlayEscape, setOv } from './overlays.js';
 import { setMenu, showPage } from './menu.js';
 import { kfLogoCanvas } from '../../sprites/logo.js';
+import { RM, tr } from '../../engine/i18n.js';
+import { CREDITS, CREDITS_TITLE } from '../../data/credits.js';
+
+/* ---------- (Dec 15) the credit scroll: the roles and names from data/credits.js, in the current language ----------
+   It scrolls up by itself (CR_SPEED px a second) and starts again from the top after a pause at the end; touching,
+   dragging or the mouse wheel takes over and the scroll goes on by itself CR_IDLE seconds later.
+   Reduced motion: no auto scroll, the list just scrolls by hand. */
+const CR_SPEED = 28, CR_IDLE = 2.5, CR_END_PAUSE = 2.5;
+function fillCredits() {
+  const list = $('crlist'); list.textContent = '';
+  const add = (cls, text) => { const d = document.createElement('div'); d.className = cls; d.textContent = text; list.appendChild(d); return d; };
+  add('crhead', tr(CREDITS_TITLE));
+  for (const c of CREDITS) {
+    const names = (c.names || []).map(n => String(n).trim()).filter(Boolean); if (!names.length) continue; // roles without names wait in the list
+    const g = document.createElement('div'); g.className = 'crgroup'; list.appendChild(g);
+    const r = document.createElement('div'); r.className = 'crrole'; r.textContent = tr(c.role); g.appendChild(r);
+    for (const n of names) { const d = document.createElement('div'); d.className = 'crname'; d.textContent = n; g.appendChild(d); }
+  }
+}
+let crRaf = 0, crLast = 0, crIdle = 0, crPos = 0, crHold = 0;
+function crTick(now) {
+  crRaf = requestAnimationFrame(crTick);
+  const el = $('crscroll'), dt = Math.min(0.05, (now - (crLast || now)) / 1000); crLast = now;
+  if (crIdle > 0) { crIdle -= dt; crPos = el.scrollTop; return; }
+  const max = el.scrollHeight - el.clientHeight; if (max <= 0) return;
+  if (crPos >= max) { crHold += dt; if (crHold >= CR_END_PAUSE) { crHold = 0; crPos = 0; el.scrollTop = 0; } return; }
+  crPos = Math.min(max, crPos + CR_SPEED * dt); el.scrollTop = crPos;
+}
+function crStart() { fillCredits(); const el = $('crscroll'); el.scrollTop = 0; crPos = 0; crIdle = 1.2; crHold = 0; crLast = 0; if (!RM && !crRaf) crRaf = requestAnimationFrame(crTick); }
+function crStop() { if (crRaf) cancelAnimationFrame(crRaf); crRaf = 0; }
+['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach(ev => $('crscroll').addEventListener(ev, () => { crIdle = CR_IDLE; }, { passive: true }));
 
 let from = null; // where the credits were opened: 'menu' or 'end' (null: closed)
 const creditsOpen = () => !!from;
 function openCredits(src) {
   from = src;
   if (src === 'menu') setMenu(false); else $('endc').hidden = true;
-  $('credits').hidden = false; setOv('credits'); focusSoon($('crback'));
+  $('credits').hidden = false; setOv('credits'); crStart(); focusSoon($('crback'));
 }
 function closeCredits() {
   if (!from) return; const src = from; from = null;
-  $('credits').hidden = true;
+  $('credits').hidden = true; crStop();
   if (src === 'menu') { setOv(null); setMenu(true); showPage('mpset', 'mcred'); }
   else { $('endc').hidden = false; setOv('end'); focusSoon($('ecred')); }
   setPrev(performance.now());
