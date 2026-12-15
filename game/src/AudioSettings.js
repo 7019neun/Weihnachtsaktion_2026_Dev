@@ -60,6 +60,9 @@ const TRANSITIONS = {
   quietCut: 0.03,                // ... that cut
   busFade: 0.05,                 // a mixer fader / the player's volume sliders
   soundSwitchFade: 0.05,         // the sound on/off switch
+  // a detour through these scenes (the travel map) pauses the scene behind it: its soundtrack stops at the exact sample
+  // and starts there again when the game comes back to it (instead of from the top). Going somewhere else forgets it.
+  resumeAcross: ['map'],
 };
 
 /* ---------------------------------------------------------------- the pause menu */

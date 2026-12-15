@@ -499,10 +499,11 @@ export class AudioEngine extends Emitter {
    * Make a scene the active one: loads it (if needed), crossfades from the previous
    * scene and unloads the previous scene's buffers once they're no longer needed.
    * @param {string|object|Scene} scene
-   * @param {{crossfade?: number, fadeIn?: number, layers?: number[], autoplay?: boolean}} [o]
+   * @param {{crossfade?: number, fadeIn?: number, layers?: number[], autoplay?: boolean, offset?: number|object}} [o]
+   *   offset: where the soundtrack starts in its loop: seconds, or a cue from soundtrack.cue (the exact sample)
    * @returns {Promise<Scene>}
    */
-  async enter(scene, { crossfade = 1, fadeIn = 0, layers, autoplay = true } = {}) {
+  async enter(scene, { crossfade = 1, fadeIn = 0, layers, autoplay = true, offset } = {}) {
     const token = ++this._enterToken;
     const name = scene instanceof Scene ? scene.name : this._def(scene).name;
     this._pendingScene = name;
@@ -517,7 +518,7 @@ export class AudioEngine extends Emitter {
 
     const prev = this.activeScene;
     if (prev === next) {
-      if (autoplay && !next.soundtrack.playing) next.soundtrack.play({ layers, fadeIn });
+      if (autoplay && !next.soundtrack.playing) next.soundtrack.play({ layers, fadeIn, offset });
       if (autoplay) next.ambience.play({ fadeIn: Math.max(fadeIn, 0.5) });
       return next;
     }
@@ -526,7 +527,7 @@ export class AudioEngine extends Emitter {
       prev.stop({ fade: crossfade });
       this.unload(prev, { stop: false }); // buffers stay alive until the fade has finished
     }
-    if (autoplay) next.soundtrack.play({ layers, fadeIn: prev ? crossfade : fadeIn });
+    if (autoplay) next.soundtrack.play({ layers, fadeIn: prev ? crossfade : fadeIn, offset });
     if (autoplay) next.ambience.play({ fadeIn: prev ? Math.max(crossfade, 0.5) : Math.max(fadeIn, 0.5) });
     this.emit('scenechange', { from: prev, to: next });
     return next;

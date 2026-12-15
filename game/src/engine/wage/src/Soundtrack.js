@@ -122,14 +122,28 @@ export class Soundtrack extends SceneComponent {
     return t <= 0 ? 0 : t % this.duration;
   }
 
+  /** The source files' sample rate (the delivered WAV's, also when a compressed copy plays). */
+  get sampleRate() { const i = this.layers[0] && this.layers[0].info; return (i && i.sampleRate) || this.ctx.sampleRate; }
+
+  /**
+   * Where the loop is now, as a sample of the source files: { sample, seconds, sampleRate }, or null when not playing.
+   * play({ offset }) starts there again (e.g. after a detour through another scene).
+   */
+  get cue() {
+    if (!this._session || !this.duration) return null;
+    const sr = this.sampleRate, sample = Math.floor(this.position * sr);
+    return { sample, seconds: sample / sr, sampleRate: sr };
+  }
+
   /**
    * Start the soundtrack. If it is already playing, only the layer mix is updated.
    * @param {{layers?: number[], fadeIn?: number, at?: number}} [opts]
    *   layers: which layers are audible, as indices or names (default: current state, initially [0])
    *   at:     AudioContext time to start at (default: now)
+   *   offset: where in the loop to start, in seconds, or a cue ({ sample, sampleRate }); default 0
    * @returns {boolean} false if the soundtrack is not ready (missing / rejected)
    */
-  play({ layers, fadeIn = 0, at } = {}) {
+  play({ layers, fadeIn = 0, at, offset = 0 } = {}) {
     if (!this.ready) return false;
     if (layers) for (const l of this.layers) l.on = this._listed(layers, l);
     if (this._session) {
@@ -139,6 +153,9 @@ export class Soundtrack extends SceneComponent {
 
     const ctx = this.ctx;
     const t0 = Math.max(at ?? 0, ctx.currentTime + START_LATENCY);
+    // the start position inside the loop (a cue counts in the source files' samples, so it is exact for every format)
+    let off = offset && typeof offset === 'object' ? offset.sample / (offset.sampleRate || this.sampleRate) : Number(offset) || 0;
+    off = this.duration ? ((off % this.duration) + this.duration) % this.duration : 0;
     const out = ctx.createGain();
     if (fadeIn > 0) {
       out.gain.setValueAtTime(0, t0);
@@ -162,10 +179,10 @@ export class Soundtrack extends SceneComponent {
         src.loopEnd = offset + this.duration;
       }
       src.connect(gain);
-      src.start(t0, offset);
+      src.start(t0, offset + off);
       return { src, gain };
     });
-    this._session = { out, voices, t0 };
+    this._session = { out, voices, t0: t0 - off };   // as if it had started `off` earlier: position, bars and beats stay right
     return true;
   }
 

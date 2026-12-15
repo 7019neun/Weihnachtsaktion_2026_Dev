@@ -71,9 +71,23 @@ function createWageBackend(audio, { synthBus = null, uiBus = null } = {}) {
      one fades in when it is ready, instead of the usual crossfade from the old one. */
   let unduckedAt = -1e9;
   const QUIET_AFTER_MENU = TRANSITIONS.quietAfterMenuMs;         // ms after the menu closed
+  /* (Dec 15) a detour through the map (TRANSITIONS.resumeAcross): the scene behind it stops at the exact sample and starts
+     there again on the way back. resume = { scene, cue: { sample, seconds, sampleRate }, via } */
+  let resume = null;
+  function resumeFor(id) {
+    const prev = audio.activeScene, detour = TRANSITIONS.resumeAcross || [];
+    let offset;
+    if (resume && resume.scene === id && detour.includes(playing)) offset = resume.cue;     // back from the detour
+    if (prev && detour.includes(id) && !detour.includes(prev.name) && prev.soundtrack.playing) {
+      resume = { scene: prev.name, cue: prev.soundtrack.cue, via: id };                     // into the detour: remember
+      perfEvent('audio-resume', prev.name, null, { stoppedAt: resume.cue });
+    } else if (!detour.includes(id)) resume = null;                                         // anywhere else: forget it
+    return offset;
+  }
   function sync(opts = {}) {
     const id = override || requested;
     if (id === playing) return;
+    const offset = resumeFor(id);
     playing = id;
     const fade = opts.crossfade != null ? opts.crossfade : TRANSITIONS.sceneCrossfade;
     if (menuPaused || performance.now() - unduckedAt < QUIET_AFTER_MENU) {
@@ -83,7 +97,7 @@ function createWageBackend(audio, { synthBus = null, uiBus = null } = {}) {
     if (delivered(id)) {
       loading = id; loadingSince = performance.now();
       const t0 = loadingSince, cached = !!audio.scenes.get(id);
-      audio.enter(id, { crossfade: fade, layers: id === requested ? opts.layers : undefined })
+      audio.enter(id, { crossfade: fade, layers: id === requested ? opts.layers : undefined, offset })
         .catch(e => { try { console.warn('[audio] scene', id, e); } catch (x) {} })
         .then(() => {
           lastSceneLoad = perfEvent('audio-scene', id, performance.now() - t0, { cached, files: audio.sceneFiles(id).length });
@@ -323,7 +337,7 @@ function createWageBackend(audio, { synthBus = null, uiBus = null } = {}) {
       scenesLoaded: [...audio.scenes.keys()], decoded: audio.cache.stats ? audio.cache.stats() : { files: audio.cache.size, bytes: 0 },
       prefetched: audio.prefetched, format: (audio.deliveryFormats || [])[0] || 'wav',
       voices: v, instruments: [...instruments.keys()], melodies: [...melodies.keys()],
-      mix: { ...mix }, menuPaused, menuFiltered, musicDuck,
+      mix: { ...mix }, menuPaused, menuFiltered, musicDuck, resume,
       halfLoops: !!audio.options.reducedLoops,
       halfVariants: Object.values((audio.manifest && audio.manifest.delivery && audio.manifest.delivery.files) || {}).filter(f => f.half).length,
     };
