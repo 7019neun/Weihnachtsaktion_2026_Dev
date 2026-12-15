@@ -78,9 +78,11 @@ function drawDesk(desk, cx, cy) {
   // the right screen: the spectrum, the music as it sounds now
   { const x0 = 44, y0 = 2, W = 30, H = 17;
     R(x0, y0, W, H, '#1d2f55');
+    // (Dec 15) the bars fit inside the screen: 2 px wide, 3 px apart, centred; at most up to 2 px under the screen's top
+    const step = 3, left = x0 + Math.floor((W - (BANDS * step - 1)) / 2);
     for (let i = 0; i < BANDS; i++) {
-      const v = RM ? 0.4 : Math.min(1, B.bands[i] * (1.2 + i * 0.15)), h = Math.max(1, Math.round(v * (H - 3))), bx = x0 + 1 + i * 4 - (i > 3 ? 0 : 0);
-      for (let k = 0; k < h; k++) R(bx, y0 + H - 2 - k, 3, 1, k > H - 7 ? '#e8707c' : k > H - 11 ? '#f3d98a' : '#8fe3a8');
+      const v = RM ? 0.4 : Math.max(0, Math.min(1, B.bands[i] * (1.2 + i * 0.15))), h = Math.max(1, Math.round(v * (H - 3))), bx = left + i * step;
+      for (let k = 0; k < h; k++) R(bx, y0 + H - 2 - k, 2, 1, k > H - 7 ? '#e8707c' : k > H - 11 ? '#f3d98a' : '#8fe3a8');
     }
     R(x0, y0 + H - 1, W, 1, '#3a5a9a'); }
   // the faders' LEDs: one over each fader, lit by its band

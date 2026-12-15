@@ -146,7 +146,19 @@ function menuShape(c) {
   b.style.clipPath = "path('" + roundPath([[0, 0], [L, 0], [L, L]], ROUND) + "')";
   const pad = Math.round(L * 0.11), lw = Math.max(8, (L - 2 * pad - 4 * Math.SQRT2) / (1 + SIGNET));
   b.style.setProperty('--kp', pad + 'px'); b.style.setProperty('--kw', lw.toFixed(1) + 'px');
+  placeInv();
 }
+/* (Dec 15) the item chips (garage key, snowflake, car key: .ui, top right of the window) end left of the menu triangle instead of
+   lying on it. On touch they already sit below the big Menu button (css/02-layout.css), and without the triangle (title, portrait)
+   the CSS position stands. Again whenever the triangle changes size or appears (a ResizeObserver) */
+function placeInv() {
+  const ui = document.querySelector('.ui'), m = $('menu'); if (!ui || !m) return;
+  const r = m.getBoundingClientRect();
+  if (!r.width || document.body.classList.contains('tc')) { ui.style.right = ''; return; }
+  ui.style.right = Math.max(8, Math.round(window.innerWidth - r.left + 6)) + 'px';
+}
+if (typeof ResizeObserver !== 'undefined') { const m = $('menu'); if (m) new ResizeObserver(() => placeInv()).observe(m); }
+window.addEventListener('resize', () => placeInv());
 /* the on-screen controls (Dec 8): always 120 % (the menu's Button size option is gone); css/06-touch.css scales with --gbs */
 document.documentElement.style.setProperty('--gbs', '1.2');
 /* the controls (Dec 8): always the joystick (no choice in the menu any more); the recording games show the arrow cross */

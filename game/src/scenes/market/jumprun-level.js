@@ -5,7 +5,7 @@ import { sbGot } from '../../game/silver-bells.js';
 
 /* ---------- the level, built from tiles (1 tile = 16 px, rows count up from the cobbles) ---------- */
 function mgBuild() {
-  const L = { top: [], sol: [], plats: [], lifts: [], springs: [], blocks: [], en: [], coins: [], cps: [], decor: [], lamps: [], trees: [], items: [], parts: [], cells: 0, w: 0, sb: [] };
+  const L = { top: [], sol: [], plats: [], lifts: [], springs: [], blocks: [], en: [], coins: [], cps: [], decor: [], lamps: [], trees: [], pines: [], items: [], parts: [], cells: 0, w: 0, sb: [] };
   const hw = 5.5;
   const gap = (c, n) => { for (let i = 0; i < n; i++) L.top[c + i] = null; };
   const rise = (c, n, h) => { for (let i = 0; i < n; i++) L.top[c + i] = h * T; };
@@ -178,6 +178,14 @@ function mgBuild() {
   }
   for (let x = 120; x < L.w; x += 250) L.lamps.push(x);
   for (let x = 2400; x < L.w - 400; x += 1900) L.trees.push(x);
+  // (Dec 15) more trees in the background: Nico's big snowy pine and his two hammock trees (sprites/trees.js), now and then mirrored,
+  // not too close to the big decorated trees (k: 0 the pine, 1 and 2 the hammock trees)
+  // A tree only stands where roofs cover the ground under all of it (no gap: its trunk would hang in the air); else it moves right.
+  const covered = x => { for (let c = Math.floor((x - 28) / T); c <= Math.floor((x + 28) / T); c++) if (L.top[c] === null || L.top[c] === undefined) return false; return true; };
+  for (let x = 230, i = 0; x < L.w - 150; x += 330 + (i * 71) % 120, i++) {
+    let px = x; while (!covered(px) && px < x + 160) px += T;
+    if (covered(px) && !L.trees.some(t => Math.abs(t - px) < 110)) L.pines.push({ x: px, k: (i * 2) % 3, flip: (i % 4) >= 2 });
+  }
   for (let x = 380, i = 0; x < L.w; x += 150 + (i * 53) % 90, i++) L.decor.push({ x, k: ['ginger', 'wine', 'wood', 'nuts'][i % 4] });
   setMGL(L.w); setMG_POLE(L.pole); setMG_FIN(L.fin);
   return L;

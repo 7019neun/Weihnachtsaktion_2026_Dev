@@ -7,6 +7,7 @@ import { KB, down, setUseEdge, useEdge } from '../../engine/input.js';
 import { touchMode } from '../../engine/touch.js';
 import { LAMP, NOTES } from '../garden/sprites.js';
 import { BIGTREE, FACADES, PODIUM, STALLS, TRUMPET } from './sprites.js';
+import { BIG_PINE, HAMMOCK_TREES, XMAS_TINY } from '../../sprites/trees.js';
 import { VISITORS } from '../../game/visitors.js';
 import { RM, tr } from '../../engine/i18n.js';
 import { setQSig, story } from '../../game/state.js';
@@ -277,6 +278,11 @@ function mgRender() {
   for (let i = Math.floor(fx / 64) - 1; i < Math.ceil((fx + VW) / 64) + 1; i++) { const f = FACADES[((i % 6) + 6) % 6], fxp = Math.round(i * 64 - fx) - 1, fy = gy + 46 - f.height; ctx.drawImage(f, 0, 0, f.width, 26, fxp, fy - 26, f.width, 26); ctx.drawImage(f, 0, 26, f.width, 26, fxp, fy, f.width, 26); ctx.drawImage(f, 0, 26, f.width, f.height - 26, fxp, fy + 26, f.width, f.height - 26); }
   ctx.fillStyle = 'rgba(62, 52, 122, 0.55)'; ctx.fillRect(0, gy - 90, VW, 140);
   // street lamps, garlands, stalls and trees behind the playfield
+  // (Dec 15) first, furthest back: Nico's big snowy pine and his hammock trees (jumprun-level.js L.pines), a little dimmer than the rest
+  for (const t of L.pines) {
+    const e = t.k === 0 ? BIG_PINE : HAMMOCK_TREES[t.k - 1], spr = t.flip ? e.flip : e.spr, x = t.x - cx;
+    if (x > -spr.width && x < VW + spr.width) ctx.drawImage(mgDim(spr, 0.45), Math.round(x - spr.width / 2), gy - spr.height + 4);
+  }
   for (let i = 0; i < L.lamps.length; i++) {
     const x = L.lamps[i] - cx; if (x < -40 || x > VW + 40) continue;
     const nx = (L.lamps[i + 1] || L.lamps[i] + 250) - cx;
@@ -314,7 +320,9 @@ function mgRender() {
       const cxp = Math.round(x0 + wpx * 0.7); ctx.fillStyle = '#2a1a22'; ctx.fillRect(cxp - 1, base - 15, 9, 15); ctx.fillStyle = '#9a5a44'; ctx.fillRect(cxp, base - 14, 7, 14); ctx.fillStyle = '#c07a5c'; ctx.fillRect(cxp, base - 14, 7, 1); ctx.fillRect(cxp + 3, base - 9, 4, 1); ctx.fillStyle = '#f3f6fb'; ctx.fillRect(cxp - 1, base - 17, 9, 3);
       if (!RM) { ctx.fillStyle = '#cfdcef'; for (let i = 0; i < 3; i++) { const t = (story.t * 0.8 + i / 3) % 1; ctx.globalAlpha = 1 - t; ctx.fillRect(cxp + 3 + Math.round(Math.sin(t * 5 + i) * 2), base - 19 - Math.round(t * 18), 2, 2); } ctx.globalAlpha = 1; }
     } else if (sg.tp === 4) {
-      for (const f of [0.25, 0.7]) { const tx = Math.round(x0 + wpx * f); ctx.fillStyle = '#4a2f24'; ctx.fillRect(tx - 1, base - 3, 2, 3); for (let l = 0; l < 3; l++) { const hw = 3 + l * 2, y = base - 4 - l * 5; for (let j = 0; j < 6; j++) { const w2 = Math.round(hw * (j + 1) / 6); ctx.fillStyle = '#2f6a45'; ctx.fillRect(tx - w2, y - 5 + j, w2 * 2, 1); } ctx.fillStyle = '#f3f6fb'; ctx.fillRect(tx - 1, y - 5, 2, 1); } ctx.fillStyle = '#ffd45e'; ctx.fillRect(tx - 1, base - 20, 2, 2); }
+      // (Dec 15) two of Nico's decorated trees, small (sprites/trees.js XMAS_TINY), the second one mirrored, behind the stall
+      [0.25, 0.7].forEach((f, k) => { const spr = k ? XMAS_TINY.flip : XMAS_TINY.spr, tx = Math.round(x0 + wpx * f);
+        ctx.drawImage(mgDim(spr, 0.15), tx - (spr.width >> 1), base - spr.height + 2); });
     } else if (sg.tp === 5) {
       const tx = Math.round(mx); ctx.fillStyle = '#2a1a22'; ctx.fillRect(tx - 1, base - 20, 2, 20); const tw = RM || Math.floor(story.t * 2 + sg.c0) % 2; ctx.fillStyle = '#ffd45e'; ctx.fillRect(tx - 3, base - 24, 6, 2); ctx.fillRect(tx - 1, base - 27, 2, 8); ctx.fillRect(tx - 2, base - 25, 4, 4); if (tw) { ctx.fillStyle = '#fff6d0'; ctx.fillRect(tx - 1, base - 25, 2, 2); }
     }

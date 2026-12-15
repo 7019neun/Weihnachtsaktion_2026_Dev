@@ -7,7 +7,7 @@
    game's INK outline, like every sprite. (No wind for now: windFrames() and render.js's e.frames are ready for it.) */
 import { K0, K1, K10, K2, K3, K4, K5, K6, K7, K8, K9, R, tint } from '../engine/palette.js';
 import { mk, sprite } from '../engine/gfx.js';
-import { BUSHES as BUSH_ART, PLANT_GRASS, PLANT_POT, PLANT_UNDER, FOREST, FOREST_AL, HAMMOCK_ART, WINTER_BIG, WINTER_PINES, XMAS_FULL as XF, XMAS_TREE } from './trees-data.js';
+import { BUSHES as BUSH_ART, PLANT_GRASS, PLANT_POT, PLANT_UNDER, FOREST, FOREST_AL, HAMMOCK_ART, WINTER_BIG, WINTER_PINES, XMAS_FULL as XF, XMAS_TINY as XT_ART, XMAS_TREE } from './trees-data.js';
 
 const KS = [K0, K1, K2, K3, K4, K5, K6, K7, K8, K9, K10];
 
@@ -55,6 +55,8 @@ const WINTER_SET = tint(R.green, () => WINTER_PINES.map(d => entry(fromRows(d)))
 const FOREST_SET = FOREST.map(d => entry(fromForest(d)));
 const XMAS_FULL = tint(R.xmas, () => entry(fromRows(XF)));
 const XMAS_HALF = tint(R.xmas, () => entry(fromRows(XMAS_TREE)));
+// (Dec 15) his decorated tree, small (13 x 19), for the market's stalls in the jump-and-run (scenes/market/jumprun.js)
+const XMAS_TINY = tint(R.xmas, () => entry(fromRows(XT_ART)));
 
 /* the hammock's two trees in the garden: his tree collection 2, snow edition (50 x 79 and 53 x 80), as drawn; fx: the trunk's foot */
 const HAMMOCK_TREES = HAMMOCK_ART.map(d => ({ ...entry(fromForest(d)), fx: d.foot }));
@@ -103,4 +105,4 @@ function placePlant(addEnt, t, tx, ty, flip = false, dx = 0, kind = 'soft') {
    flip: mirrored */
 function placeXmas(addEnt, t, x, base, flip) { return addEnt(flip ? t.flip : t.spr, x - Math.round(t.w / 2), base - t.h, base, 'soft', x); }
 
-export { BIG_PINE, BUSHES, FOREST_SET, GRASS, POTTED, UNDER, HAMMOCK_TREES, WINTER_SET, WIND_FRAMES, XMAS_FULL, XMAS_HALF, placeBush, placePlant, placeXmas, windFrames };
+export { BIG_PINE, BUSHES, FOREST_SET, GRASS, POTTED, UNDER, HAMMOCK_TREES, WINTER_SET, WIND_FRAMES, XMAS_TINY, XMAS_FULL, XMAS_HALF, placeBush, placePlant, placeXmas, windFrames };
