@@ -99,13 +99,13 @@ function rippleSpr(f, v) {
    itself ({ spr, flip, w, h, fx: its trunk's foot }, as drawn: the hammock's). A tree stands on its tile: its trunk's foot at the
    middle of the tile's lower edge, whatever its size; it blocks that one tile. */
 const TREE_POOL = [...WINTER_SET, ...WINTER_SET, ...WINTER_SET, WINTER_SET[0], ...FOREST_SET];
-function tree(tx, ty, v) {
+function tree(tx, ty, v, free) {
   const own = typeof v === 'object' && v;
   const t = own ? v : v === 0 ? FOREST_SET[1] : v === 1 ? WINTER_SET[(tx + ty) % 2] : v != null ? TREE_POOL[v % TREE_POOL.length] : TREE_POOL[rnd() * TREE_POOL.length | 0];
   const flip = !own && (tx * 3 + ty * 7) % 2 === 1;   // every other tree mirrored, for variety
   const fx = t.fx != null ? (flip ? t.w - 1 - t.fx : t.fx) : Math.round(t.w / 2);   // the trunk's foot in the sprite
   addEnt(flip ? t.flip : t.spr, tx * T + 8 - fx, (ty + 1) * T - t.h, (ty + 1) * T, 'tree', tx * T + 8);
-  hs[I(tx, ty)] = Infinity;
+  if (!free) hs[I(tx, ty)] = Infinity; // free: no collision tile (the rows above the map's top edge)
 }
 
 export { benchSpr, fenceSpr, logSpr, rockSpr, stumpSpr, tree };

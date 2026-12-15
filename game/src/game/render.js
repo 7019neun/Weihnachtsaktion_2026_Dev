@@ -15,6 +15,7 @@ function render() {
   const cx = Math.round(cam.x), cy = Math.round(cam.y); view.cx = cx; view.cy = cy;
   ctx.fillStyle = INK; ctx.fillRect(0, 0, VW, VH);
   ctx.drawImage(world, -cx, -cy);
+  if (cy < 0 && cur.above) ctx.drawImage(cur.above, -cx, -cy - cur.above.height); // (Dec 15) above the map's top edge (the garden: forest)
   const dyn = [{ k: p.y + (lowAt(p.x, p.y) > 0 ? 16 : 0), f: () => drawPlayer(cx, cy) }];
   for (const n of actors) dyn.push({ k: n.y + (n.keyAdd || 0), f: () => drawActor(n, cx, cy) });
   dyn.sort((a, b) => a.k - b.k);

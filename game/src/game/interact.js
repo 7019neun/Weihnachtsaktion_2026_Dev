@@ -1,7 +1,7 @@
 /* Using things: finding what is near, gates, resting, hens, the meeting; other modules add their own things (registerUseHandler). */
 import { T } from '../engine/canvas.js';
 import { interact } from '../engine/tilemap.js';
-import { GATE_C, GATE_O, PERCH_Y, SLOT_X } from '../scenes/garden/sprites.js';
+import { GARDEN_DOOR, GATE_C, GATE_O, PERCH_Y, SLOT_X } from '../scenes/garden/sprites.js';
 import { Ln, tr } from '../engine/i18n.js';
 import { NPC_TALK, SCENES, TEAM_TALK } from '../data/dialogue.js';
 import { maps, story } from './state.js';
@@ -105,7 +105,7 @@ function useThing() {
     say([CAT_LINES[h.line]]);
   }
   else if (id === 'snowman') say(SCENES.snowman);
-  else if (id === 'exit') changeMap('garden', { x: 10 * T, y: 8 * T + 12, dir: 'd' });
+  else if (id === 'exit') changeMap('garden', { x: GARDEN_DOOR.x, y: GARDEN_DOOR.y + 4, dir: 'd' });
   else if (id === 'board') say(SCENES.board);
   else if (id === 'shelf') say(SCENES.shelf);
   else if (id === 'team') say([TEAM_TALK[it.ref.team]]);

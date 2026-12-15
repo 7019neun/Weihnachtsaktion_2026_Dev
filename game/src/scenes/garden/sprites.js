@@ -5,7 +5,10 @@ import { mk, px, r, sprite } from '../../engine/gfx.js';
 import { FR } from '../../sprites/player.js';
 import { pixText } from '../../engine/pixelfont.js';
 import { gateSpr } from '../../sprites/story.js';
-import { boardSpr, chairSpr, deskSpr, giftSpr, officeSpr, plantSpr, shelfSpr, tableSpr, winSpr } from '../../sprites/interior.js';
+import { boardSpr, chairSpr, deskSpr, giftSpr, plantSpr, shelfSpr, tableSpr, winSpr } from '../../sprites/interior.js';
+import { HOUSE_AL, HOUSE_ART, HOUSE_SIGN } from '../../sprites/house-data.js';
+import { kfLogoSmall } from '../../sprites/logo.js';
+import { FENCE_AL, FENCE_ART, FENCE_PAL } from '../../sprites/fence-data.js';
 import { benchSpr, fenceSpr } from '../../sprites/objects.js';
 
 /* ---------- scenery sprites ---------- */
@@ -71,13 +74,72 @@ function enyaqSpr() {
     }
   });
 }
-const OFFICE = tint(R.house, officeSpr), GATE_C = tint(R.wood, () => gateSpr(false)), GATE_O = tint(R.wood, () => gateSpr(true)),
+/* (Dec 14) Nico's new office house (ke_haus.png), drawn as he drew it: a palette and two characters per pixel */
+function houseSpr() {
+  const n = HOUSE_AL.length, h = HOUSE_ART.rows.length, w = HOUSE_ART.rows[0].length / 2;
+  const [c, g] = mk(w, h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const a = HOUSE_ART.rows[y][2 * x], b = HOUSE_ART.rows[y][2 * x + 1]; if (a === '.') continue;
+    g.fillStyle = HOUSE_ART.pal[HOUSE_AL.indexOf(a) * n + HOUSE_AL.indexOf(b)]; g.fillRect(x, y, 1, 1);
+  }
+  if (HOUSE_SIGN) { // (Dec 15) the company nameplate on the spot Nico marked: as on the old office, a dark plate with the white Klangerfinder mark
+    const [sx, sy, sw, sh] = HOUSE_SIGN;
+    r(g, sx, sy, sw, sh, '#1f1a28'); r(g, sx + 1, sy + 1, sw - 2, sh - 2, '#2b2233'); r(g, sx, sy, sw, 1, '#4b4060'); r(g, sx, sy + sh - 1, sw, 1, '#16121d');
+    [[1, 1], [sw - 2, 1], [1, sh - 2], [sw - 2, sh - 2]].forEach(([dx, dy]) => px(g, sx + dx, sy + dy, '#6a6a7e')); // screws
+    kfLogoSmall(g, sx + ((sw - 16) >> 1), sy + ((sh - 8) >> 1), '#fff6e6');
+  }
+  c.pad = 0; return c;
+}
+/* (Dec 15) ke_haus_3, at 2x: 204 x 168. In the sprite: the red door's middle and the bottom of the walls (the snow below them lies on the terrace).
+   In the garden it stands in the middle of level 4 with its roof at the top of the map; GARDEN_DOOR: the 'door' spot in front of it
+   (also where you come out of the office and where the drive home ends). */
+const HOUSE_DOOR_X = 132, HOUSE_BASE_Y = 158, HOUSE_X = 74, HOUSE_WALL_Y = 138;   // (Dec 15) ke_haus_v5: its walls end on the grass just behind the pavement
+const HOUSE_TOP = HOUSE_WALL_Y - HOUSE_BASE_Y;                                   // -20: the chimney stands above the map's top edge (the camera pans up there)
+const CHIMNEY = { x: HOUSE_X + 86, y: HOUSE_TOP };                                // the top of the flue pipe, where the smoke comes out
+const GARDEN_DOOR = { x: HOUSE_X + HOUSE_DOOR_X, y: 9 * T + 8 };   // on terrace row 9, the one row left in front of the house
+const OFFICE = houseSpr(), GATE_C = tint(R.wood, () => gateSpr(false)), GATE_O = tint(R.wood, () => gateSpr(true)),
   HENHOUSE = tint(R.house, henhouseSpr), NEST = tint(R.straw, nestSpr), SNOWMAN = tint(R.snowman, snowmanSpr),
   TABLE = tint(R.wood, tableSpr), CHAIR = tint(R.house, chairSpr), DESK = tint(R.wood, deskSpr), PLANT = tint(R.green, plantSpr),
   BOARD = tint(R.wood, boardSpr), SHELF = tint(R.shelf, shelfSpr), WIN = tint(R.win, winSpr),
   GIFT1 = tint(R.gift, () => giftSpr(9, 8, K5)), GIFT2 = tint(R.gift, () => giftSpr(7, 6, K8)), GIFT3 = tint(R.gift, () => giftSpr(8, 7, K3)),
   BENCH = tint(R.wood, benchSpr), ENYAQ = enyaqSpr();
 const mkFence = n => tint(R.wood, () => fenceSpr(n)), mkFenceV = n => tint(R.wood, () => fenceVSpr(n));
+/* (Dec 15) the hen pen's new fence: Nico's fence_v2 pieces (sprites/fence-data.js), as drawn */
+function fencePiece(k) {
+  const rows = FENCE_ART[k], n = FENCE_AL.length, h = rows.length, w = rows[0].length / 2, [c, g] = mk(w, h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const a = rows[y][2 * x], b = rows[y][2 * x + 1]; if (a !== '.') px(g, x, y, FENCE_PAL[FENCE_AL.indexOf(a) * n + FENCE_AL.indexOf(b)]); }
+  return c;
+}
+const FP_ = {}; ['POST', 'RAILS', 'VPOST', 'GPOST', 'GPANEL', 'LPOST', 'GEDGE'].forEach(k => { FP_[k] = fencePiece(k); });
+// a run along x over n tiles: a post on every tile edge (centred on it, 7 px), the two rails between; 20 px tall, its foot on the last row
+function penFence(n) {
+  const P = FP_.POST, w = n * 16 + P.width, [c, g] = mk(w, P.height);
+  for (let i = 0; i < n; i++) g.drawImage(FP_.RAILS, i * 16 + P.width - 1, 0, 16 - P.width + 2, P.height);
+  for (let i = 0; i <= n; i++) g.drawImage(P, i * 16, 0);
+  c.pad = 0; return c;
+}
+// a run along y with n posts, seen from the side: a post on every tile, the rails running away from you between them (a narrow bar
+// at rail height, as in Nico's side piece); each post in front of the one behind it. Its last post's foot is the sprite's bottom
+function penFenceV(n) {
+  const P = FP_.VPOST, [c, g] = mk(P.width, (n - 1) * 16 + P.height), R = FP_.RAILS, mid = P.width >> 1;
+  for (let i = 0; i < n - 1; i++) for (const ry of [3, 10]) g.drawImage(R, 4, ry, 2, 3, mid - 1, i * 16 + ry, 3, 16 + 2); // the rails, end-on
+  for (let i = 0; i < n; i++) g.drawImage(P, 0, i * 16);
+  c.pad = 0; return c;
+}
+// the pen's gate in its east side (2 tiles), shut: the thick hinge post at the top, the gate seen edge-on running down to the latch post
+function penGateShut() {
+  const E = FP_.GEDGE, L = FP_.VPOST, [c, g] = mk(E.width, 32 + L.height - 8);
+  for (let y = 10; y < 28; y += 6) g.drawImage(E, 7, 0, 4, E.height, 7 - 3, y, 4, E.height - 8); // the gate's edge, its planks one behind the other
+  g.drawImage(FP_.GPOST, 0, 0, 7, E.height, 0, 0, 7, E.height);                                    // the hinge post (its left 7 px)
+  g.drawImage(L, 0, 32 - 8);                                                                         // the latch post
+  c.pad = 0; return c;
+}
+// ...and open: swung out east into the yard, so you see its front: the hinge post, then the gate
+function penGateOpen() {
+  const G = FP_.GPOST, Pn = FP_.GPANEL, [c, g] = mk(G.width - 2 + Pn.width, G.height);
+  g.drawImage(Pn, G.width - 2, 0); g.drawImage(G, 0, 0);
+  c.pad = 0; return c;
+}
 
 /* ---------- the Stadtbahn ---------- */
 function trainSpr() { // a two-car Stuttgart Stadtbahn, yellow, black window band, grey roof. Tall enough to hide the player standing on the platform behind it
@@ -171,6 +233,30 @@ function moundSpr(w, h) {
   });
 }
 const MOUNDS = [moundSpr(16, 11), moundSpr(15, 10), moundSpr(16, 12)];
+/* (Dec 15) chimney smoke: soft round puffs, sizes 3..11 px, a cool grey that reads against the snowy forest (drawn with fading alpha by the house) */
+const SMOKE = [3, 4, 5, 7, 8, 9, 11].map(d => {
+  const [c, g] = mk(d, d), m = (d - 1) / 2;
+  for (let y = 0; y < d; y++) for (let x = 0; x < d; x++) {
+    const q = ((x - m) ** 2 + (y - m) ** 2) / ((d / 2) ** 2); if (q > 1) continue;
+    px(g, x, y, q > 0.72 ? '#565d70' : y > m + d * 0.15 && q > 0.3 ? '#6e7588' : (x < m && y < m && q > 0.3) ? '#b4bac7' : '#8c93a5');
+  }
+  return c;
+});
+const smokePuff = k => SMOKE[Math.max(0, Math.min(SMOKE.length - 1, k))];
+/* (Dec 15) a flat patch of snow lying on the pavers (kind 'decal': baked into the ground), a ragged blob with a soft blue shade along its lower edge */
+function snowPatch(w, h, seed) {
+  const [c, g] = mk(w, h), cx = (w - 1) / 2, cy = (h - 1) / 2;
+  const n = (x, y) => { const v = Math.sin((x * 12.9898 + y * 78.233 + seed * 37.719) * 1.0) * 43758.5453; return v - Math.floor(v); };
+  const inside = (x, y) => { const a = Math.atan2((y - cy) / h, (x - cx) / w), rr = 1 + 0.18 * Math.sin(3 * a + seed) + 0.12 * Math.sin(5 * a + seed * 2.3);
+    return ((x - cx) / (w / 2)) ** 2 + ((y - cy) / (h / 2)) ** 2 <= rr * rr * 0.92 - (n(x, y) < 0.18 ? 0.12 : 0); };
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (!inside(x, y)) continue;
+    const edgeDown = !inside(x, y + 1), edgeUp = !inside(x, y - 1);
+    const edge2 = edgeDown || !inside(x, y + 2);
+    px(g, x, y, edgeDown ? '#bccbe2' : edge2 ? '#d9e3f1' : edgeUp ? '#ffffff' : n(x, y) < 0.1 ? '#ffffff' : n(x, y) > 0.88 ? '#e2eaf6' : '#eff4fb');
+  }
+  return c;
+}
 const REEDS = sprite(13, 17, g => { [[1, 8, 5], [4, 3, 10], [7, 6, 7], [10, 10, 4]].forEach(([x, top, h]) => { r(g, x, top + 2, 2, 17 - top - 2, '#8fbf79'); r(g, x, top, 2, 4, '#b07a58'); r(g, x, top, 1, 4, '#c99572'); }); });
 const GARAGE2 = garageSpr(70), GARAGE1 = garageSpr(34);
 
@@ -235,4 +321,4 @@ const CAT_DARK = tint(R.catDark, () => catSet({ c: K2, a: K4, e: K10 })), CAT_LI
 const ZSPR = sprite(5, 5, g => { r(g, 0, 0, 4, 1, K10); px(g, 3, 1, K10); px(g, 2, 2, K10); px(g, 1, 3, K10); r(g, 0, 4, 4, 1, K10); });
 const BED = tint(R.bed, () => sprite(28, 14, g => { r(g, 2, 4, 24, 9, K4); r(g, 4, 2, 20, 3, K4); r(g, 4, 4, 20, 7, K7); r(g, 2, 11, 24, 2, K3); r(g, 4, 2, 20, 1, K8); px(g, 6, 7, K6); px(g, 12, 8, K6); px(g, 18, 7, K6); }));
 
-export { BED, BENCH, BOARD, CAT_DARK, CAT_LIGHT, CHAIR, DESK, ENYAQ, GARAGE1, GARAGE2, GATE_C, GATE_O, GIFT1, GIFT2, GIFT3, HAMMOCK, HAMMOCK_CLOTH, HENHOUSE, LAMP, LIE, MOUNDS, NOTES, NOTE_COL, OFFICE, PERCH_Y, PLANT, REEDS, ROOST, ROOST_TOP, ROOST_X, SHELF, SLOT_X, SNOWMAN, TABLE, TRAIN_S, TRAIN_W, TRAIN_X, WIN, ZSPR, ZZ, mkFence, mkFenceV };
+export { penFence, penFenceV, penGateOpen, penGateShut, CHIMNEY, HOUSE_WALL_Y, smokePuff, snowPatch, GARDEN_DOOR, HOUSE_BASE_Y, HOUSE_TOP, HOUSE_X, BED, BENCH, BOARD, CAT_DARK, CAT_LIGHT, CHAIR, DESK, ENYAQ, GARAGE1, GARAGE2, GATE_C, GATE_O, GIFT1, GIFT2, GIFT3, HAMMOCK, HAMMOCK_CLOTH, HENHOUSE, LAMP, LIE, MOUNDS, NOTES, NOTE_COL, OFFICE, PERCH_Y, PLANT, REEDS, ROOST, ROOST_TOP, ROOST_X, SHELF, SLOT_X, SNOWMAN, TABLE, TRAIN_S, TRAIN_W, TRAIN_X, WIN, ZSPR, ZZ, mkFence, mkFenceV };

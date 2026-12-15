@@ -13,6 +13,7 @@ function addEnt(spr, x, top, base, kind, cx) { const e = { spr, x, top, base, w:
 function endMap(name, start) {
   ents.sort((a, b) => a.base - b.base);
   const m = { name, MW, MH, hs, tun, ground, ents, interact, actors, start, world: bake() };
+  for (let i = ents.length - 1; i >= 0; i--) if (ents[i].kind === 'decal') ents.splice(i, 1); // they are in the ground now
   return m;
 }
 function useMap(m) { cur = m; ({ MW, MH, hs, tun, ground, ents, world, interact, actors } = m); }
@@ -187,6 +188,7 @@ function bake() {
     if (e.kind === 'tree') blob(g, e.cx, e.base - 3, 16, 6, 0.28);
     else if (e.kind === 'house') blob(g, e.cx, e.base + 1, e.w * 0.9, 8, 0.25);
     else if (e.kind === 'soft') blob(g, e.cx, e.base - 1, e.w, 5, 0.22);
+    else if (e.kind === 'decal') g.drawImage(e.spr, e.x, e.top); // (Dec 15) flat things on the ground (snow on the pavers): baked in
   });
   return w;
 }

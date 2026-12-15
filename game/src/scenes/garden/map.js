@@ -1,15 +1,34 @@
 /* The garden map. */
 import { T, ctx } from '../../engine/canvas.js';
+import { RM } from '../../engine/i18n.js';
+import { mk } from '../../engine/gfx.js';
 import { I, MH, MW, actors, addEnt, beginMap, endMap, ents, fill, ground, hs, interact, solid } from '../../engine/tilemap.js';
 import { tree } from '../../sprites/objects.js';
+import { HOUSE_SIGN } from '../../sprites/house-data.js';
 import { BIG_PINE, GRASS, HAMMOCK_TREES, POTTED, UNDER, XMAS_HALF, placeBush, placePlant, placeXmas } from '../../sprites/trees.js';
-import { BENCH, CAT_DARK, ENYAQ, GARAGE1, GARAGE2, GATE_C, GIFT1, GIFT2, HAMMOCK, HAMMOCK_CLOTH, HENHOUSE, LAMP, LIE, MOUNDS, OFFICE, PERCH_Y, REEDS, ROOST, ROOST_TOP, ROOST_X, SLOT_X, SNOWMAN, TRAIN_S, mkFence, mkFenceV } from './sprites.js';
+import { penFence, penFenceV, penGateOpen, penGateShut } from './sprites.js';
+import { BENCH, CAT_DARK, ENYAQ, GARAGE1, GARAGE2, GATE_C, GIFT1, GIFT2, CHIMNEY, GARDEN_DOOR, HOUSE_WALL_Y, smokePuff, snowPatch, HAMMOCK, HOUSE_TOP, HOUSE_X, HAMMOCK_CLOTH, HENHOUSE, LAMP, LIE, MOUNDS, OFFICE, PERCH_Y, REEDS, ROOST, ROOST_TOP, ROOST_X, SLOT_X, SNOWMAN, TRAIN_S, mkFence, mkFenceV } from './sprites.js';
 import { p } from '../../game/player.js';
 import { buildFrames } from '../../sprites/player.js';
 import { DOME_PAL } from '../office/map.js';
 import { drawRoostExtras } from './finale.js';
 import { story } from '../../game/state.js';
 import { sbCollect, sbDraw, sbGot, sbPoof, sbPrepare } from '../../game/silver-bells.js';
+
+/* (Dec 15) smoke from the house's chimney: a puff every 0.5 s, each rising and drifting right for 4.5 s while it grows and fades.
+   Worked out from the clock (no state); drawn right after the house. None with reduced motion. */
+function chimneySmoke(cx, cy) {
+  if (RM) return;
+  const now = performance.now() / 1000, EVERY = 0.5, LIFE = 4.5;
+  for (let k = Math.floor(now / EVERY), i = 0; i < LIFE / EVERY + 1; i++, k--) {
+    const a = now - k * EVERY, f = a / LIFE; if (f > 1) continue;
+    const wob = Math.sin(k * 1.7 + a * 1.3) * 2;
+    const x = CHIMNEY.x + 2 + a * 3 + a * a * 0.7 + wob, y = CHIMNEY.y - 3 - a * 7;
+    const s = smokePuff(2 + Math.floor(f * 5)); ctx.globalAlpha = Math.max(0, Math.min(1, 1.5 * (1 - f)) * Math.min(1, a * 8));
+    ctx.drawImage(s, Math.round(x - cx - s.width / 2), Math.round(y - cy - s.height / 2));
+  }
+  ctx.globalAlpha = 1;
+}
 
 /* ---------- the garden ---------- */
 let enyaq = null, gate = null, train = null, roostEnt = null, penOpenEnt = null, penClosedEnt = null;
@@ -24,7 +43,7 @@ function buildGarden() {
     if (frame) { ground[I(tx, ty)] = 3; hs[I(tx, ty)] = Infinity; }
   }
   // the hill: three stone retaining walls, each with a flight of stairs on the right
-  [11, 22, 34].forEach(r0 => {
+  [10, 22, 34].forEach(r0 => { // (Dec 15) the top wall one row higher (was 11): a shallower terrace in front of the house
     fill(2, r0, 18, 3, 12); solid(2, r0, 18, 3, Infinity);
     fill(17, r0, 2, 3, 13); solid(17, r0, 2, 3, 0);
     [16, 19].forEach(lx => { addEnt(LAMP, lx * T + 5, r0 * T + 6 - 26, r0 * T + 6, 'fence'); STAIR_LAMPS.push({ x: lx * T + 5 + 3.5, y: r0 * T + 6 - 26 + 5.5 }); });
@@ -32,8 +51,8 @@ function buildGarden() {
     [3, 6, 10, 13].forEach((px0, i) => { const t = POTTED[(i + r0) % POTTED.length]; addEnt(t.spr, px0 * T + 8 + (i % 2) - Math.round(t.w / 2), r0 * T + 6 - t.h, r0 * T + 6, 'fence'); });
   });
   // ground: terrace pavers on level 4, paths on the others
-  fill(2, 8, 18, 3, 14);
-  fill(17, 14, 2, 8, 1); fill(7, 18, 10, 1, 1);
+  fill(2, 8, 18, 2, 14);
+  fill(17, 13, 2, 9, 1); fill(7, 18, 10, 1, 1);
   fill(17, 25, 2, 9, 1); fill(10, 29, 7, 1, 1);
   // level 1 is only the platform: the wall runs on down to the sidewalk, and the front gate stands at the foot of the stairs
   fill(2, 37, 18, 1, 12); solid(2, 37, 18, 1, Infinity); fill(17, 37, 2, 1, 13); solid(17, 37, 2, 1, 0);
@@ -41,6 +60,7 @@ function buildGarden() {
   // level 1: tracks, platform and the front gate
   fill(0, 40, MW, 1, 10); fill(0, 41, MW, 2, 9); solid(0, 41, MW, 2, Infinity);
   for (let tx = 0; tx < MW; tx++) { tree(tx, 1); placeBush(addEnt, tx, 43); } // (Dec 14) Nico's bushes (sprites/trees.js)
+  for (let ty = -2; ty <= 0; ty++) for (let tx = 0; tx < MW; tx++) tree(tx, ty, undefined, true); // (Dec 15) more forest up to above the map's top edge (the camera pans up to the chimney)
   for (let ty = 2; ty < 38; ty++) {
     tree(0, ty); tree(MW - 1, ty);
     if (ty % 2) { tree(1, ty); tree(MW - 2, ty); }
@@ -53,15 +73,20 @@ function buildGarden() {
   train = addEnt(TRAIN_S, MW * T + 24, 39 * T, 39 * T + 54, 'train'); train.clip = true;
 
   // level 2: the hen pen with the roost, and the yard beside it
-  const FP = mkFence(8); addEnt(FP, 2 * T, 26 * T + 2, 27 * T, 'fence'); solid(2, 26, 8, 1, Infinity);
-  addEnt(FP, 2 * T, 31 * T + 2, 32 * T, 'fence'); solid(2, 31, 8, 1, Infinity);
-  addEnt(mkFenceV(6), 2 * T + 5, 26 * T, 32 * T, 'fence'); solid(2, 26, 1, 6, Infinity);
-  addEnt(mkFenceV(2), 9 * T + 5, 26 * T, 28 * T, 'fence'); addEnt(mkFenceV(2), 9 * T + 5, 30 * T, 32 * T, 'fence'); solid(9, 26, 1, 2, Infinity); solid(9, 30, 1, 2, Infinity);
+  // (Dec 15) Nico's new fence (fence_v2): the runs along x with a post on every tile edge, the sides seen from the side; collision as before
+  const FP = penFence(7), fx = 2 * T + 8 - (FP.width - 7 * T) / 2 | 0;            // posts on x = 2.5 .. 9.5 tiles: the side runs' lines
+  addEnt(FP, fx, 27 * T - FP.height + 1, 27 * T, 'fence'); solid(2, 26, 8, 1, Infinity);
+  addEnt(FP, fx, 32 * T - FP.height + 1, 32 * T, 'fence'); solid(2, 31, 8, 1, Infinity);
+  const vx = x => x * T + 8 - 3;                                                    // a side run's posts centred on the tile
+  const sideRun = (x, y0, y1) => { const V = penFenceV(y1 - y0 + 1); addEnt(V, vx(x), y1 * T - V.height, y1 * T - 1, 'fence'); }; // posts with their feet on rows y0..y1 (tile tops)
+  sideRun(2, 28, 31); solid(2, 26, 1, 6, Infinity);                                 // between the corner posts of the two runs along x (feet on 27 and 32)
+  sideRun(9, 28, 28); sideRun(9, 31, 31); solid(9, 26, 1, 2, Infinity); solid(9, 30, 1, 2, Infinity);
   fill(3, 27, 6, 4, 5);
   addEnt(HENHOUSE, 3 * T + 2, 28 * T - 18, 29 * T - 2, 'soft'); solid(3, 27, 3, 2, Infinity);
   roostEnt = addEnt(ROOST, ROOST_X, ROOST_TOP, ROOST_TOP + 12, 'fence', ROOST_X + 48); roostEnt.after = (cx, cy) => drawRoostExtras(cx, cy); solid(3, 30, 6, 1, Infinity);
-  penOpenEnt = addEnt(mkFence(1), 9 * T + 8, 28 * T - 8, 28 * T + 3, 'fence'); // the pen's little gate, swung wide open
-  penClosedEnt = addEnt(mkFenceV(2), 9 * T + 5, 28 * T, 30 * T, 'fence'); penClosedEnt.hidden = true; // ...and the same gate shut
+  { const O = penGateOpen(), C = penGateShut();                                    // (Dec 15) the pen's gate (east side, rows 28-29), Nico's pieces
+    penOpenEnt = addEnt(O, vx(9) - 1, 28 * T + 4 - O.height, 28 * T + 4, 'fence');   // swung wide open into the yard
+    penClosedEnt = addEnt(C, vx(9) - 1, 28 * T + 4 - 29, 30 * T + 4, 'fence'); penClosedEnt.hidden = true; } // ...and shut
   placeXmas(addEnt, XMAS_HALF, 14 * T + 8, 28 * T); hs[I(14, 27)] = Infinity; // (Dec 14) Nico's decorated tree (sprites/trees.js)
   [[11, 26], [15, 31], [11, 32]].forEach(([x, y]) => placeBush(addEnt, x, y)); // no collision: you walk through bushes (Dec 14: Nico's)
 
@@ -83,15 +108,25 @@ function buildGarden() {
   [[GIFT1, 11, 16]].forEach(([s, x, y]) => addEnt(s, x * T + 4, (y + 1) * T - s.height + 2, (y + 1) * T, 'soft', x * T + 8));
 
   // level 4: the terrace in front of the office
-  addEnt(OFFICE, 6 * T, 2 * T, 8 * T, 'house', 6 * T + 56); solid(6, 2, 7, 6, Infinity);
-  [[4, 7], [14, 7]].forEach(([x, y], i) => { placeXmas(addEnt, XMAS_HALF, x * T + 8, (y + 1) * T, i === 1); hs[I(x, y)] = Infinity; }); // a mirrored pair
-  [[GIFT1, 3, 7], [GIFT2, 15, 7]].forEach(([s, x, y]) => { addEnt(s, x * T + 4, (y + 1) * T - s.height + 2, (y + 1) * T, 'soft', x * T + 8); }); // (Dec 14) one present under each tree (was two)
+  // (Dec 15) Nico's new house (2x): in the middle, its walls ending on the grass right behind the pavement (y 138), the chimney above the
+  // map's top edge. Sorted from row 9 on, so you stand in front of it on terrace row 9; rows 2..8 under its walls (tiles 5..16) are solid
+  const house = addEnt(OFFICE, HOUSE_X, HOUSE_TOP, 9 * T, 'house', HOUSE_X + Math.round(OFFICE.width / 2)); solid(5, 2, 12, 7, Infinity);
+  house.after = chimneySmoke;
+  // (Dec 15) snow blown onto the pavers around the house: [x, y (its middle, px), w, h]
+  [[76, 150, 24, 9], [62, 155, 14, 5], [100, 155, 12, 4], [248, 155, 16, 5], [276, 148, 20, 9], [294, 154, 12, 5], [268, 136, 16, 7], [80, 136, 14, 6], [302, 140, 10, 5], [132, 156, 8, 3], [228, 157, 7, 3]]
+    .forEach(([x, y, w, h], i) => { const s = snowPatch(w, h, i * 1.7 + 0.4); addEnt(s, x - (w >> 1), y - (h >> 1), y, 'decal'); });
+  // the right tree on the lawn beside the house; (Dec 15) the left one right in front of the house, next to the KE nameplate (left of it),
+  // standing in the snow at the foot of the wall: no collision there, row 9 in front of the house is the only way along the terrace
+  placeXmas(addEnt, XMAS_HALF, 18 * T + 8, 9 * T, true); hs[I(18, 8)] = Infinity;
+  { const sx = HOUSE_X + HOUSE_SIGN[0], tx = sx - Math.round(XMAS_HALF.w / 2) + 4; placeXmas(addEnt, XMAS_HALF, tx, HOUSE_WALL_Y + 12, false); // its branches just reach the sign
+    addEnt(GIFT1, tx - 22, HOUSE_WALL_Y + 14 - GIFT1.height, HOUSE_WALL_Y + 14, 'soft', tx - 16); } // its present
+  addEnt(GIFT2, 19 * T + 4, 9 * T - GIFT2.height + 2, 9 * T, 'soft', 19 * T + 8); // (Dec 14) one present under each tree
 
   // a little pond in the north-west corner of level 3 curls around a grassy nook where a hen is sitting: jump over the water
   [[4, 14], [4, 15], [4, 16], [5, 16], [3, 16], [2, 16], [3, 17], [4, 17], [5, 17]].forEach(([x, y]) => { ground[I(x, y)] = 20; hs[I(x, y)] = 7; });
   [[2, 18], [6, 17]].forEach(([x, y]) => addEnt(REEDS, x * T + 3, (y + 1) * T - 17, (y + 1) * T - 1, 'soft'));
   // a few snow piles heaped on the grass
-  [[5, 33], [14, 32], [16, 27], [4, 19], [9, 21], [15, 19], [8, 19], [13, 18], [4, 4], [16, 3], [15, 6], [10, 10], [3, 12], [2, 29]].forEach(([x, y], i) => {
+  [[5, 33], [14, 32], [16, 27], [4, 19], [9, 21], [15, 19], [8, 19], [13, 18], [10, 10], [3, 12], [2, 29]].forEach(([x, y], i) => {
     if (ground[I(x, y)] !== 0 || hs[I(x, y)] || x < 2 || x > 19) return;
     if (interact.some(it => it.x != null && Math.hypot(it.x - (x * T + 8), it.y - (y * T + 8)) < 20)) return;
     const m = MOUNDS[i % 3]; addEnt(m, x * T + (16 - m.width + 2) / 2 | 0, (y + 1) * T - m.height + 2, (y + 1) * T, 'soft'); // no collision: you walk through snow piles
@@ -113,9 +148,9 @@ function buildGarden() {
   interact.push({ id: 'gate', x: 18 * T, y: 38 * T + 4, r: 30 });
   interact.push({ id: 'garage', x: 4 * T + 76 + 10 + 20, y: 38 * T + 6, r: 20 }); // the small garage (part_j.js)
   interact.push({ id: 'enyaq', x: 14 * T + 8, y: 39 * T + 10, r: 26 }); // the car: replay the drive (part_j.js)
-  interact.push({ id: 'door', x: 10 * T, y: 8 * T + 6, r: 24 });
-  // Dome, smoking next to the office door until the meeting (kind 'dome': scenes/colleagues.js)
-  { const dome = { kind: 'dome', team: 'dome', x: 12 * T + 4, y: 8 * T + 14, dir: 'd', home: 'd', set: buildFrames(DOME_PAL), keyAdd: 0, t: 0, smoke: 0.5, tile: I(12, 8) };
+  interact.push({ id: 'door', x: GARDEN_DOOR.x, y: GARDEN_DOOR.y, r: 24 });
+  // Dome, smoking by the office until the meeting (kind 'dome': scenes/colleagues.js)
+  { const dome = { kind: 'dome', team: 'dome', x: 17 * T + 8, y: 8 * T + 14, dir: 'd', home: 'd', set: buildFrames(DOME_PAL), keyAdd: 0, t: 0, smoke: 0.5, tile: I(17, 8) }; // (Dec 15) by the house's right corner, off the walkway
     dome.hs0 = hs[dome.tile]; hs[dome.tile] = Infinity; actors.push(dome); interact.push({ id: 'npc', ref: dome, r: 24 }); }
   interact.push({ id: 'pengate', x: 9 * T + 8, y: 29 * T, r: 24 });
   interact.push({ id: 'roost', x: 6 * T + 8, y: 29 * T + 8, r: 56 });
@@ -124,6 +159,8 @@ function buildGarden() {
   gardenBells();
   forestEdge(); lawnPlants();
   const m = endMap('garden', { x: 11 * T, y: 40 * T + 13, dir: 'u' });
+  // (Dec 15) the forest floor above the map's top edge (48 px), for when the camera pans up to the chimney: the top rows' ground, repeated
+  { const [c, g] = mk(m.world.width, 48); for (let y = 48 - 32; y > -32; y -= 32) g.drawImage(m.world, 0, 0, m.world.width, 32, 0, y, m.world.width, 32); m.above = c; }
   return m;
 }
 
@@ -160,7 +197,7 @@ function lawnPlants() {
    Tiles; each bell stands on the tile's lower part and is drawn in depth order like everything else, so the ones behind a
    tree are hidden by it (only the little loop on top may peek out). 'garden:0' … 'garden:4'. */
 const GARDEN_BELLS = [
-  [4, 6],   // terrace: behind the Christmas tree left of the office door
+  [3, 7],   // terrace: on the lawn left of the house (Dec 15; was behind the Christmas tree left of the office door)
   [2, 14],  // level 3: in the hen's nook behind the pond (jump over the water)
   [14, 14], // level 3: behind the pine at the top of the path
   [7, 19],  // level 3: behind the right hammock tree

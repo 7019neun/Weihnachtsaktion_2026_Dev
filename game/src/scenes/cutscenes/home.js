@@ -8,6 +8,7 @@ import { tone } from '../../engine/audio/synth.js';
 import { camFocus, heart, p, puff, setCamFocus } from '../../game/player.js';
 import { allHens } from '../../game/hens.js';
 import { enyaq, train } from '../garden/map.js';
+import { GARDEN_DOOR } from '../garden/sprites.js';
 import { enterMap } from '../../game/world.js';
 import { SPAWN } from '../../game/places.js';
 import { clack, sweep } from '../../engine/audio/sounds.js';
@@ -23,7 +24,7 @@ function startHomeCut(replay) { // replay (after the ending): only the car arriv
   const x1 = 12 * T + 3, x0 = MW * T + 16; enyaq.x = x0; // enters from the RIGHT, nose first (the sprite faces left)
   story.cut = { replay: !!replay, ph: 'drive', t: 0, x0, x1, i: 0, an: 0, wait: 0,
     wp: [{ x: 17.5 * T, y: 37.2 * T }, { x: 17.5 * T, y: HOME_STOP.y }, { x: HOME_STOP.x, y: HOME_STOP.y, hens: true, wait: 2.4, dir: 'l' },
-         { x: 17.5 * T, y: HOME_STOP.y }, { x: 17.5 * T, y: 8.7 * T }, { x: 10 * T, y: 8.7 * T, dir: 'u', wait: 0.5 }] };
+         { x: 17.5 * T, y: HOME_STOP.y }, { x: 17.5 * T, y: GARDEN_DOOR.y + 4 }, { x: GARDEN_DOOR.x, y: GARDEN_DOOR.y + 4, dir: 'u', wait: 0.5 }] };
   setCamFocus({ x: Math.max(0, enyaq.x + 37), y: 38 * T });
   sweep(70, 150, 2.2, 'sine', 0.05, 0); sweep(140, 300, 2.2, 'triangle', 0.012, 0); // a quiet electric hum
 }

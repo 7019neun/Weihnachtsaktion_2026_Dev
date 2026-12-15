@@ -12,7 +12,7 @@ const HB_W = 10, HB_H = 6, GRAV = 520, V0 = 132;
 const p = { x: 0, y: 0, z: 0, vz: 0, dir: 'd', duck: false, anim: 0, moving: false, coy: 0, buf: 0, land: 0, air: false };
 const cam = { x: 0, y: 0, ok: false, f: 1, zt: 0, zb: 0 };
 /* the hill: four terraces, stacked north. Each has a floor band; stairs run through the walls between them. */
-const LV = [null, { t: 38 * T, b: 44 * T }, { t: 25 * T, b: 34 * T }, { t: 14 * T, b: 22 * T }, { t: 2 * T, b: 11 * T }];
+const LV = [null, { t: 38 * T, b: 44 * T }, { t: 25 * T, b: 34 * T }, { t: 13 * T, b: 22 * T }, { t: 2 * T, b: 10 * T }]; // (Dec 15) the top wall one row higher
 function levelF(y) {
   if (y >= LV[1].t) return 1;
   for (let k = 2; k <= 4; k++) if (y >= LV[k].t) return y <= LV[k].b ? k : k - (y - LV[k].b) / (LV[k - 1].t - LV[k].b);
@@ -20,7 +20,9 @@ function levelF(y) {
 }
 function floorOf(y) { for (let k = 1; k <= 4; k++) if (y >= LV[k].t && y <= LV[k].b) return k; return 0; }
 // the camera never leaves the band from just above the next terrace's wall to just below this terrace's own wall
-function zoneAt(k) { return [Math.max(0, LV[k].t - 48 - 24), Math.min(MH * T, LV[k].b + 48 + 16)]; }
+// (Dec 15) the top terrace: the band ends right below the pots on its wall, so with the house (2x, roof at the top of the map) the camera
+// stays at the top there and shows the whole house over the terrace
+function zoneAt(k) { return k === 4 ? [0, Math.min(VH, 10 * T + 4)] : [Math.max(0, LV[k].t - 48 - 24), Math.min(MH * T, LV[k].b + 48 + 16)]; }
 function zoneF(f) { const k0 = Math.floor(f), k1 = Math.min(4, k0 + 1), a = f - k0, z0 = zoneAt(k0), z1 = zoneAt(k1); return [z0[0] + (z1[0] - z0[0]) * a, z0[1] + (z1[1] - z0[1]) * a]; }
 let camFocus = null;
 const parts = [];
@@ -94,7 +96,11 @@ function updatePlayer(dt) {
     const tf = levelF(fy); cam.f = cam.ok ? cam.f + (tf - cam.f) * Math.min(1, dt * 7) : tf;
     const [zt, zb] = zoneF(cam.f); cam.zt = zt; cam.zb = zb;
     ty = zb - zt <= VH ? (zt + zb) / 2 - VH / 2 : Math.max(zt, Math.min(zb - VH, fy - VH / 2 - 8));
-    ty = Math.max(0, Math.min(MH * T - VH, ty));
+    // (Dec 15) the top terrace: the house (2x) is taller than the screen, so the camera keeps you near the bottom of the view and pans up
+    // (above the map's top edge, cur.above) when you walk up the lawn beside the house: the chimney and its smoke
+    const up = cur.above ? cur.above.height : 0;
+    if (cam.f > 3) { const t4 = Math.max(-up, Math.min(10 * T + 6 - VH, fy + 14 - VH)); ty += (t4 - ty) * Math.min(1, cam.f - 3); }
+    ty = Math.max(-up, Math.min(MH * T - VH, ty));
   } else ty = MH * T <= VH ? (MH * T - VH) / 2 : Math.max(0, Math.min(MH * T - VH, fy - VH / 2 - 8));
   if (!cam.ok) { cam.x = tx; cam.y = ty; cam.ok = true; } else { const k = Math.min(1, dt * 9); cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k; }
 }
