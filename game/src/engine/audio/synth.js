@@ -18,7 +18,10 @@ function tone(f, dur, type, gain, delay, bus) {
     o.connect(g); g.connect(bus === 'ui' ? uiOut(a) : synthOut(a)); o.start(t); o.stop(t + dur + 0.05);
   } catch (e) {}
 }
-function bell(f, gain, delay) { for (const [m, d, g] of SYNTH.bellPartials) tone(f * m, d, 'sine', gain * g, delay); }
+/* (Dec 15) SYNTH.bellPartials in AudioSettings.js is optional (it is commented out there): without it these defaults. It
+   used to throw, and a hen put on the roost then never finished its placing, so the hens' finale never came */
+const BELL_PARTIALS = [[1, 1.2, 1], [2, 0.6, 0.3], [3, 0.3, 0.1]];
+function bell(f, gain, delay) { for (const [m, d, g] of (SYNTH.bellPartials || BELL_PARTIALS)) tone(f * m, d, 'sine', gain * g, delay); }
 const SCALE = [261.63, 293.66, 329.63, 349.23, 392.0, 440.0, 493.88];
 function setSnd(v) { snd = v; return v; }
 /* a named sound effect (AudioSettings.js SFX), e.g. sfx('jump'); delay: seconds from now */

@@ -11,7 +11,7 @@ import { tone } from '../engine/audio/synth.js';
 import { ovOpen, p } from './player.js';
 import { menuOpen } from './ui/menu.js';
 import { dlg } from './dialog.js';
-import { train } from '../scenes/garden/map.js';
+import { STAIR_LAMPS, train } from '../scenes/garden/map.js';
 import { clack } from '../engine/audio/sounds.js';
 import { drawGift } from './gift.js';
 
@@ -114,6 +114,8 @@ function drawFlashlight(cx, cy) {
     if (on) { const Cx = hx + ca * D, Cy = hy + sa * D;
       m.beginPath(); m.moveTo(bx - sa * w0, by + ca * w0); m.lineTo(Cx - sa * R, Cy + ca * R); m.lineTo(Cx + sa * R, Cy - ca * R); m.lineTo(bx + sa * w0, by - ca * w0); m.closePath(); m.fill();
       m.beginPath(); m.arc(Cx, Cy, R, 0, Math.PI * 2); m.fill(); }
+    // (Dec 15) the lanterns at the stairs are on: a round pool of light around each (a bright middle, a dimmer rim)
+    for (const L of STAIR_LAMPS) { const x = L.x - cx, y = L.y - cy; if (x < -40 || x > VW + 40 || y < -40 || y > VH + 40) continue; m.beginPath(); m.arc(Math.round(x), Math.round(y) + 6, halo ? 26 : 14, 0, Math.PI * 2); m.fill(); }
     // things in front of the player block the light: the train stays in the night
     if (train && !train.hidden && train.spr) { m.globalCompositeOperation = 'destination-out'; m.drawImage(train.spr, Math.round(train.x - cx) - train.spr.pad, Math.round(train.top - cy) - train.spr.pad); m.globalCompositeOperation = 'source-over'; }
   };
@@ -128,6 +130,10 @@ function drawFlashlight(cx, cy) {
     if (edge && on) { od[o] = 255; od[o + 1] = 233; od[o + 2] = 168; od[o + 3] = 60; } else { od[o] = 8; od[o + 1] = 6; od[o + 2] = 26; od[o + 3] = 64; } // the dimmer band
   }
   flG.putImageData(out, 0, 0); ctx.drawImage(flCv, 0, 0);
+  // the lanterns' warm glow over their pools of light, and their glass shining
+  for (const L of STAIR_LAMPS) { const x = Math.round(L.x - cx), y = Math.round(L.y - cy); if (x < -40 || x > VW + 40 || y < -40 || y > VH + 40) continue;
+    ctx.globalAlpha = 0.14 + (RM ? 0 : 0.02 * Math.sin(story.t * 3 + L.x)); ctx.fillStyle = '#ffcf7a'; ctx.beginPath(); ctx.arc(x, y + 6, 14, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 0.5; ctx.fillStyle = '#fff3c4'; ctx.fillRect(x - 2, y - 2, 4, 5); ctx.globalAlpha = 1; }
   if (on && !(Math.sin(flA) < 0 && Math.abs(Math.cos(flA)) < 0.45)) { /* hidden only when the beam points (nearly) straight up: then the torch is behind the player */ const tx = Math.round(hx), ty = Math.round(hy); ctx.fillStyle = '#3a3a48'; ctx.fillRect(tx - 1, ty - 1, 3, 3); ctx.fillStyle = '#fff6c0'; ctx.fillRect(Math.round(tx + ca * 2), Math.round(ty + sa * 2), 1, 1); } // the torch (behind the player when facing up)
 }
 function drawFX(cx, cy) {

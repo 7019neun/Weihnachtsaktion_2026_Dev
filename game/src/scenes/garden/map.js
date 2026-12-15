@@ -13,6 +13,8 @@ import { sbCollect, sbDraw, sbGot, sbPoof, sbPrepare } from '../../game/silver-b
 
 /* ---------- the garden ---------- */
 let enyaq = null, gate = null, train = null, roostEnt = null, penOpenEnt = null, penClosedEnt = null;
+/* (Dec 15) the lanterns beside the three flights of stairs: the middle of their glass, lit in the dark night (game/effects.js) */
+const STAIR_LAMPS = [];
 
 function buildGarden() {
   beginMap(22, 44);
@@ -25,7 +27,7 @@ function buildGarden() {
   [11, 22, 34].forEach(r0 => {
     fill(2, r0, 18, 3, 12); solid(2, r0, 18, 3, Infinity);
     fill(17, r0, 2, 3, 13); solid(17, r0, 2, 3, 0);
-    [16, 19].forEach(lx => addEnt(LAMP, lx * T + 5, r0 * T + 6 - 26, r0 * T + 6, 'fence'));
+    [16, 19].forEach(lx => { addEnt(LAMP, lx * T + 5, r0 * T + 6 - 26, r0 * T + 6, 'fence'); STAIR_LAMPS.push({ x: lx * T + 5 + 3.5, y: r0 * T + 6 - 26 + 5.5 }); });
     // (Dec 14) the pots on the walls: Nico's plants in terracotta pots (sprites/trees.js), a different one on each spot
     [3, 6, 10, 13].forEach((px0, i) => { const t = POTTED[(i + r0) % POTTED.length]; addEnt(t.spr, px0 * T + 8 + (i % 2) - Math.round(t.w / 2), r0 * T + 6 - t.h, r0 * T + 6, 'fence'); });
   });
@@ -183,4 +185,4 @@ function gardenBellTick() {
   }
 }
 
-export { buildGarden, enyaq, gardenBellTick, gate, penClosedEnt, penOpenEnt, train };
+export { STAIR_LAMPS, buildGarden, enyaq, gardenBellTick, gate, penClosedEnt, penOpenEnt, train };

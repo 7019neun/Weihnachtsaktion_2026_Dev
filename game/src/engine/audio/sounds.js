@@ -26,14 +26,17 @@ function sweep(f0, f1, dur, type, gain, delay) {
   } catch (e) {}
 }
 
+/* (Dec 15) the settings for these two are optional in AudioSettings.js (commented out there): without them these defaults */
+const BIG_BELL_PARTIALS = [[0.5, 1, 2.6], [1, 0.9, 2.3], [1.19, 0.45, 1.6], [1.56, 0.3, 1.2], [2, 0.45, 1.0], [2.51, 0.15, 0.7], [3.2, 0.08, 0.4]];
+const TRUMPET = { gain: 0.09, attack: 0.03, vibratoHz: 5.2, vibratoDepth: 0.011, q: 2, filterStart: 500, filterPeak: 2600, filterEnd: 1500, filterRise: 0.05 };
 function bigBell(f, gain, delay) {
-  SYNTH.bigBellPartials.forEach(([m, gn, d]) => tone(f * m, d, 'sine', gain * gn, delay));
+  (SYNTH.bigBellPartials || BIG_BELL_PARTIALS).forEach(([m, gn, d]) => tone(f * m, d, 'sine', gain * gn, delay));
 }
 
 function trumpetNote(f, dur, delay, gain) {
   if (!snd) return; const a = acx(); if (!a) return;
   try {
-    const t = a.currentTime + (delay || 0), o = a.createOscillator(), fl = a.createBiquadFilter(), g = a.createGain(), lfo = a.createOscillator(), lg = a.createGain(), T = SYNTH.trumpet, gn = (gain || T.gain) * synthSceneLevel();
+    const t = a.currentTime + (delay || 0), o = a.createOscillator(), fl = a.createBiquadFilter(), g = a.createGain(), lfo = a.createOscillator(), lg = a.createGain(), T = SYNTH.trumpet || TRUMPET, gn = (gain || T.gain) * synthSceneLevel();
     o.type = 'sawtooth'; o.frequency.setValueAtTime(f, t); lfo.frequency.value = T.vibratoHz; lg.gain.value = f * T.vibratoDepth; lfo.connect(lg); lg.connect(o.frequency);
     fl.type = 'lowpass'; fl.Q.value = T.q; fl.frequency.setValueAtTime(T.filterStart, t); fl.frequency.exponentialRampToValueAtTime(T.filterPeak, t + T.filterRise); fl.frequency.exponentialRampToValueAtTime(T.filterEnd, t + dur);
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gn, t + T.attack); g.gain.setValueAtTime(gn, t + Math.max(0.04, dur - 0.06)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
