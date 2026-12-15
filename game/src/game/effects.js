@@ -7,12 +7,10 @@ import { NOTE_COL, ROOST_TOP, TRAIN_W } from '../scenes/garden/sprites.js';
 import { RM } from '../engine/i18n.js';
 import { SCENES } from '../data/dialogue.js';
 import { story } from './state.js';
-import { tone } from '../engine/audio/synth.js';
 import { ovOpen, p } from './player.js';
 import { menuOpen } from './ui/menu.js';
 import { dlg } from './dialog.js';
 import { STAIR_LAMPS, train } from '../scenes/garden/map.js';
-import { clack } from '../engine/audio/sounds.js';
 import { drawGift } from './gift.js';
 
 /* ---------- gloom, fog and the rainbow ---------- */
@@ -88,6 +86,8 @@ function drawCallPhone(cx, cy) {
    player when facing up. After stepping off the train the flashlight clicks on and flickers twice. */
 let flCv = null, flG = null, flM = null, flMG = null, flM2 = null, flMG2 = null, flA = null, flSeen = false, flOnAt = -1, flClick = false;
 const FL_DIR = { r: 0, d: Math.PI / 2, l: Math.PI, u: -Math.PI / 2 };
+const FL_SOFT = 5;          // (Dec 15) how soft the torch's edges are: the beam is drawn this many times smaller, then scaled up smoothly
+const FL_WARM = '#ffb845';  // the cosy yellow of the torch's light (and the lanterns', drawLampGlow)
 function darkStart() { return cur.name === 'garden' && story.stage < 7 && !story.mg; }
 const FL_FLICK = [[0.03, 0.07], [0.13, 0.16], [0.24, 0.4], [0.45, 0.48], [0.56, Infinity]]; // when the beam is on, in s after it is switched on
 function flBeamOn() {
@@ -95,7 +95,7 @@ function flBeamOn() {
   if (p.hide || hidden) { flSeen = false; return false; }
   if (!flSeen) { flSeen = true; flOnAt = A.phase < 8 ? story.t + 0.35 : story.t; flClick = A.phase < 8; } // once the train has passed: a moment in the dark, then on
   const k = story.t - flOnAt; if (k < 0) return false;
-  if (flClick) { flClick = false; tone(1800, 0.03, 'square', 0.03); clack(0, 0.05); }
+  if (flClick) flClick = false; // (Dec 15) no click sound any more when the player gets off the train and the torch comes on
   if (RM) return true; // reduced motion: no flicker, just on
   return FL_FLICK.some(([a, b]) => k > a && k < b); // it flickers a few times as it comes on, then stays on
 }
@@ -107,34 +107,59 @@ function drawFlashlight(cx, cy) {
   const mv = Math.hypot(p.vx || 0, p.vy || 0) > 1, want = stickAng !== null && stk ? stickAng : mv ? Math.atan2(p.vy, p.vx) : (flA ?? FL_DIR[p.dir] ?? Math.PI / 2);
   if (flA === null) flA = want; else { let d = want - flA; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; flA += d * 0.25; }
   const on = flBeamOn(), px0 = p.x - cx, py0 = p.y - (p.z || 0) - cy - 10, ca = Math.cos(flA), sa = Math.sin(flA), hx = px0 + ca * 5, hy = py0 + 1 + sa * 4, bx = hx + ca * 2, by = hy + sa * 2; // the cone comes out of the torch's lamp; it rises with the player when he jumps (p.z, Dec 3)
-  // two masks: the whole lit shape and its bright core (a cone ending in a round spot, plus the circle around the player)
+  /* (Dec 15) a soft, warm light instead of the crisp pixel beam: the beam (a cone ending in a round spot, a little spill
+     round the torch) is drawn at 1/FL_SOFT of the size and scaled up smoothly, which blurs its edges; that soft shape
+     takes the night away (a dimmer outer part, a brighter core) and tints what it lights a cosy yellow. The lanterns at
+     the stairs fade the night out the same way. */
+  const S = FL_SOFT, sw = Math.ceil(VW / S) + 2, sh = Math.ceil(VH / S) + 2;
+  if (flM.width !== sw || flM.height !== sh) { flM.width = flM2.width = sw; flM.height = flM2.height = sh; }
   const shape = (m, halo, w0, D, R) => {
-    m.clearRect(0, 0, VW, VH); m.fillStyle = '#fff'; m.globalCompositeOperation = 'source-over';
-    if (on && halo) { m.beginPath(); m.arc(bx, by, halo, 0, Math.PI * 2); m.fill(); } // a little spill of light around the lamp (the dimmer band only)
+    m.setTransform(1, 0, 0, 1, 0, 0); m.globalCompositeOperation = 'source-over'; m.clearRect(0, 0, sw, sh);
+    m.setTransform(1 / S, 0, 0, 1 / S, 0, 0); m.fillStyle = '#fff';
+    if (on && halo) { m.beginPath(); m.arc(bx, by, halo, 0, Math.PI * 2); m.fill(); } // a little spill of light round the torch
     if (on) { const Cx = hx + ca * D, Cy = hy + sa * D;
       m.beginPath(); m.moveTo(bx - sa * w0, by + ca * w0); m.lineTo(Cx - sa * R, Cy + ca * R); m.lineTo(Cx + sa * R, Cy - ca * R); m.lineTo(bx + sa * w0, by - ca * w0); m.closePath(); m.fill();
       m.beginPath(); m.arc(Cx, Cy, R, 0, Math.PI * 2); m.fill(); }
-    // (Dec 15) the lanterns at the stairs are on: a round pool of light around each (a bright middle, a dimmer rim)
-    for (const L of STAIR_LAMPS) { const x = L.x - cx, y = L.y - cy; if (x < -40 || x > VW + 40 || y < -40 || y > VH + 40) continue; m.beginPath(); m.arc(Math.round(x), Math.round(y) + 6, halo ? 26 : 14, 0, Math.PI * 2); m.fill(); }
     // things in front of the player block the light: the train stays in the night
     if (train && !train.hidden && train.spr) { m.globalCompositeOperation = 'destination-out'; m.drawImage(train.spr, Math.round(train.x - cx) - train.spr.pad, Math.round(train.top - cy) - train.spr.pad); m.globalCompositeOperation = 'source-over'; }
+    m.setTransform(1, 0, 0, 1, 0, 0);
   };
-  shape(flMG, 6, 1.5, 70, 30); shape(flMG2, 0, 1, 66, 19); // the cone starts at the lamp (1.5 / 1 px wide); a small dim spill (r 6) around the lamp lights the hand
-  // crisp pixels in two steps: night outside, a dimmer band, the bright core; a warm one-pixel rim on the outer edge
-  const W = VW, H = VH, md = flMG.getImageData(0, 0, W, H).data, mc = flMG2.getImageData(0, 0, W, H).data, out = flG.createImageData(W, H), od = out.data;
-  for (let i = 0, n = W * H; i < n; i++) {
-    const o = i * 4, lit = md[o + 3] > 127;
-    if (!lit) { od[o] = 8; od[o + 1] = 6; od[o + 2] = 26; od[o + 3] = 153; continue; }
-    if (mc[o + 3] > 127) continue; // the core: full colours
-    const x = i % W, edge = (x > 0 && md[o - 1] <= 127) || (x < W - 1 && md[o + 7] <= 127) || (i >= W && md[o - W * 4 + 3] <= 127) || (i < n - W && md[o + W * 4 + 3] <= 127);
-    if (edge && on) { od[o] = 255; od[o + 1] = 233; od[o + 2] = 168; od[o + 3] = 60; } else { od[o] = 8; od[o + 1] = 6; od[o + 2] = 26; od[o + 3] = 64; } // the dimmer band
+  shape(flMG, 9, 2, 70, 32); shape(flMG2, 0, 1, 62, 18); // the whole beam, and its bright core
+  // the night, with the beam taken out of it: the outer part lets 70 % through, the core all of it
+  flG.globalCompositeOperation = 'source-over'; flG.clearRect(0, 0, VW, VH); flG.fillStyle = 'rgba(8,6,26,.6)'; flG.fillRect(0, 0, VW, VH);
+  flG.imageSmoothingEnabled = true; flG.globalCompositeOperation = 'destination-out';
+  flG.globalAlpha = 0.7; flG.drawImage(flM, 0, 0, sw * S, sh * S);
+  flG.globalAlpha = 1; flG.drawImage(flM2, 0, 0, sw * S, sh * S);
+  // the lanterns at the stairs: the night fades out softly round their glass
+  for (const L of STAIR_LAMPS) { const x = L.x - cx, y = L.y - cy; if (x < -LAMP_R || x > VW + LAMP_R || y < -LAMP_R || y > VH + LAMP_R) continue;
+    const gr = flG.createRadialGradient(x, y, 0, x, y, LAMP_R); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(0.35, 'rgba(0,0,0,.75)'); gr.addColorStop(0.7, 'rgba(0,0,0,.3)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    flG.fillStyle = gr; flG.fillRect(x - LAMP_R, y - LAMP_R, LAMP_R * 2, LAMP_R * 2); }
+  flG.globalCompositeOperation = 'source-over'; flG.imageSmoothingEnabled = false;
+  ctx.drawImage(flCv, 0, 0);
+  // the warm yellow of the torch's light over what it lights (the same soft shape, tinted)
+  if (on) {
+    flMG.globalCompositeOperation = 'source-in'; flMG.fillStyle = FL_WARM; flMG.fillRect(0, 0, sw, sh); flMG.globalCompositeOperation = 'source-over';
+    ctx.save(); ctx.imageSmoothingEnabled = true; ctx.globalAlpha = 0.24; ctx.drawImage(flM, 0, 0, sw * S, sh * S); ctx.restore();
   }
-  flG.putImageData(out, 0, 0); ctx.drawImage(flCv, 0, 0);
-  // the lanterns' warm glow over their pools of light, and their glass shining
-  for (const L of STAIR_LAMPS) { const x = Math.round(L.x - cx), y = Math.round(L.y - cy); if (x < -40 || x > VW + 40 || y < -40 || y > VH + 40) continue;
-    ctx.globalAlpha = 0.14 + (RM ? 0 : 0.02 * Math.sin(story.t * 3 + L.x)); ctx.fillStyle = '#ffcf7a'; ctx.beginPath(); ctx.arc(x, y + 6, 14, 0, Math.PI * 2); ctx.fill();
-    ctx.globalAlpha = 0.5; ctx.fillStyle = '#fff3c4'; ctx.fillRect(x - 2, y - 2, 4, 5); ctx.globalAlpha = 1; }
+  drawLampGlow(cx, cy, 1.3); // the lanterns' warm glow over their pools of light
   if (on && !(Math.sin(flA) < 0 && Math.abs(Math.cos(flA)) < 0.45)) { /* hidden only when the beam points (nearly) straight up: then the torch is behind the player */ const tx = Math.round(hx), ty = Math.round(hy); ctx.fillStyle = '#3a3a48'; ctx.fillRect(tx - 1, ty - 1, 3, 3); ctx.fillStyle = '#fff6c0'; ctx.fillRect(Math.round(tx + ca * 2), Math.round(ty + sa * 2), 1, 1); } // the torch (behind the player when facing up)
+}
+/* (Dec 15) the lanterns at the stairs are on whenever the garden is dark (until the rainbow): a warm glow round each and the
+   glass shining. In the night with the flashlight they also cut a pool of light out of the dark (drawFlashlight); later,
+   under the lighter gloom, the glow is a little stronger so they still read as lit. k: the glow's strength */
+const lampsOn = () => cur.name === 'garden' && story.stage < 11 && !story.mg;
+const LAMP_R = 34; // how far a lantern's light reaches (px), centred on its glass, fading out to nothing
+function drawLampGlow(cx, cy, k) {
+  for (const L of STAIR_LAMPS) {
+    const x = L.x - cx, y = L.y - cy; if (x < -LAMP_R || x > VW + LAMP_R || y < -LAMP_R || y > VH + LAMP_R) continue;
+    const a = Math.min(1, (0.3 + (RM ? 0 : 0.03 * Math.sin(story.t * 3 + L.x))) * k);
+    const gr = ctx.createRadialGradient(x, y, 0, x, y, LAMP_R);   // a soft warm glow round the glass
+    gr.addColorStop(0, 'rgba(255,200,82,' + a + ')'); gr.addColorStop(0.3, 'rgba(255,186,68,' + a * 0.55 + ')'); gr.addColorStop(0.65, 'rgba(255,172,56,' + a * 0.18 + ')'); gr.addColorStop(1, 'rgba(255,172,56,0)'); // a cosy yellow
+    ctx.fillStyle = gr; ctx.fillRect(x - LAMP_R, y - LAMP_R, LAMP_R * 2, LAMP_R * 2);
+    const gx = Math.round(x), gy = Math.round(y);                // the glass shining
+    ctx.globalAlpha = 0.7; ctx.fillStyle = '#ffe08a'; ctx.fillRect(gx - 2, gy - 2, 4, 5); ctx.fillStyle = '#ffffff'; ctx.fillRect(gx - 1, gy - 1, 2, 2);
+    ctx.globalAlpha = 1;
+  }
 }
 function drawFX(cx, cy) {
   drawCallPhone(cx, cy);
@@ -149,6 +174,7 @@ function drawFX(cx, cy) {
     }
     ctx.globalAlpha = 1;
   }
+  if (lampsOn() && !darkStart()) drawLampGlow(cx, cy, 1.8); // the lanterns stay on in the dark garden after the night (game/effects.js)
   if (outdoor) drawSnow();
   if (story.rainbow > 0.01 && cur.name === 'garden') { ctx.globalAlpha = 0.55 * story.rainbow; const rb = rainbowCanvas(); ctx.drawImage(rb, -cx, Math.round(RB_FOOT - rb.height - cy)); ctx.globalAlpha = 1; }
   drawGift(cx, cy); // Santa's bell at the ending (game/gift.js)
