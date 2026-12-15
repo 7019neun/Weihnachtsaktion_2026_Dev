@@ -1,7 +1,7 @@
 /* Gloom, fog, the rainbow, snowfall, the phone, the flashlight and the other screen effects. */
 import { T, VH, VW, ctx } from '../engine/canvas.js';
 import { mk } from '../engine/gfx.js';
-import { MW, actors, cur } from '../engine/tilemap.js';
+import { MW, actors, cur, ents } from '../engine/tilemap.js';
 import { stickAng, stk } from '../engine/touch.js';
 import { NOTE_COL, ROOST_TOP, TRAIN_W } from '../scenes/garden/sprites.js';
 import { RM } from '../engine/i18n.js';
@@ -99,6 +99,51 @@ function flBeamOn() {
   if (RM) return true; // reduced motion: no flicker, just on
   return FL_FLICK.some(([a, b]) => k > a && k < b); // it flickers a few times as it comes on, then stays on
 }
+/* (Dec 15) shadows in the torch's light: lightweight projected sprite shadows. Every object within the beam's reach casts its own
+   silhouette (a black copy of its sprite, cached) laid down on the ground away from the torch: one drawImage with an affine
+   transform that keeps its foot in place and its width on the ground where it stands (along x: a fence's shadow stays on the
+   fence's line and only shears, it doesn't turn), and lays its height flat along the light's direction (longer the further it
+   is from the torch). Things whose sprite is not one upright object (a fence run seen from the side) list their upright parts
+   in e.shadows ({ spr, x, top, base, cx } each), which cast instead. The objects' own silhouettes are then cut out again (the lit side stays lit, the shadows
+   fall on the ground), the layer is masked by the beam's soft shape (only where the torch shines) and added to the night.
+   Per frame: a handful of small drawImage calls and a few full-screen composites, like the beam itself.
+   lx, ly: the torch on the ground (screen px); ca, sa: the beam's direction; S: the beam masks' scale (FL_SOFT) */
+const SH_REACH = 110, SH_A = 0.5, SH_COL = 'rgb(8,6,26)';
+const silCache = new WeakMap();
+function silhouette(spr) {
+  let s = silCache.get(spr); if (s) return s;
+  [s] = mk(spr.width, spr.height); const g = s.getContext('2d'); g.drawImage(spr, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#000'; g.fillRect(0, 0, s.width, s.height);
+  silCache.set(spr, s); return s;
+}
+let shCv = null, shG = null;
+function beamShadows(cx, cy, lx, ly, ca, sa, S) {
+  if (!shCv || shCv.width !== VW || shCv.height !== VH) [shCv, shG] = mk(VW, VH);
+  shG.setTransform(1, 0, 0, 1, 0, 0); shG.globalCompositeOperation = 'source-over'; shG.clearRect(0, 0, VW, VH);
+  const near = [];
+  const cast = (o, fx0, fy0, dx, dy, dist) => {
+    const spr = o.spr, pad = spr.pad || 0, fx = o.cx - o.x + pad, fy = Math.min(spr.height, o.base - o.top + pad); if (fy < 2) return;
+    const Dx = dx / dist, Dy = dy / dist, k = Math.max(3, Math.min(90, fy * dist / 40)) / fy; // the shadow's length per pixel of height
+    shG.setTransform(1, 0, -k * Dx, -k * Dy, fx0 - fx + fy * k * Dx, fy0 + fy * k * Dy);   // width stays along x, height along the light
+    shG.drawImage(silhouette(spr), 0, 0, spr.width, fy, 0, 0, spr.width, fy);
+  };
+  for (const e of ents) {
+    if (e.hidden || !e.spr || e.kind === 'decal') continue;
+    const fx0 = e.cx - cx, fy0 = e.base - cy, dx = fx0 - lx, dy = fy0 - ly, dist = Math.hypot(dx, dy);
+    if (dist > SH_REACH + e.w + e.h || e.x - cx > VW || e.x - cx + e.w < 0 || e.top - cy > VH || e.base - cy < -SH_REACH) continue;
+    near.push(e);
+    for (const o of e.shadows || [e]) {
+      const ox = o.cx - cx, oy = o.base - cy, odx = ox - lx, ody = oy - ly, od = Math.hypot(odx, ody);
+      if (od > SH_REACH || od < 3 || (odx * ca + ody * sa) / od < 0.2 && od > 16) continue; // out of reach, or behind the torch
+      cast(o, ox, oy, odx, ody, od);
+    }
+  }
+  if (!near.length) return;
+  shG.setTransform(1, 0, 0, 1, 0, 0); shG.globalCompositeOperation = 'destination-out';
+  for (const e of near) { const pad = e.spr.pad || 0; shG.drawImage(silhouette(e.spr), Math.round(e.x - cx) - pad, Math.round(e.top - cy) - pad); }
+  shG.globalCompositeOperation = 'destination-in'; shG.imageSmoothingEnabled = true; shG.drawImage(flM, 0, 0, flM.width * S, flM.height * S); shG.imageSmoothingEnabled = false;
+  shG.globalCompositeOperation = 'source-in'; shG.fillStyle = SH_COL; shG.fillRect(0, 0, VW, VH); shG.globalCompositeOperation = 'source-over';
+  flG.globalAlpha = SH_A; flG.drawImage(shCv, 0, 0); flG.globalAlpha = 1;
+}
 /* the flashlight is on and done flickering (ui/hints.js waits for it with the first hint) */
 const flSteady = () => flSeen && flOnAt >= 0 && story.t - flOnAt > FL_FLICK[FL_FLICK.length - 1][0] + 0.5;
 function drawFlashlight(cx, cy) {
@@ -137,6 +182,7 @@ function drawFlashlight(cx, cy) {
   // (Dec 15) ...and round the house's lit windows, in the windows' own shape (not on Dome in front of them: windowLight)
   { const wl = windowLight(cx, cy); if (wl) { flG.globalAlpha = 0.85; flG.drawImage(wl.glow, 0, 0); flG.globalAlpha = 1; } }
   flG.globalCompositeOperation = 'source-over'; flG.imageSmoothingEnabled = false;
+  if (on) beamShadows(cx, cy, p.x - cx + ca * 5, p.y - cy, ca, sa, S); // (Dec 15) what the torch lights casts a shadow
   ctx.drawImage(flCv, 0, 0);
   // the warm yellow of the torch's light over what it lights (the same soft shape, tinted)
   if (on) {

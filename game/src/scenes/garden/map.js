@@ -84,7 +84,8 @@ function buildGarden() {
   // the gate: the side run up to the hinge post (foot on 28), the gate shut edge-on above its latch post (foot 35 px further down, so
   // the gate's edge reaches back to the hinge post), the side run on from the latch post
   const HINGE = 28 * T, LATCH = HINGE + 35;
-  const sideRun = (x, y0, y1) => { const V = penFenceV(y0, y1); addEnt(V.spr, vx(x) + 1, V.top, y1 - 1, 'fence'); };
+  const sideRun = (x, y0, y1) => { const V = penFenceV(y0, y1), sx = vx(x) + 1, e = addEnt(V.spr, sx, V.top, y1 - 1, 'fence');
+    e.shadows = V.feet.map(f => ({ spr: V.post, x: sx, top: f - V.post.height, base: f, cx: sx + (V.post.width >> 1) })); }; // (Dec 15) each post casts its own shadow (game/effects.js)
   sideRun(2, 27 * T, 32 * T); solid(2, 26, 1, 6, Infinity);
   sideRun(9, 27 * T, HINGE); sideRun(9, LATCH, 32 * T); solid(9, 26, 1, 2, Infinity); solid(9, 30, 1, 2, Infinity);
   fill(3, 27, 6, 4, 5);

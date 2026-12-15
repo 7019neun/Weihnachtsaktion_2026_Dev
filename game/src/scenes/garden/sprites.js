@@ -147,8 +147,8 @@ function penFence(len) {
 const SIDE_STEP = 16;
 function penFenceV(y0, y1) {
   const P = FP_.VSIDE, n = Math.max(1, Math.round((y1 - y0) / SIDE_STEP)), top = Math.round(y0 + (y1 - y0) / n) - P.height, [c, g] = mk(P.width, y1 - top);
-  for (let i = 1; i <= n; i++) g.drawImage(P, 0, Math.round(y0 + (y1 - y0) * i / n) - P.height - top);
-  c.pad = 0; return { spr: c, top };
+  const feet = []; for (let i = 1; i <= n; i++) { const f = Math.round(y0 + (y1 - y0) * i / n); feet.push(f); g.drawImage(P, 0, f - P.height - top); }
+  c.pad = 0; return { spr: c, top, feet, post: P };
 }
 // the pen's gate in its east side, shut: Nico's side piece of the gate as drawn, the gate edge-on above its latch post (foot y)
 function penGateShut() { return FP_.VGATE; }
