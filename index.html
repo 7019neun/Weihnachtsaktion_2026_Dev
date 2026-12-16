@@ -81,6 +81,7 @@ ul,ol{list-style:none}
 .lt-ticks .on i::after{animation:ltfill var(--d,8s) linear forwards}
 .lt-ticks button:hover i{background:var(--mute)}
 .lt-stage{display:grid;font-size:clamp(20px,2vw,28px);line-height:1.45;color:var(--fg)}
+@media (max-width:759px){.lt-stage{font-size:16px;line-height:1.4}}
 .lt-stage .seg{grid-area:1/1;visibility:hidden}
 .lt-stage .seg.on{visibility:visible}
 .seg .lw{display:inline-block;white-space:nowrap}
@@ -195,6 +196,7 @@ h1{font-weight:700;font-size:var(--h1s);line-height:.95;letter-spacing:-.03em}
 .strokes i{display:block;width:100%;height:100%;background:currentColor;will-change:transform;transform-origin:50% 100%}
 .strokes i.hit{background:var(--hit-g)}
 @media (min-width:760px){.strokes{--n:24}}
+@media (max-width:759px){.strokes span:nth-child(n+13){display:none}} /* Handy: eine Reihe, 12 Striche */
 .domino .row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 24px}
 .domino .row b{color:var(--s1-fg)}
 
@@ -281,6 +283,23 @@ footer .in{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-
 .sig svg{height:28px;width:auto}
 footer .meta{font-size:15px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 24px}
 footer .meta a{display:inline-flex;align-items:center;min-height:44px;text-underline-offset:.2em}
+/* Handy: die ganze Seite (Kopf, Brief, Spielkarte, Dominos, Fuß) passt in eine Bildschirmhöhe. Seite als Spalte von genau
+   100svh, engere Abstände, kompakter Fuß; das Gruppenfoto richtet seine Größe nach der Höhe, die übrig bleibt */
+@media (max-width:759px){
+  body{display:flex;flex-direction:column;min-height:100svh}
+  .hero{flex:1;min-height:0;padding-bottom:10px}
+  .hero .in{gap:clamp(10px,2.2svh,24px)}
+  .hero main{gap:clamp(12px,2.4svh,22px)}
+  .say{gap:clamp(8px,1.6svh,22px)}
+  .xcard{gap:8px 16px;padding:12px 16px 16px}
+  .xcard .pics{padding:4px 4px 2px}
+  .xcard .photo{max-width:max(200px,min(320px,100%,calc((100svh - 560px) * 1.93)))} /* 1.93 = Seitenverhältnis des Fotos */
+  footer.sec{padding-bottom:max(8px,env(safe-area-inset-bottom))}
+  footer .in{gap:0 16px;padding-top:6px}
+  .sig svg{height:16px}
+  footer .meta{font-size:13px;gap:0 16px}
+  footer .meta a{min-height:32px}
+}
 
 .contact h2{font-size:clamp(40px,8vw,128px);letter-spacing:-.015em}
 
@@ -294,7 +313,7 @@ footer .meta a{display:inline-flex;align-items:center;min-height:44px;text-under
 .tap.gone{opacity:0;pointer-events:none}
 .tap[hidden]{display:none}
 .tap:focus-visible{outline:none}
-.tapin{display:grid;justify-items:center;gap:18px;text-align:center;max-width:24em}
+.tapin{display:grid;justify-items:center;gap:18px;text-align:center;max-width:24em;hyphens:manual;-webkit-hyphens:manual}
 .tapk{width:clamp(48px,7vw,80px);height:clamp(48px,7vw,80px);animation:tapk 1.4s ease-in-out infinite}
 .tapk svg{width:100%;height:100%;fill:#fff;transform:rotate(45deg)}
 @keyframes tapk{0%,100%{transform:none}50%{transform:translateY(12px)}}
@@ -953,7 +972,9 @@ footer .meta a{display:inline-flex;align-items:center;min-height:44px;text-under
       .then(function (ab) { smpRaw[i] = { ab: ab, ext: c.ext, rest: src.slice(1) }; smpDecode(); },
             function () { smpLoad(i, src.slice(1)); });
   }
+  var SMP_ON = false; /* Sampler vorerst aus: dann klingt der Sinus-Pluck; true schaltet die Samples wieder ein */
   function smpFetch() {
+    if (!SMP_ON) return;
     if (smpOn || muted || !window.fetch || location.protocol === 'file:') return;
     smpOn = true;
     for (var i = 0; i < SMP_N; i++) smpLoad(i, smpSources(i));
@@ -999,7 +1020,7 @@ footer .meta a{display:inline-flex;align-items:center;min-height:44px;text-under
     src.buffer = s.b;
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vel, t + 0.003);
     src.connect(g);
-    if (pan) { pan.pan.value = ((i / 23) * 2 - 1) * 0.6; g.connect(pan); pan.connect(smpBus); } else g.connect(smpBus);
+    if (pan) { pan.pan.value = ((i / Math.max(1, N - 1)) * 2 - 1) * 0.6; g.connect(pan); pan.connect(smpBus); } else g.connect(smpBus);
     var v = voices[i] = { s: src, g: g };
     src.onended = function () { if (voices[i] === v) voices[i] = null; try { (pan || g).disconnect(); } catch (e) {} };
     src.start(t, s.o);
@@ -1090,11 +1111,12 @@ footer .meta a{display:inline-flex;align-items:center;min-height:44px;text-under
     p = Math.max(0, Math.min(1, p || 0));
     var a = ctx(); if (!a) return;
     if (a.state !== 'running') { pending = { i: i, p: p, t: performance.now() }; a.resume().catch(function () {}); return; }
-    if (smp[i] && smpBus) return playSmp(a, i, p, amp);
+    if (SMP_ON && smp[i] && smpBus) return playSmp(a, i, p, amp);
     var t = a.currentTime + 0.005, f = hz(i), vel = (0.8 + 0.25 * p) * (amp == null ? 1 : amp);
     var pan = a.createStereoPanner ? a.createStereoPanner() : null;
-    if (pan) { pan.pan.value = (i / 23) * 2 - 1; pan.connect(bus); }
-    var dest = pan || bus, dec = 0.09 + 0.09 * (1 - i / 23);
+    var fr = i / Math.max(1, N - 1); /* 0..1 über die Reihe */
+    if (pan) { pan.pan.value = fr * 2 - 1; pan.connect(bus); }
+    var dest = pan || bus, dec = 0.09 + 0.09 * (1 - fr);
     /* reiner Sinus-Pluck: harter Einsatz, kurzer Tonhöhen-Knick, schnelles Abklingen; dazu die Oktave noch kürzer */
     [[1, 0.28, dec], [2, 0.07, dec * 0.35]].forEach(function (v) {
       var o = a.createOscillator(), g = a.createGain(); o.type = 'sine';
@@ -1344,9 +1366,10 @@ footer .meta a{display:inline-flex;align-items:center;min-height:44px;text-under
     W.build(N, cols);
     for (var k = 0; k < N; k++) { bars[k].style.transform = ''; bars[k].classList.remove('hit'); }
   }
+  function stripLabel() { return lang === 'en' ? N + ' strokes that fall like dominoes' : N + ' Striche, die wie Dominosteine umfallen'; }
   function layout() {
     var n = perRow(), r0 = cells[0].getBoundingClientRect(); spx = r0.width || 1;
-    if (n !== cols) { cols = n; reset(); }
+    if (n !== cols) { cols = n; N = Math.min(bars.length, n); reset(); strip.setAttribute('aria-label', stripLabel()); } /* Handy: N = 12, eine Reihe */
     /* Endboxen an den Bildschirmrändern (ohne Scrollleiste) */
     W.walls(-r0.left / spx, (document.documentElement.clientWidth - r0.left) / spx);
     if (mode) draw();
@@ -1484,18 +1507,30 @@ footer .meta a{display:inline-flex;align-items:center;min-height:44px;text-under
      Alle Abschnitte liegen übereinander im selben Grid-Feld: das Feld hat immer die Höhe des längsten, nichts springt.
      Die Striche darunter stehen für die Abschnitte (anklickbar). Screenreader lesen den ganzen Text
      aus #ltSr (die Animation ist aria-hidden). Bei "weniger Bewegung" blenden die Abschnitte nur ein und aus. */
-  var LETTER = { /* "\n" = Zeilenumbruch in der Folie; die Anrede ist die Überschrift (h1) */
+  /* der Brief in vier Teilen ("\n" = Zeilenumbruch; die Anrede ist die Überschrift, h1). Am Handy ist jeder Teil eine Folie,
+     sonst zwei Folien: der erste Teil, dann die übrigen drei zusammen */
+  var LETTER = {
     de: ['vielen Dank für ein geniales 2026!\nGemeinsam mit euch haben wir 176 spannende Projekte absolviert.',
-      'Mit Projekt #177 sind wir leider nicht ganz fertig geworden.\nDaher brauchen wir dringend deine Hilfe:\nSanta wurde gehackt!\nHilf uns und entdecke unser durchgeknalltes Weihnachtsabenteuer!'],
+      'Mit Projekt #177 sind wir leider nicht ganz fertig geworden.\nDaher brauchen wir dringend deine Hilfe:',
+      'Santa wurde gehackt!',
+      'Hilf uns und entdecke unser durchgeknalltes Weihnachtsabenteuer!'],
     en: ['thank you for an amazing 2026!\nTogether with you, we completed 176 exciting projects this year.',
-      'Unfortunately, we didn’t quite manage to finish project #177.\nThat’s why we urgently need your help:\nSanta has been hacked!\nHelp us out and discover our wild Christmas adventure!']
+      'Unfortunately, we didn’t quite manage to finish project #177.\nThat’s why we urgently need your help:',
+      'Santa has been hacked!',
+      'Help us out and discover our wild Christmas adventure!']
   };
+  var LT_MOBILE = window.matchMedia ? matchMedia('(max-width: 759px)') : { matches: false };
+  function ltSlides() {
+    var t = LETTER[lang] || LETTER.de;
+    return LT_MOBILE.matches ? t.slice() : [t[0], t.slice(1).join('\n')];
+  }
   var LT_STEP = 17.6, LT_CHAR = 448, LT_OUT = 520, LT_GAP = 240, LT_START = 600; /* mit dem CSS (ltch, .seg.out) abgestimmt */
   var lt = { box: $('letter'), stage: $('ltStage'), sr: $('ltSr'), ticks: $('ltTicks'), i: 0, t: 0, lang: null, on: false };
   function ltBuild() {
-    if (!lt.stage || lt.lang === lang) return;
-    var segs = LETTER[lang] || LETTER.de;
-    lt.lang = lang;
+    var key = lang + (LT_MOBILE.matches ? 'm' : 'd');
+    if (!lt.stage || lt.lang === key) return;
+    var segs = ltSlides();
+    lt.lang = key;
     lt.stage.innerHTML = segs.map(function (s) {
       var k = 0;
       return '<p class="seg">' + s.split('\n').map(function (line) {
@@ -1514,6 +1549,7 @@ footer .meta a{display:inline-flex;align-items:center;min-height:44px;text-under
     clearTimeout(lt.t);
     if (lt.on) ltShow(lt.i);
   }
+  if (LT_MOBILE.addEventListener) LT_MOBILE.addEventListener('change', ltBuild);
   /* der Startbildschirm ist weg: der Brief beginnt */
   function ltStart() {
     if (lt.on || !lt.stage) return; lt.on = true;
@@ -1593,7 +1629,7 @@ footer .meta a{display:inline-flex;align-items:center;min-height:44px;text-under
     nodes.forEach(function (n) { var v = dict[n.dataset.t]; if (v != null) n.innerHTML = v; });
     document.querySelectorAll('.lang button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.lang === lang ? 'true' : 'false'); });
     document.title = lang === 'en' ? 'Klangerfinder · Dear friends and partners,' : 'Klangerfinder · Liebe Freunde und Partner,';
-    strip.setAttribute('aria-label', lang === 'en' ? '24 strokes that fall like dominoes' : '24 Striche, die wie Dominosteine umfallen');
+    strip.setAttribute('aria-label', stripLabel());
     hintText(); advText(); renderChips(); renderWork(); sndUi(false); ltBuild();
   }
   document.querySelectorAll('.lang button').forEach(function (b) {
