@@ -12,6 +12,7 @@ import { menuOpen } from './ui/menu.js';
 import { actorPose } from './draw.js';
 import { dlg } from './dialog.js';
 import { HOUSE_LIGHTS, STAIR_LAMPS, train } from '../scenes/garden/map.js';
+import { MARKET_LAMPS } from '../scenes/market/map.js';
 import { drawGift } from './gift.js';
 
 /* ---------- gloom, fog and the rainbow ---------- */
@@ -236,7 +237,11 @@ function drawLampGlow(cx, cy, k) {
     ctx.globalAlpha = Math.min(1, (0.3 + (RM ? 0 : 0.03 * Math.sin(story.t * 3))) * k); ctx.drawImage(wl.warm, 0, 0);
     ctx.globalAlpha = 0.55; ctx.drawImage(wl.panes, 0, 0); ctx.globalAlpha = 1;
   }
-  for (const L of STAIR_LAMPS) {
+  lanternGlow(STAIR_LAMPS, cx, cy, k);
+}
+/* a warm glow round each lantern's glass and the glass shining (the garden's stair lanterns; Dec 16: the market's too) */
+function lanternGlow(list, cx, cy, k) {
+  for (const L of list) {
     const x = L.x - cx, y = L.y - cy; if (x < -LAMP_R || x > VW + LAMP_R || y < -LAMP_R || y > VH + LAMP_R) continue;
     const a = Math.min(1, (0.3 + (RM ? 0 : 0.03 * Math.sin(story.t * 3 + L.x))) * k);
     const gr = ctx.createRadialGradient(x, y, 0, x, y, LAMP_R);   // a soft warm glow round the glass
@@ -260,10 +265,11 @@ function drawFX(cx, cy) {
     }
     ctx.globalAlpha = 1;
   }
+  if (cur.name === 'market' && !story.mg) lanternGlow(MARKET_LAMPS, cx, cy, 1.8); // (Dec 16) the market's lanterns are lit, like the garden's
   if (lampsOn() && !darkStart()) drawLampGlow(cx, cy, 1.8); // the lanterns stay on in the dark garden after the night (game/effects.js)
   if (outdoor) drawSnow();
   if (story.rainbow > 0.01 && cur.name === 'garden') { ctx.globalAlpha = 0.55 * story.rainbow; const rb = rainbowCanvas(); ctx.drawImage(rb, -cx, Math.round(RB_FOOT - rb.height - cy)); ctx.globalAlpha = 1; }
   drawGift(cx, cy); // Santa's bell at the ending (game/gift.js)
 }
 
-export { callPos, drawCallPhone, drawFX, drawSnow, flSteady };
+export { callPos, drawCallPhone, drawFX, drawSnow, flSteady, lanternGlow };

@@ -19,7 +19,7 @@ function buildMarket() {
   addEnt(STALLS.wine, 3 * T, 14 * T - 42, 14 * T - 1, 'soft'); solid(3, 13, 3, 1, Infinity);
   addEnt(STALLS.ginger, 18 * T, 14 * T - 42, 14 * T - 1, 'soft'); solid(18, 13, 3, 1, Infinity);
   [[1, 13], [9, 14], [14, 14], [22, 13]].forEach(([x, y]) => addEnt(BARREL, x * T + 3, (y + 1) * T - 13, (y + 1) * T - 1, 'soft'));
-  [[1, 6], [22, 6], [9, 10], [14, 10], [10, 16], [13, 16]].forEach(([x, y]) => addEnt(LAMP, x * T + 5, (y + 1) * T - 26, (y + 1) * T - 3, 'fence'));
+  LAMP_TILES.forEach(([x, y]) => addEnt(LAMP, x * T + 5, (y + 1) * T - 26, (y + 1) * T - 3, 'fence'));
   addEnt(PODIUM, 12 * T - 14, 12 * T - 9, 12 * T - 12, 'soft');
   const trump = { kind: 'person', team: 'trumpeter', x: 12 * T, y: 12 * T - 8, dir: 'l', sit: false, set: buildFrames(mkPal({ style: 'beanie', hat: '#b0303c', band: '#f6ecd9', pom: '#f6ecd9', hair: '#3f2f2f', shirt: '#2f4a7a', stripe: '#f2c744', arm: '#2f4a7a', pants: '#25232e', scarf: '#f2c744' })), keyAdd: 0 };
   actors.push(trump); addEnt(TRUMPET, 12 * T - 17, 12 * T - 24, 12 * T - 4, 'fence');
@@ -32,4 +32,7 @@ function buildMarket() {
   return endMap('market', { x: 12 * T, y: 15 * T + 8, dir: 'u' });
 }
 
-export { buildMarket };
+/* the lanterns (tiles), and (Dec 16) the centres of their glass: they glow like the garden's stair lanterns (game/effects.js) */
+const LAMP_TILES = [[1, 6], [22, 6], [9, 10], [14, 10], [10, 16], [13, 16]];
+const MARKET_LAMPS = LAMP_TILES.map(([x, y]) => ({ x: x * T + 5 + 3.5, y: (y + 1) * T - 26 + 5.5 }));
+export { MARKET_LAMPS, buildMarket };
