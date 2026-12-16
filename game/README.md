@@ -12,6 +12,8 @@ npm run build:site   # build, then assemble ../_site/ (website + game/dist, with
 #                      (.github/workflows/pages.yml runs it on every push to main)
 # the website links the game as game/dist/: serve the website folder (npx serve ..) after npm run build
 npm test             # Playwright tests against dist/test.html
+npm run test:visual  # every dev-menu entry on a fixed clock, compared pixel by pixel with tests/golden/ (the refactoring safety net)
+npm run test:golden  # record those pictures again, after a change that is meant to look different
 ```
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): folders, layers, registries, the travel map, how to add a place or a mini-game

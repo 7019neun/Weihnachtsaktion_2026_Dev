@@ -9,6 +9,8 @@
     "dev": "node tools/build.mjs --watch --serve",
     "serve": "node tools/serve.mjs",
     "test": "node tests/run.mjs",
+    "test:visual": "node tests/run.mjs visual",
+    "test:golden": "cd tests && UPDATE=1 node visual.js",
     "audio:check": "node src/engine/wage/tools/ke-audio-check.mjs assets/audio --manifest assets/audio/manifest.json",
     "build:wav": "node tools/build.mjs --no-audio-convert",
     "build:site": "node tools/build.mjs && node tools/site.mjs"

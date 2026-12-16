@@ -3,7 +3,8 @@ const { chromium } = require('playwright');
 const { gameUrl } = require('./url.js');
 const EXPECT = { g0: 'garden', hens: 'garden', homeall: 'garden', meeting: 'office', church: 'church', market: 'market', station: 'station', forest: 'forest',
   all4: 'garden', race: 'race', homecut: 'studio', studio: 'studio', daw: 'studio', after: 'office', ending: 'garden', free: 'garden', garage: 'garage' };
-const ITEMS = ['g0', 'hens', 'homeall', 'meeting', 'map', 'church', 'market', 'station', 'forest', 'end-church', 'end-market', 'end-station', 'end-forest', 'all4', 'race', 'homecut', 'studio', 'daw', 'after', 'ending', 'free', 'garage', 'carkey'];
+// (Dec 16) the entries come from the developer menu itself (src/debug/dev-menu.js DEV_ITEMS): 'carkey' was removed there
+const ITEMS = [...require('fs').readFileSync(require('path').join(__dirname, '../src/debug/dev-menu.js'), 'utf8').matchAll(/\{ k: '([a-z0-9-]+)'/g)].map(m => m[1]);
 (async () => { const b = await chromium.launch(); let fail = 0;
   for (const k of ITEMS) {
     const errs = [], p = await b.newPage({ viewport: { width: 1280, height: 800 } });
