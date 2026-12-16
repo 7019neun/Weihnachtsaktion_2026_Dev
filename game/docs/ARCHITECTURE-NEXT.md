@@ -189,8 +189,8 @@ skipped. Shared things (the lights, the height map, the GPU canvas) live on the 
 each other.
 
 Default walk pipeline as built in step 1 (`game/render/walk-passes.js`, same order as the old `render()`). The table below
-is the grouping it grows into; today's pass ids are Clear, Ground, GroundFx, Objects, CarryBadge, Sprites2D, AirFallback,
-Phone, Night, Air, Gloom, Glow, Weather, Rainbow, Gift, Gear, Debug, Fade.
+is the grouping it grows into; today's pass ids are Clear, Around, Ground, GroundFx, Objects, CarryBadge, Sprites2D,
+IndoorLight, AirFallback, Phone, Night, Air, Gloom, Glow, Weather, Particles, Rainbow, Gift, Gear, Debug, Fade.
 
 | # | Pass | Today |
 |---|---|---|
@@ -231,6 +231,8 @@ Each map carries its own resources; the frame (`game/render/pipelines.js frameFo
 | `map.lights` | `LightSet` (`engine/gfx/LightSet.js`) | lanterns, windows, …: the night, the glow, the GPU fog read them by kind |
 | `map.heights` | any `HeightMap` (`engine/world/HeightMap.js`) | fog and smoke only in front of things; snow and leaves hidden behind them |
 | `map.effects` | `ParticleEffect[]` (`engine/fx/ParticleEffect.js`) | moved and drawn by the `Particles` pass, after the snow |
+| `map.indoor` | `{ rects, ambient, sun, dust }` | (Dec 16) light indoors: the IndoorLight pass (`game/render/indoor-light.js`) multiplies a light map over the rooms (`rects`, or one `rect`) (`ambient` plus the map's lights: `'sun'` windows with shafts and shadows, `'sky'` windows, `'lamp'`s with pools, blooms, `spr`, `flicker`) and lets dust (an `Emitter`) drift in the sun |
+| `map.around` | `(f) => void` | (Dec 16) what is round a map narrower than the screen, drawn first (the Around pass): the office's snowy garden round the house |
 
 - **A new kind of height map**: subclass `HeightMap` and implement `at(x, y)`. `GridHeightMap.fromEntities` builds one
   from a map's sprites; `FnHeightMap` takes a function (a side view, a slope, anything computed); `toGrid()` turns any
@@ -241,6 +243,11 @@ Each map carries its own resources; the frame (`game/render/pipelines.js frameFo
 - **Fog strength per frame**: `fogDraw(…, { fog, amb, k })`: `k` scales the fog's density this frame, so a scene can thin
   it out as the player climbs (the forest: `k = 1 - height / top`). The forest's side view needs its own fog layer shape
   in the shader (a later step); the lights, height map and strength plumbing are in place.
+- **Light indoors** (Dec 16): a map with `map.indoor` gets the IndoorLight pass. Its lights say what shines: a `'sun'` light is a window
+  (`rect` on the wall, `panes`, its own `len`), its shaft laid on the floor along `indoor.sun.dir` (`len`, `k`: shadow length per px of height),
+  everything standing in it casting its silhouette (an entity's `shadowH`: its real height when its sprite is seen from above,
+  `noShadow`); a `'lamp'` has a pool on the floor (`R`, `a`, `flat`) and a bloom where it shines from (`glow`, `bloom`), may carry
+  a sprite drawn over everyone (`spr`: a pendant) and twinkle (`flicker`, `ph`). The office (`scenes/office/map.js`) is the example.
 - **Fog seen from the side** (Dec 16): `fogSide({ cam, full, top, col, k })` in `engine/fx/volume-fog.js` draws a ground fog
   for a side view (the forest's tree climb: thick on the floor, gone `top` px up, thinner the higher the player is). It
   shares the noise, oversampling, dither and the developer menu's faders with the garden's fog.

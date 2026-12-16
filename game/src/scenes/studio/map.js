@@ -7,10 +7,10 @@ import { CH_DOOR } from '../church/sprites.js';
 import { DESKPC, GOLD, MIC, SOFA, SPK } from './sprites.js';
 import { studioFx } from './fx.js';
 import { DOME_PAL, deskWorker, mkTeam } from '../office/map.js';
-import { buildFrames } from '../../sprites/player.js';
+import { teamFrames } from '../../sprites/team.js';
 
 /* Dome at his own desk (Dec 9: was a placeholder colleague, the second one is gone); the same look as in front of the
-   office (scenes/garden/map.js DOME_PAL). Swobi sits on a second chair at the mixing desk, next to the player's. */
+   office (scenes/garden/map.js DOME_PAL; Dec 16: both drawn, sprites/team.js). Swobi (drawn too) sits on a second chair at the mixing desk, next to the player's. */
 const STUDIO_NPCS = [{ name: 'dome', desk: [1, 10], pal: DOME_PAL }];
 const SWOBI_PAL = mkTeam({ style: 'cap', hat: '#2f2f3f', band: '#e8707c', hair: '#2f2f2f', skin: '#c99a7a', shirt: '#b0506a', stripe: '#f6ecd9', arm: '#b0506a', pants: '#3a3a4a', scarf: '#7f9cc8' });
 
@@ -29,7 +29,7 @@ function buildStudio() {
   STUDIO_NPCS.forEach(o => deskWorker(o, true));
   // Swobi: a second chair at the mixing desk, right of the player's (scenes/studio/Swobi.js)
   { const x = 11 * T + 4, y = 7 * T + 4; addEnt(CHAIR, x - 5, y - 10, y, 'soft', x); hs[I(11, 7)] = Infinity;
-    const n = new Swobi({ team: 'swobi', x, y, dir: 'u', home: 'u', sit: true, set: buildFrames(SWOBI_PAL), keyAdd: 0 });
+    const n = new Swobi({ team: 'swobi', x, y, dir: 'u', home: 'u', sit: true, set: teamFrames('swobi', SWOBI_PAL), keyAdd: 0 });
     actors.push(n); interact.push({ id: 'npc', ref: n, r: 22 }); }
   interact.push({ id: 'pc', x: 9 * T, y: 6 * T + 10, r: 30 });
   interact.push({ id: 'leave', x: 9 * T, y: 13 * T + 2, r: 28 });

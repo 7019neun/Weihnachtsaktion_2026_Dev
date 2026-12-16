@@ -3,11 +3,14 @@
    game/effects.js drawFX:
 
      Clear        the background colour
+     Around       what is round a map that is smaller than the screen (the office: the snow round the house): map.around
      Ground       the baked map, and the strip above its top edge (the garden's forest)
      GroundFx     a map's animated things on the floor, under everyone (the studio's desk light): map.onGround
      Objects      the entities and actors, sorted by where they stand; the trees sway; e.after hooks (smoke, …)
      CarryBadge   how many hens you carry
      Sprites2D    small sprite particles (Zzz, hearts) and the dust pixels
+     IndoorLight  light indoors (map.indoor): the room's light map from its lights, sun shafts with shadows, lamps, dust in the sun
+                  (game/render/indoor-light.js)
      AirFallback  the pixel fog where there is no WebGL2: map.onAir
      Phone        Ari's phone next to your head
      Night        the dark beginning: darkness, torch, its shadows, the lanterns and windows cut out
@@ -35,6 +38,7 @@ import { drawActor, drawPlayer } from '../draw.js';
 import { MAX_CARRY, carriedList } from '../hens.js';
 import { drawCallPhone, drawGloom, drawLateGlow, drawNight, drawRainbow, drawWeather } from '../effects.js';
 import { drawGift } from '../gift.js';
+import { IndoorLight } from './indoor-light.js';
 
 const WIND_FPS = 3; // the trees' sway: frames per second (a loop of sprites/trees.js WIND_FRAMES)
 
@@ -96,11 +100,13 @@ class Fade extends RenderPass {
 function walkPasses() {
   return [
     new Clear(),
+    new FnPass('Around', f => f.map.around(f), f => !!f.map.around),                // (Dec 16) the office: the snowy garden round the house
     new Ground(),
     new FnPass('GroundFx', f => f.map.onGround(f.cx, f.cy), f => !!f.map.onGround), // (Dec 15) the studio: the light in front of its desk
     new Objects(),
     new FnPass('CarryBadge', f => drawCarryBadge(f.ctx, f.cx, f.cy)),
     new Sprites2D(),
+    new IndoorLight(),                                                                // (Dec 16) the office: its lamps, the sun through the windows
     new FnPass('AirFallback', f => f.map.onAir(f.cx, f.cy), f => !!f.map.onAir),     // (Dec 16) the garden's pixel fog without WebGL2
     new FnPass('Phone', f => drawCallPhone(f.cx, f.cy)),
     new FnPass('Night', f => drawNight(f.cx, f.cy)),

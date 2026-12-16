@@ -17,7 +17,7 @@ import { BIG_PINE, GRASS, HAMMOCK_TREES, POTTED, UNDER, XMAS_HALF, placeBush, pl
 import { HOUSE_GLOWS, penFence, penFenceV, penGateOpen, penGateShut } from './sprites.js';
 import { BENCH, CAT_DARK, ENYAQ, GARAGE1, GARAGE2, GATE_C, GIFT1, GIFT2, CHIMNEY, GARDEN_DOOR, HOUSE_WALL_Y, snowPatch, HAMMOCK, HOUSE_TOP, HOUSE_X, HAMMOCK_CLOTH, HENHOUSE, LAMP, LIE, MOUNDS, OFFICE, PERCH_Y, REEDS, ROOST, ROOST_TOP, ROOST_X, SLOT_X, SNOWMAN, TRAIN_S, mkFence, mkFenceV } from './sprites.js';
 import { p } from '../../game/player.js';
-import { buildFrames } from '../../sprites/player.js';
+import { teamFrames } from '../../sprites/team.js';
 import { DOME_PAL } from '../office/map.js';
 import { drawRoostExtras } from './finale.js';
 import { story } from '../../game/state.js';
@@ -173,7 +173,7 @@ function buildGarden() {
   // lower right window, in the snow at the foot of the wall (its tile is the house's already, so the walkway in front stays free);
   // keyAdd: drawn in front of the house (sorted from y 144)
   { const win = HOUSE_LIGHTS.reduce((a, b) => (b.y > a.y || (b.y === a.y && b.x > a.x) ? b : a)), x = Math.round(win.x + win.w / 2), y = HOUSE_WALL_Y + 4;
-    const dome = new Dome({ team: 'dome', x, y, dir: 'd', home: 'd', set: buildFrames(DOME_PAL), keyAdd: 9 * T + 1 - y, t: 0, smoke: 0.5, tile: I(x / T | 0, y / T | 0) }); // (Dec 15) by the house's right corner, off the walkway
+    const dome = new Dome({ team: 'dome', x, y, dir: 'd', home: 'd', set: teamFrames('dome', DOME_PAL), keyAdd: 9 * T + 1 - y, t: 0, smoke: 0.5, tile: I(x / T | 0, y / T | 0) }); // (Dec 15) by the house's right corner, off the walkway
     dome.hs0 = hs[dome.tile]; hs[dome.tile] = Infinity; actors.push(dome); interact.push({ id: 'npc', ref: dome, r: 24 }); }
   interact.push({ id: 'pengate', x: 9 * T + 8, y: 29 * T, r: 24 });
   interact.push({ id: 'roost', x: 6 * T + 8, y: 29 * T + 8, r: 56 });
