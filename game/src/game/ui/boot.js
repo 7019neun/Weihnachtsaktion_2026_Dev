@@ -56,6 +56,7 @@ if (boot) {
   window.addEventListener('keydown', e => {
     if (!open || e.code === 'Tab') return;
     e.preventDefault(); e.stopImmediatePropagation();
+    if (/^Arrow/.test(e.code) && !e.repeat) { ($(document.activeElement === $('tplay') ? 'tlang' : 'tplay')).focus({ focusVisible: true }); return; } /* the arrows (or a controller's D-pad) move between Start and the language */
     if (e.repeat || !(e.code === 'Enter' || e.code === 'Space' || e.code === 'NumpadEnter')) return;
     if (document.activeElement === $('tlang')) $('tlang').click(); else start();
   }, true);
