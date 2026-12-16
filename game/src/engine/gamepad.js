@@ -14,7 +14,15 @@
      Back / View / Share        M      (the travel map, where the menu offers it)
 
    Menus are buttons on the page, not the game: there the D-pad and stick move the focus to the nearest button in that
-   direction (inside the open window), and A or B press it. Held directions repeat like a held key. */
+   direction (inside the open window), and A or B press it. Held directions repeat like a held key.
+
+   Controllers without the "standard" layout (Dec 16): Firefox (above all on the Mac) often hands a PlayStation pad
+   (DualSense, DualShock 4) over raw: other button numbers (Square 0, Cross 1, Circle 2, Triangle 3, Options 9) and the
+   D-pad as one "hat" axis instead of four buttons. Those are translated to the standard numbers below (rawButtons, hat).
+   When a controller connects, a short message says so (and the console lists its name, layout, buttons and axes), so a
+   player can see that the browser has found it. */
+import { toast } from '../game/hud.js';
+import { lang } from './i18n.js';
 
 const PAD = {
   0: { code: 'Space', key: ' ' },          // A / Cross
@@ -31,6 +39,28 @@ const DEAD = 0.5;                  // how far the stick must go before it counts
 const REP_DELAY = 0.4, REP_EVERY = 0.09; // a held direction repeats like a held key
 const held = {};                   // code -> { t: seconds held, next: when it repeats }
 let last = 0;
+
+/* a PlayStation pad handed over raw (Firefox): its buttons as the standard numbers */
+const SONY_RAW = { 0: 2, 1: 0, 2: 1, 3: 3, 4: 4, 5: 5, 6: 6, 7: 7, 8: 8, 9: 9, 10: 10, 11: 11 }; // raw -> standard
+const isSony = gp => /(^|[^0-9a-f])0*54c-|sony|dualsense|dualshock|wireless controller/i.test(gp.id);
+function rawButtons(gp) {
+  if (gp.mapping === 'standard') return gp.buttons.map(b => b.pressed || b.value > 0.5);
+  const out = [], map = isSony(gp) ? SONY_RAW : null;
+  gp.buttons.forEach((b, i) => { const j = map ? map[i] : i; if (j != null && (b.pressed || b.value > 0.5)) out[j] = true; });
+  return out;
+}
+/* the D-pad as a hat axis: -1 up, then clockwise in steps of 2/7 (up-right, right, ... up-left); about 1.29 when let go */
+function hat(gp, out) {
+  if (gp.mapping === 'standard') return;
+  const v = gp.axes.length > 9 ? gp.axes[9] : null; if (v == null || v > 1.05 || v < -1.05) return;
+  const i = Math.round((v + 1) * 3.5) % 8;           // 0 up, 1 up-right, 2 right, 3 down-right, 4 down, 5 down-left, 6 left, 7 up-left
+  if (i === 7 || i <= 1) out[12] = true; if (i >= 1 && i <= 3) out[15] = true; if (i >= 3 && i <= 5) out[13] = true; if (i >= 5 && i <= 7) out[14] = true;
+}
+window.addEventListener('gamepadconnected', e => {
+  const gp = e.gamepad;
+  try { console.info('[gamepad] connected:', gp.id, '| layout:', gp.mapping || '(raw)', '| buttons:', gp.buttons.length, '| axes:', gp.axes.length); } catch (x) {}
+  try { toast(lang === 'de' ? 'Controller verbunden' : 'Controller connected', 2.5); } catch (x) {}
+});
 
 /* where a real key would go: the focused element, or the focused element inside the arcade's game frame */
 function target() {
@@ -85,7 +115,8 @@ function frame(now) {
   const on = {};
   for (const gp of pads) {
     if (!gp || !gp.connected) continue;
-    gp.buttons.forEach((b, i) => { if (PAD[i] && (b.pressed || b.value > 0.5)) on[PAD[i].code] = PAD[i]; });
+    const bt = rawButtons(gp); hat(gp, bt);
+    bt.forEach((v, i) => { if (v && PAD[i]) on[PAD[i].code] = PAD[i]; });
     const ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;  // the left stick
     if (ax < -DEAD) on.ArrowLeft = PAD[14]; if (ax > DEAD) on.ArrowRight = PAD[15];
     if (ay < -DEAD) on.ArrowUp = PAD[12]; if (ay > DEAD) on.ArrowDown = PAD[13];
