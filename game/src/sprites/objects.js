@@ -108,4 +108,7 @@ function tree(tx, ty, v, free) {
   if (!free) hs[I(tx, ty)] = Infinity; // free: no collision tile (the rows above the map's top edge)
 }
 
-export { benchSpr, fenceSpr, logSpr, rockSpr, stumpSpr, tree };
+/* the trumpet (12 x 6, its bell on the left): the market's on its stage, (Dec 16) Alec's in his hand (sprites/team.js TEAM_HOLDS) */
+const TRUMPET = sprite(12, 6, g => { r(g, 3, 2, 6, 2, '#f2c744'); r(g, 3, 2, 6, 1, '#fff0a0'); r(g, 0, 0, 3, 6, '#f2c744'); r(g, 0, 0, 1, 6, '#fff0a0'); r(g, 9, 1, 3, 4, '#d9a52c'); px(g, 5, 4, '#b8892a'); });
+
+export { TRUMPET, benchSpr, fenceSpr, logSpr, rockSpr, stumpSpr, tree };

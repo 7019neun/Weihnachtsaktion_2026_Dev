@@ -11,6 +11,7 @@ class NPC extends Character {
   draw(cx, cy) {
     if (!this.sit) shadow(this.x - cx, this.y - cy, 0);
     const P = this.pose(); ctx.drawImage(P.spr, Math.round(P.x - cx), Math.round(P.y - cy));
+    this.drawComponents(Math.round(this.x - cx), Math.round(this.y - cy)); // (Dec 16) what it carries: Alec's trumpet (Holding)
   }
 }
 /* the team at the office table and at their desks, the trumpeter at the market: they stay where they are */

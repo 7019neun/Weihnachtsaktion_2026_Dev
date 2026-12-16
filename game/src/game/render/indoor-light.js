@@ -11,7 +11,8 @@
      'sky'        a window without sun (rect): a cool pool on the floor below it, its glass left bright, a soft glow round it
      'lamp'       a lamp: a pool of its colour on the floor round (x, y), R px; a bloom round where it shines from (sx, sy);
                   `spr`: drawn here, over everyone (a pendant hanging above the table), `flicker`: how much it twinkles
-                  (fairy lights), `glow`: the bloom's radius (default R / 3)
+                  (fairy lights), `glow`: the bloom's radius (default R / 3), `dust`: dust drifts in its light too
+     any light    `keep`: rects (map px) the light map leaves as they are (things that shine themselves: a monitor's screen)
 
    Then the sun is laid over once more, screened, so it glows warmer than white, and dust drifts in the shafts: a pixel
    Emitter (engine/fx/Emitter.js) with a warm ramp, its motes born inside the shafts. Each frame: two small canvases and a few
@@ -94,13 +95,13 @@ class IndoorLight extends RenderPass {
     for (const l of lamps) { const k = tw(l); pool(l.x - cx, l.y - cy, l.R, l.col, (l.a ?? 0.45) * k, l.flat ?? 0.65); if (l.z) pool(l.sx - cx, l.sy - cy, (l.glow || l.R / 3) * 1.6, l.col, 0.35 * k); }
     lg.globalCompositeOperation = 'source-over'; lg.fillStyle = '#fff';
     for (const l of [...suns, ...skies]) if (l.rect && l.glass !== false) { const g = l.glassRect || l.rect; lg.fillRect(Math.round(g.x - cx), Math.round(g.y - cy), g.w, g.h); } // the glass shows the bright day
+    for (const l of lights.all) if (l.keep) for (const g of l.keep) lg.fillRect(Math.round(g.x - cx), Math.round(g.y - cy), g.w, g.h); // what shines itself
     ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.drawImage(L, 0, 0); ctx.restore();
 
     // 3. the sun once more, screened (warmer than white), the dust in it, the lamps' blooms and what hangs from the ceiling
-    if (shafts.length) {
-      ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = sun.glow ?? 0.32; ctx.drawImage(C.W, 0, 0); ctx.restore();
-      this.dust(f, shafts);
-    }
+    if (shafts.length) { ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = sun.glow ?? 0.32; ctx.drawImage(C.W, 0, 0); ctx.restore(); }
+    const motes = shafts.concat(lamps.filter(l => l.dust).map(l => { const r = l.R * 0.45, x = l.x, y = l.y + r * 0.6; return [[x - r, y], [x + r, y], [x + r, y - 2 * r], [x - r, y - 2 * r]]; }));
+    if (motes.length) this.dust(f, motes);
     for (const l of skies) bloom(l.sx - cx, l.sy - cy, l.glow || l.R * 0.6, 0.18, '205,225,255');
     for (const l of lamps) {
       const k = tw(l), c255 = l.col.map(v => Math.round(Math.min(1, v) * 255)).join(',');

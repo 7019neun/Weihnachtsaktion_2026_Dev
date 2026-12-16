@@ -1,4 +1,4 @@
-/* The team's drawn sprites (Dec 16): Ari, Dome, Fabio, Joel, Jonathan, Nico and Swobi as the designer drew them
+/* The team's drawn sprites (Dec 16): Alec, Ari, Dome, Fabio, Florian, Joel, Jonathan, Marion, Nico and Swobi as the designer drew them
    (assets/characters/*.png, made into sprites/team-data.js by tools/gen-team.mjs). teamFrames(who, pal) is buildFrames(pal)
    (sprites/player.js) with every frame drawn for `who` put in its place: set[dir][pose], 18 x 26 with the outline, the feet at
    (9, 25) like every other frame. A direction drawn in one of the two poses people keep still in (sit, stand) uses that drawing for
@@ -7,6 +7,7 @@
    generated frame from his palette. */
 import { mk } from '../engine/gfx.js';
 import { buildFrames } from './player.js';
+import { TRUMPET } from './objects.js';
 import { TEAM_AL, TEAM_ART, TEAM_PAL } from './team-data.js';
 
 /* one drawn frame as a sprite (pad 1: its outline is part of the drawing) */
@@ -33,5 +34,12 @@ function teamFrames(who, pal) {
   for (const [a, b] of [['l', 'r'], ['r', 'l']]) if (A[a] && !A[b]) for (const pose of ['sit', 'stand']) F[b][pose] = mirrored(F[a][pose]);
   return F;
 }
+/* (Dec 16) what a drawn character holds, laid out on his drawings (game/objects/components/Holding.js; Character.holds): Alec's
+   trumpet in his right hand, held by its valves, the bell pointing away from him: seen from the front his right hand is on the
+   left (the hand at 2-3, 19), from behind on the right (14-15, 21). teamHolds(who): the layout, or null */
+const TEAM_HOLDS = {
+  alec: { spr: TRUMPET, at: { d: { x: -8, y: 15, grip: [2, 19, 2, 1] }, u: { x: 12, y: 17, flip: true, grip: [14, 21, 2, 1] } } }
+};
+const teamHolds = who => TEAM_HOLDS[who] || null;
 
-export { teamFrames };
+export { teamFrames, teamHolds };

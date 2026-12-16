@@ -22,6 +22,7 @@ import { setQuestDirty } from '../game/recording.js';
 import { invSync } from '../scenes/garage/garage.js';
 import { travelMap } from '../game/travel-map.js';
 import { startIntro, startOutro } from '../scenes/cutscenes/intro.js';
+import { startGroupPhoto } from '../scenes/photo/group-photo.js'; // (Dec 16) only reachable from here for now
 import './audio-dev.js'; // the Audio section: engine state, audio scene, layers, mixer
 import './perf-monitor.js'; // the Performance section and overlay: frame times, CPU, memory, loading times, audio metrics
 import './fx-dev.js'; // (Dec 16) the Fog & smoke section: the garden's GPU fog and smoke, how strong
@@ -56,6 +57,8 @@ const DEV_ITEMS = [
   { k: 'ending', n: { en: 'Garden: the ending', de: 'Garten: das Ende' } },
   { k: 'free', n: { en: 'Garden: after the ending', de: 'Garten: nach dem Ende' } },
   { k: 'garage', n: { en: 'Garage (after the ending, with key)', de: 'Garage (nach dem Ende, mit Schlüssel)' } },
+  { g: { en: 'Extras', de: 'Extras' } },
+  { k: 'group-photo', n: { en: 'Group photo', de: 'Gruppenfoto' } },
 ];
 (() => { const L = $('dlist'); for (const it of DEV_ITEMS) { if (it.g) { const h = document.createElement('div'); h.className = 'dh'; h.dataset.g = '1'; L.appendChild(h); } else { const b = document.createElement('button'); b.type = 'button'; b.className = 'mb'; b.dataset.dev = it.k; L.appendChild(b); } } })();
 const HEN0 = allHens().map(h => ({ id: h.id, x: h.x, y: h.y, st: h.st, slot: h.slot, dir: h.dir, petted: h.petted }));
@@ -121,6 +124,7 @@ function devGo(k) {
   else if (k === 'after') { devReset(10, 'all', true); devEnter('office', maps.office.start); }
   else if (k === 'ending') { devReset(10.5, 'all', true); devEnter('garden', DEV_HOME); }
   else if (k === 'free') { devReset(12, 'all', true); devEnter('garden', DEV_HOME); }
+  else if (k === 'group-photo') { devReset(12, 'all', true); story.fadeDir = 1; story.fadeCb = () => { story.mg = null; enterMap('garden', DEV_HOME); startGroupPhoto(() => enterMap('garden', DEV_HOME)); }; } // ENTER: back to the garden
   else if (k === 'garage') { devReset(12, 'all', true); story.garageKey = true; invSync(); devEnter('garage', SPAWN.garage); }
 }
 $('mdev').textContent = 'Developer'; $('mdev').addEventListener('click', () => setDev(true));

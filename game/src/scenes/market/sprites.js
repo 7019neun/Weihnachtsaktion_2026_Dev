@@ -2,6 +2,7 @@
 import { px, r, sprite } from '../../engine/gfx.js';
 import { XMAS_FULL } from '../../sprites/trees.js';
 import { WD } from '../../sprites/signs.js';
+import { TRUMPET } from '../../sprites/objects.js'; // (Dec 16) shared: the market's, Alec's (sprites/team.js)
 
 /* ---------- christmas market ---------- */
 function facadeSpr(W, H, wall, roof, trim) {
@@ -48,7 +49,6 @@ function stallSpr(A, B, kind) {
 const STALLS = { ginger: stallSpr('#c4565f', '#f6ecd9', 'ginger'), wine: stallSpr('#4f7a5f', '#f6ecd9', 'wine'), wood: stallSpr('#4d6fae', '#f6ecd9', 'wood'), nuts: stallSpr('#d08a3c', '#f6ecd9', 'nuts') };
 const BIGTREE = XMAS_FULL.spr; // (Dec 14) Nico's decorated tree at full size (sprites/trees.js); before: the old one at 2x
 const PODIUM = sprite(28, 10, g => { r(g, 0, 0, 28, 3, WD.h); r(g, 0, 0, 28, 1, WD.t); r(g, 1, 3, 26, 7, '#b0303c'); r(g, 1, 3, 26, 1, '#d24a56'); r(g, 1, 8, 26, 2, '#7d2a34'); r(g, 3, 5, 22, 1, '#e6c36a'); });
-const TRUMPET = sprite(12, 6, g => { r(g, 3, 2, 6, 2, '#f2c744'); r(g, 3, 2, 6, 1, '#fff0a0'); r(g, 0, 0, 3, 6, '#f2c744'); r(g, 0, 0, 1, 6, '#fff0a0'); r(g, 9, 1, 3, 4, '#d9a52c'); px(g, 5, 4, '#b8892a'); });
 const BARREL = sprite(10, 13, g => { r(g, 0, 1, 10, 11, WD.l); r(g, 0, 3, 10, 1, '#4a3f55'); r(g, 0, 9, 10, 1, '#4a3f55'); r(g, 2, 1, 1, 11, WD.h); r(g, 0, 0, 10, 2, WD.t); r(g, 1, 0, 8, 1, '#f6f9fe'); });
 
 export { BARREL, BIGTREE, FACADES, PODIUM, STALLS, TRUMPET };

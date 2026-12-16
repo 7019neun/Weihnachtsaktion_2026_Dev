@@ -69,7 +69,8 @@ function sideCapSpr(left, h, windows = []) {
 }
 /* a front wall's cap, w px long, seen from above (the wall itself hidden, as the camera looks down past it): the dark blue trim,
    the windows as sunlit glass in it with a wooden sill on the room's side, the door (red, its two leaves) and the doormat in front
-   of it; a shadow on the floor above it. x0: where the sprite starts on the map (windows and door are given in map px).
+   of it; a shadow on the floor above it. x0: where the sprite starts on the map (windows and door are given in map px); a door
+   may bring its own colours (col, hi: an inner door of wood instead of the red front door).
    The cap starts TOP px below the sprite's top */
 const CAP_TOP = 12;
 function frontCapSpr(x0, w, windows = [], door = null) {
@@ -84,7 +85,7 @@ function frontCapSpr(x0, w, windows = [], door = null) {
   }
   if (door) {
     const a = door.x0 - x0, dw = door.x1 - door.x0, m = a + (dw >> 1);
-    r(g, a, CAP_TOP, dw, K, C.frame); r(g, a + 1, CAP_TOP + 1, dw - 2, K - 2, C.door); r(g, a + 1, CAP_TOP + 1, dw - 2, 1, C.doorHi); r(g, m, CAP_TOP + 1, 1, K - 2, C.frame);
+    r(g, a, CAP_TOP, dw, K, C.frame); r(g, a + 1, CAP_TOP + 1, dw - 2, K - 2, door.col || C.door); r(g, a + 1, CAP_TOP + 1, dw - 2, 1, door.hi || C.doorHi); r(g, m, CAP_TOP + 1, 1, K - 2, C.frame);
     px(g, m - 2, CAP_TOP + 2, '#e6c36a'); px(g, m + 2, CAP_TOP + 2, '#e6c36a');
     const mw = dw - 2, mx = a + 1, my = CAP_TOP - 11;                                                 // the doormat
     r(g, mx, my, mw, 9, '#6e3d46'); r(g, mx + 1, my + 1, mw - 2, 7, '#b9666f');

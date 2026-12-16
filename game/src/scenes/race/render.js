@@ -172,6 +172,37 @@ function rcSeg(m, n, abs) {
   }
 }
 function rcMirror() { ctx.translate(VW, 0); ctx.scale(-1, 1); }
+/* (Dec 16) the headlights: a warm beam on the road ahead of the player's car, following the road's curves and hills (its
+   segments' projection, rcLines: the road scene is mirrored, the beam is drawn in screen space). Only in front of the car: it
+   starts at the car's front corners (fx0, fx1 at fy) and nothing of it lies below that line; brightest there, fading out into
+   the dark; two hot spots just ahead. Drawn small and scaled up smoothly (soft edges), then screened over the road before the
+   car is drawn on top. The flakes caught in the beam light up (rcRender). */
+const HL = { cv: null, g: null, S: 2, far: 26 };
+function rcHeadlights(m, fx0, fx1, fy) {
+  const S = HL.S, w = Math.ceil(VW / S) + 2, h = Math.ceil(VH / S) + 2;
+  if (!HL.cv || HL.cv.width !== w || HL.cv.height !== h) [HL.cv, HL.g] = mk(w, h);
+  const g = HL.g, lat = RCV.lat, far = Math.min(RC.DRAW, HL.far);
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h); g.setTransform(1 / S, 0, 0, 1 / S, 0, 0);
+  // the point straight ahead of the car at segment n, on screen (unmirrored), and the beam's half width there
+  const at = (n, side, hw) => { const sc = rcLW[n] / RC.U, cxS = VW - (rcSX[n] + sc * lat); return [cxS + side * hw * rcLW[n], rcSY[n]]; };
+  const L = [[fx0, fy]], R = [[fx1, fy]];                          // from the car's front corners...
+  for (let n = 1; n <= far; n++) { if (rcSY[n] >= fy - 2) continue; const hw = 0.3 + n * 0.012; L.push(at(n, -1, hw)); R.push(at(n, 1, hw)); } // ...along the road ahead
+  if (L.length < 2) { HL.L = HL.R = null; return; }
+  const yF = L[L.length - 1][1];
+  const gr = g.createLinearGradient(0, fy, 0, yF); gr.addColorStop(0, 'rgba(255,244,210,.6)'); gr.addColorStop(0.35, 'rgba(255,236,190,.34)'); gr.addColorStop(1, 'rgba(255,230,180,0)');
+  g.fillStyle = gr; g.beginPath(); L.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); for (let i = R.length - 1; i >= 0; i--) g.lineTo(R[i][0], R[i][1]); g.closePath(); g.fill();
+  // the two hot spots on the road just ahead
+  for (const k of [0.25, 0.75]) { const x = fx0 + (fx1 - fx0) * k, y = fy - 4, r = (fx1 - fx0) * 0.3; const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, 'rgba(255,250,230,.5)'); q.addColorStop(1, 'rgba(255,240,200,0)'); g.fillStyle = q; g.fillRect(x - r, y - r, 2 * r, 2 * r); } // the hot spots, just ahead
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; g.fillRect(0, Math.floor(fy / S), w, h); g.globalCompositeOperation = 'source-over'; // nothing behind the car's front
+  ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.imageSmoothingEnabled = true; ctx.drawImage(HL.cv, 0, 0, w * S, h * S); ctx.restore(); ctx.imageSmoothingEnabled = false;
+  HL.L = L; HL.R = R;
+}
+/* whether a screen point is in the beams (for the flakes): between the beam's edges at that height */
+function rcInBeam(x, y) {
+  const L = HL.L, R = HL.R; if (!L || !L.length || y < L[L.length - 1][1] || y > VH) return 0;
+  for (let i = 0; i < L.length - 1; i++) if (y <= L[i][1] && y >= L[i + 1][1]) { const t = (L[i][1] - y) / ((L[i][1] - L[i + 1][1]) || 1), xl = L[i][0] + (L[i + 1][0] - L[i][0]) * t, xr = R[i][0] + (R[i + 1][0] - R[i][0]) * t; return x >= xl && x <= xr ? 1 - i / L.length : 0; }
+  return y > L[0][1] && x >= L[0][0] && x <= R[0][0] ? 1 : 0;
+}
 function rcRender() {
   const m = story.mg; if (!m || !RCT || !RCS) return;
   const V = RCV, T = RCT, N = T.n, SEG = RC.SEG;
@@ -202,6 +233,7 @@ function rcRender() {
   // the player's car
   const sp = m.speed / RC.TOP, lean = Math.round(-m.steer * 1.4), bob = m.phase === 'count' ? 0 : ((Math.floor(m.t * 38) & 1) && sp > 0.35 ? 1 : 0);
   const fy = VH - 8, ex = Math.round(VW / 2 - 28 + lean), ey = fy - 37 + bob + (m.crash > 0 && Math.floor(m.crash * 14) & 1 ? -1 : 0);
+  rcHeadlights(m, ex + 6, ex + 50, ey + 3); // (Dec 16) the car's headlights: on the road in front of it only
   if (!(m.crash > 0 && Math.floor(m.crash * 10) % 2)) {
     ctx.globalAlpha = 0.4; ctx.fillStyle = '#05060c'; ctx.fillRect(ex - 1, fy - 1, 58, 4); ctx.globalAlpha = 1;
     ctx.drawImage(RCS.me, ex, ey);
@@ -215,7 +247,9 @@ function rcRender() {
     for (const f of m.fl) {
       const r = f.r, x = vx + Math.cos(f.a) * r * 1.5, y = vy + Math.sin(f.a) * r * 0.9;
       if (x < 0 || x >= VW || y < 0 || y >= VH - 4) continue;
-      ctx.globalAlpha = Math.min(0.75, 0.15 + r / 140); const len = Math.min(5, 1 + Math.round(r / 60 * (0.4 + sp)));
+      const lit = rcInBeam(x, y); // (Dec 16) the flakes in the headlights shine
+      ctx.fillStyle = lit ? '#fff6dc' : '#e8eeff';
+      ctx.globalAlpha = Math.min(0.75 + lit * 0.25, 0.15 + r / 140 + lit * 0.4); const len = Math.min(5, 1 + Math.round(r / 60 * (0.4 + sp)));
       for (let q = 0; q < len; q++) ctx.fillRect(Math.round(x - Math.cos(f.a) * q * 2.4), Math.round(y - Math.sin(f.a) * q * 1.4), 1, 1);
     }
     ctx.globalAlpha = 1;

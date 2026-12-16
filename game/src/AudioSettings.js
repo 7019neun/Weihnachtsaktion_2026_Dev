@@ -207,7 +207,8 @@ const VOICE = {
   gap: 0.075,                    // seconds between syllables at least
   velocity: 80,
   center: 60, spread: 5,         // pitches around C4, one per speaker picked from the name
-  pitches: {},                   // { who: MIDI note } to give someone a fixed pitch, e.g. { santa: 52 }
+  pitches: { marion: 55, alec: 56 }, // { who: MIDI note } to give someone a fixed pitch, e.g. { santa: 52 } (Dec 16: Marion and Alec keep
+                                 // the voices they had as office1 and office2)
   // speakers with their own sampler: the cats meow their lines (4 meows in turn), Santa has his own voice.
   // mumble: for a line without words (Santa on the phone: "..."): little random replies for as long as the bubble
   // shows. Each reply: `syllables` (a range), `gap` seconds apart, then a `pause`; `question` of them rise by `rise`

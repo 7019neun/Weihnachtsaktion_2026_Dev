@@ -40,7 +40,8 @@ engine/      canvas, clock, palette, gfx, pixel fonts, random, tilemap, input, t
 game/        state, world, player, actors, hens, dialog, quest, HUD, effects, places, recording,
              minigames (registries), controls, travel-map (the instance), audio (scene ids), ui/, loop
    ↑
-scenes/      garden, office, church, market, station, forest, studio, race, garage, cutscenes
+scenes/      garden, office, church, market, station, forest, studio, race, garage, cutscenes,
+             photo (Dec 16: group_photo, the whole team in one picture; only in the developer menu, Extras)
 minigames/, arcade/, debug/
 ```
 
@@ -125,7 +126,7 @@ closed; it made animation frames index `-1` (a rare "Cannot read properties of u
 3. Add a spawn point to `SPAWN` and, if it belongs on the travel map, an entry to `PLACES` in `game/places.js`.
 4. Import the module in `src/main.js`.
 
-**A drawn character sprite** (Dec 16: Ari, Dome, Fabio, Joel, Jonathan, Nico, Swobi)
+**A drawn character sprite** (Dec 16: Alec, Ari, Dome, Fabio, Florian, Joel, Jonathan, Marion, Nico, Swobi)
 
 1. Save the frame as `assets/characters/<who>-<view>-<pose>.png`: `who` the team id (`TEAM` in `scenes/office/map.js`, `'dome'`,
    `'swobi'`), `view` front/back/left/right (the direction d/u/l/r), `pose` sit/stand. 18 x 26 px with the outline, drawn like

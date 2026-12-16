@@ -7,7 +7,7 @@ import { Person } from '../../game/objects/NPC.js';
 import { Cat } from '../../game/objects/Cat.js';
 import { T } from '../../engine/canvas.js';
 import { mkPal } from '../../sprites/player.js';
-import { teamFrames } from '../../sprites/team.js';
+import { teamFrames, teamHolds } from '../../sprites/team.js';
 import { I, MH, MW, actors, addEnt, beginMap, endMap, fill, ground, hs, interact, solid } from '../../engine/tilemap.js';
 import { mk, px, r, sprite } from '../../engine/gfx.js';
 import { kfLogoCanvas } from '../../sprites/logo.js';
@@ -20,8 +20,8 @@ import { OutsideSnow, makeOutside, yardSpr } from './outside.js';
 import { BUSHES, WINTER_SET } from '../../sprites/trees.js';
 
 /* ---------- the office ---------- */
-/* (Dec 16) Ari, Nico, Joel, Jonathan and Fabio are drawn (assets/characters/, sprites/team.js teamFrames): their palettes below only
-   make the frames nobody drew (other directions and poses); Florian and Valentin are still generated from theirs. */
+/* (Dec 16) Ari, Nico, Joel, Jonathan, Fabio and Florian are drawn (assets/characters/, sprites/team.js teamFrames): their palettes
+   below only make the frames nobody drew (other directions and poses); Valentin is still generated from his. */
 const mkTeam = o => mkPal(Object.assign({ pom: null, pat: null, scarfStripe: null, cuff: null }, o));
 const TEAM = [
   { name: 'florian', pal: mkTeam({ style: 'long', hair: '#9a5a44', shirt: '#7f9cc8', stripe: '#f6ecd9', arm: '#7f9cc8', pants: '#4f5a7e', scarf: '#f6ecd9' }), x: 192, y: 126, dir: 'd' },
@@ -34,10 +34,12 @@ const TEAM = [
 ];
 /* colleagues working at desks (Dec 8): two here, two in the studio. Each sits on a chair in front of a desk
    (the screens face the room), back to the camera, like the team at the table. Talk to them: data/dialogue.js NPC_TALK.
-   Their look: the same palette options as the team (style: long, beanie, cap, bald, hair). */
+   Their look: the same palette options as the team (style: long, beanie, cap, bald, hair).
+   (Dec 16) Marion and Alec (were office1 and office2) are drawn (sprites/team.js); Marion only from the front so far, so she stands
+   turned to the room (dir) until her back is drawn. */
 const OFFICE_NPCS = [
-  { name: 'office1', desk: [0.75, 8], pal: mkTeam({ style: 'long', hair: '#3f2f2f', shirt: '#e0a0b0', stripe: '#f6ecd9', arm: '#e0a0b0', pants: '#3a4a6a', scarf: '#79b08e' }) },
-  { name: 'office2', desk: [3.25, 8], pal: mkTeam({ style: 'hair', hair: '#c9a25a', shirt: '#5a8a7a', stripe: '#f6ecd9', arm: '#5a8a7a', pants: '#4f4a5e', scarf: '#e8707c' }) }
+  { name: 'marion', dir: 'd', desk: [0.75, 8], pal: mkTeam({ style: 'long', hair: '#3f2f2f', shirt: '#e0a0b0', stripe: '#f6ecd9', arm: '#e0a0b0', pants: '#3a4a6a', scarf: '#79b08e' }) },
+  { name: 'alec', desk: [3.25, 8], pal: mkTeam({ style: 'hair', hair: '#c9a25a', shirt: '#5a8a7a', stripe: '#f6ecd9', arm: '#5a8a7a', pants: '#4f4a5e', scarf: '#e8707c' }) }
 ];
 /* ---------- the back wall (Dec 15): everything is measured against the window (Dec 16: the see-through ForestWindow, 58 x 30, top at y 14) ----------
    - the door to the studio (Dec 10): its frame starts at the window's top and goes down to the floor, the red ON AIR
@@ -90,7 +92,8 @@ function deskWorker(o, withDesk, stand = false) {
   const [tx, ty] = o.desk, x = Math.round(tx * T + T), y = (ty + 1) * T + 14, t0 = Math.floor(tx), t1 = Math.ceil(tx + 2); // tx may be between tiles
   if (withDesk) { addEnt(DESK, Math.round(tx * T), (ty + 1) * T - 26, (ty + 1) * T, 'soft'); solid(t0, ty, t1 - t0, 1, Infinity); }
   if (!stand) addEnt(CHAIR, x - 5, y - 10, y, 'soft', x);
-  const n = new Person({ team: o.name, x, y, dir: 'u', home: 'u', sit: !stand, set: teamFrames(o.name, o.pal), keyAdd: 0 });
+  const dir = o.dir || 'u';                                                // facing the desk, unless the colleague says otherwise
+  const n = new Person({ team: o.name, x, y, dir, home: dir, sit: !stand, set: teamFrames(o.name, o.pal), holds: teamHolds(o.name), keyAdd: 0 }); // (Dec 16) Alec: his trumpet
   actors.push(n); for (let i = t0; i < t1; i++) hs[I(i, ty + 1)] = Infinity; // the chair (or where they stand): not walked through
   interact.push({ id: 'npc', ref: n, r: 24 });
 }
@@ -169,4 +172,4 @@ function buildOffice() {
   return m;
 }
 
-export { DOME_PAL, STUDIO_DOOR_AT, buildOffice, deskWorker, mkTeam };
+export { DOME_PAL, OFFICE_NPCS, STUDIO_DOOR_AT, TEAM, buildOffice, deskWorker, mkTeam };
