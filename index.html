@@ -311,6 +311,7 @@ footer .meta a{display:inline-flex;align-items:center;min-height:44px;text-under
 .top{z-index:60}
 .tap{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:max(96px,env(safe-area-inset-top)) var(--pad) max(40px,env(safe-area-inset-bottom));background:rgba(0,0,0,.8);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#fff;cursor:var(--cur-on),pointer;transition:opacity .5s;-webkit-tap-highlight-color:transparent}
 .tap.gone{opacity:0;pointer-events:none}
+.xcard.locked{pointer-events:none} /* gesperrt, solange der Startbildschirm offen ist (Skript: lock) */
 .tap[hidden]{display:none}
 .tap:focus-visible{outline:none}
 .tapin{display:grid;justify-items:center;gap:18px;text-align:center;max-width:24em;hyphens:manual;-webkit-hyphens:manual}
@@ -1507,27 +1508,20 @@ footer .meta a{display:inline-flex;align-items:center;min-height:44px;text-under
      Alle Abschnitte liegen übereinander im selben Grid-Feld: das Feld hat immer die Höhe des längsten, nichts springt.
      Die Striche darunter stehen für die Abschnitte (anklickbar). Screenreader lesen den ganzen Text
      aus #ltSr (die Animation ist aria-hidden). Bei "weniger Bewegung" blenden die Abschnitte nur ein und aus. */
-  /* der Brief in vier Teilen ("\n" = Zeilenumbruch; die Anrede ist die Überschrift, h1). Am Handy ist jeder Teil eine Folie,
-     sonst zwei Folien: der erste Teil, dann die übrigen drei zusammen */
+  /* der Brief in drei Folien, auf jedem Bildschirm gleich ("\n" = Zeilenumbruch; die Anrede ist die Überschrift, h1) */
   var LETTER = {
     de: ['vielen Dank für ein geniales 2026!\nGemeinsam mit euch haben wir 176 spannende Projekte absolviert.',
       'Mit Projekt #177 sind wir leider nicht ganz fertig geworden.\nDaher brauchen wir dringend deine Hilfe:',
-      'Santa wurde gehackt!',
-      'Hilf uns und entdecke unser durchgeknalltes Weihnachtsabenteuer!'],
+      'Santa wurde gehackt!\nHilf uns und entdecke unser durchgeknalltes Weihnachtsabenteuer!'],
     en: ['thank you for an amazing 2026!\nTogether with you, we completed 176 exciting projects this year.',
       'Unfortunately, we didn’t quite manage to finish project #177.\nThat’s why we urgently need your help:',
-      'Santa has been hacked!',
-      'Help us out and discover our wild Christmas adventure!']
+      'Santa has been hacked!\nHelp us out and discover our wild Christmas adventure!']
   };
-  var LT_MOBILE = window.matchMedia ? matchMedia('(max-width: 759px)') : { matches: false };
-  function ltSlides() {
-    var t = LETTER[lang] || LETTER.de;
-    return LT_MOBILE.matches ? t.slice() : [t[0], t.slice(1).join('\n')];
-  }
+  function ltSlides() { return (LETTER[lang] || LETTER.de).slice(); }
   var LT_STEP = 17.6, LT_CHAR = 448, LT_OUT = 520, LT_GAP = 240, LT_START = 600; /* mit dem CSS (ltch, .seg.out) abgestimmt */
   var lt = { box: $('letter'), stage: $('ltStage'), sr: $('ltSr'), ticks: $('ltTicks'), i: 0, t: 0, lang: null, on: false };
   function ltBuild() {
-    var key = lang + (LT_MOBILE.matches ? 'm' : 'd');
+    var key = lang;
     if (!lt.stage || lt.lang === key) return;
     var segs = ltSlides();
     lt.lang = key;
@@ -1549,7 +1543,6 @@ footer .meta a{display:inline-flex;align-items:center;min-height:44px;text-under
     clearTimeout(lt.t);
     if (lt.on) ltShow(lt.i);
   }
-  if (LT_MOBILE.addEventListener) LT_MOBILE.addEventListener('change', ltBuild);
   /* der Startbildschirm ist weg: der Brief beginnt */
   function ltStart() {
     if (lt.on || !lt.stage) return; lt.on = true;
@@ -1595,6 +1588,15 @@ footer .meta a{display:inline-flex;align-items:center;min-height:44px;text-under
   (function () {
     var card = document.querySelector('.xcard'), tap = $('tap'), lit = false, started = false;
     if (!tap) return;
+    /* solange der Startbildschirm offen ist, ist die Spielkarte gesperrt: das Tippen, das ihn schließt, endet sonst
+       (pointerup / click) auf der Karte darunter und startet das Spiel. Frei erst kurz nachdem er weg ist */
+    function lock(on) {
+      card.classList.toggle('locked', on);
+      if (on) { card.setAttribute('aria-disabled', 'true'); card.setAttribute('tabindex', '-1'); }
+      else { card.removeAttribute('aria-disabled'); card.removeAttribute('tabindex'); }
+    }
+    card.addEventListener('click', function (e) { if (card.classList.contains('locked')) { e.preventDefault(); e.stopPropagation(); } }, true);
+    lock(true);
     function light() {
       if (lit) return; lit = true;
       card.classList.add('lit');
@@ -1604,7 +1606,7 @@ footer .meta a{display:inline-flex;align-items:center;min-height:44px;text-under
       if (started) return; started = true;
       muted = false; try { localStorage.setItem('fp-snd', '1'); } catch (x) {}
       unlock(); sndUi(true);
-      tap.classList.add('gone'); setTimeout(function () { tap.hidden = true; }, 600);
+      tap.classList.add('gone'); setTimeout(function () { tap.hidden = true; lock(false); }, 600);
       ltStart();
       if (RM.matches) { light(); return; }
       /* liegen die Dominos außerhalb des Bildschirms (Handy), erst hinscrollen */
