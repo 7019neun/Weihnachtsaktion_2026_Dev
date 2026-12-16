@@ -31,7 +31,7 @@ function enabled(it) {
   if (it.id === 'bench' || it.id === 'hammock') return !carrying();
   if (it.id === 'door') return !carrying(); // never take a hen into the office
   if (it.id === 'garage') return story.stage >= 12;
-  if (it.id === 'enyaq') return story.stage >= 12 && !!story.carKey && !carrying();
+  if (it.id === 'enyaq') return story.stage >= 12 && !carrying(); /* (Dec 16) no car key needed any more */
   if (it.id === 'team') return story.stage >= 7 && story.stage < 10;
   if (it.id === 'bird') return it.ref.st === 'perch' && !story.recording;
   if (REC_IDS[it.id]) return !story.recording;

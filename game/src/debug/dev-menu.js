@@ -55,7 +55,6 @@ const DEV_ITEMS = [
   { k: 'ending', n: { en: 'Garden: the ending', de: 'Garten: das Ende' } },
   { k: 'free', n: { en: 'Garden: after the ending', de: 'Garten: nach dem Ende' } },
   { k: 'garage', n: { en: 'Garage (after the ending, with key)', de: 'Garage (nach dem Ende, mit Schlüssel)' } },
-  { k: 'carkey', n: { en: 'Garden: after the ending, with car key', de: 'Garten: nach dem Ende, mit Autoschlüssel' } }
 ];
 (() => { const L = $('dlist'); for (const it of DEV_ITEMS) { if (it.g) { const h = document.createElement('div'); h.className = 'dh'; h.dataset.g = '1'; L.appendChild(h); } else { const b = document.createElement('button'); b.type = 'button'; b.className = 'mb'; b.dataset.dev = it.k; L.appendChild(b); } } })();
 const HEN0 = allHens().map(h => ({ id: h.id, x: h.x, y: h.y, st: h.st, slot: h.slot, dir: h.dir, petted: h.petted }));
@@ -81,7 +80,7 @@ function devReset(stage, rec, home) {
   story.meet = false; story.busy = false; story.recording = null; story.callT = 0; story.callT2 = 0; travelMap.cancelOpen(); story.fin = null; story.end = null; story.afterDone = false; $('rec').hidden = true;
   if (story.fadeDir !== 0) { story.fadeDir = 0; story.fade = 0; story.fadeCb = null; }
   if (story.cut) { story.cut = null; setCamFocus(null); if (enyaq) enyaq.x = 12 * T + 3; p.hide = false; }
-  if (stage < 12) { story.garageKey = false; story.garageOpened = false; story.carKey = false; } invSync();
+  if (stage < 12) { story.garageKey = false; story.garageOpened = false; } invSync();
   if (stage > 0 && story.arr.phase < 8) { story.arr.phase = 8; if (train) train.hidden = true; p.hide = false; } // dev jumps skip the train arrival
   story.started = true; story.stage = stage; story.mg = story.mg && stage === 7 ? story.mg : null;
   setGate(stage >= 2); devHens(!!home);
@@ -121,7 +120,6 @@ function devGo(k) {
   else if (k === 'after') { devReset(10, 'all', true); devEnter('office', maps.office.start); }
   else if (k === 'ending') { devReset(10.5, 'all', true); devEnter('garden', DEV_HOME); }
   else if (k === 'free') { devReset(12, 'all', true); devEnter('garden', DEV_HOME); }
-  else if (k === 'carkey') { devReset(12, 'all', true); story.carKey = true; invSync(); devEnter('garden', { x: 14 * T + 8, y: 39 * T + 12, dir: 'u' }); }
   else if (k === 'garage') { devReset(12, 'all', true); story.garageKey = true; invSync(); devEnter('garage', SPAWN.garage); }
 }
 $('mdev').textContent = 'Developer'; $('mdev').addEventListener('click', () => setDev(true));

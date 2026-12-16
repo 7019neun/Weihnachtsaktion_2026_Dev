@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "generated": "2026-12-16T09:08:24.889Z",
+  "generated": "2026-12-16T09:56:28.831Z",
   "scenes": {
     "accept": {
       "layers": [],
@@ -234,10 +234,6 @@
       "fx": [],
       "stingers": [],
       "loopSeconds": 8,
-      "ambience": {
-        "file": "ke_amb_station.wav",
-        "seconds": 30
-      },
       "bpm": 120,
       "bars": 4,
       "beatsPerBar": 4,
@@ -247,6 +243,15 @@
           "name": "base"
         }
       ]
+    },
+    "station_maze": {
+      "layers": [],
+      "fx": [],
+      "stingers": [],
+      "ambience": {
+        "file": "ke_amb_station_maze.wav",
+        "seconds": 30
+      }
     },
     "studio": {
       "layers": [

@@ -1,10 +1,8 @@
-/* The ending: after the jingle, the end card and the nudge towards the hammock. */
+/* The ending: after the jingle, the end card. (Dec 16: no nudge towards the hammock any more: the Garagekey is a secret.) */
 import { $, T } from '../../engine/canvas.js';
 import { lang } from '../../engine/i18n.js';
 import { SCENES } from '../../data/dialogue.js';
 import { setQSig, story } from '../state.js';
-import { thinkShow } from '../hud.js';
-import { ovOpen, p } from '../player.js';
 import { say } from '../dialog.js';
 import { changeMap } from '../world.js';
 import { focusSoon, runT0, runTime, setOv, setRunTime } from './overlays.js';
@@ -29,11 +27,5 @@ function showEnd() {
   const el = $('etime'); el.hidden = runTime === null; if (runTime !== null) el.textContent = runTimeText(runTime);
   $('endc').hidden = false; setOv('end'); focusSoon($('ekeep'));
 }
-
-/* ---------- a nudge towards the hammock: right after "Keep playing" on the end card ---------- */
-$('ekeep').addEventListener('click', () => {
-  if (story.garageKey) return;
-  setTimeout(() => { if (story.stage >= 12 && !story.garageKey && !p.rest && !ovOpen) thinkShow({ en: 'Phew. After all this hard work, I should lie down for a bit.', de: 'Puh. Nach all der harten Arbeit sollte ich mich kurz hinlegen.' }, 4.5); }, 1200);
-});
 
 export { showEnd, startAfter, startEnding };

@@ -179,7 +179,7 @@ const stGame = {
 ARCADE_GAMES.unshift(stGame); // first in the list
 
 // the order of the games in the arcade menu
-{ const ORDER = ['birds', 'stapel', 'pong', 'freekick', 'huzzle', 'land', 'klanghaus'];
+{ const ORDER = ['birds', 'stapel'];
   ARCADE_GAMES.sort((a, b) => (ORDER.indexOf(a.id) + 1 || 99) - (ORDER.indexOf(b.id) + 1 || 99)); }
 /* ==========================================================================================
    STATION, PART 1: the Stuttgart 21 construction-site maze (from s21-maze.html), now a level of the main game.

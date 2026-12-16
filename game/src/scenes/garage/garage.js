@@ -1,4 +1,4 @@
-/* After the ending: the Garagekey, the small garage room, the key in the hammock, the car key. */
+/* After the ending: the Garagekey, the small garage room, the key in the hammock. (Dec 16: the car key is gone; the car can be driven without it.) */
 import { $, T, ctx } from '../../engine/canvas.js';
 import { px, r, sprite } from '../../engine/gfx.js';
 import { kfLogoSmall } from '../../sprites/logo.js';
@@ -110,18 +110,7 @@ Object.assign(PROMPT, {
 
 /* ---------- the key in the hammock ---------- */
 story.garageKey = false;
-// the car key, stuck between the slats of the bench (after the ending; no hint points to it)
-const CARKEY_SPR = sprite(10, 6, g => { r(g, 0, 0, 5, 6, '#2b2a3a'); r(g, 0, 0, 5, 1, '#4b4a5e'); r(g, 1, 2, 3, 2, '#e8707c'); r(g, 5, 2, 5, 2, '#c7c3d3'); r(g, 5, 2, 5, 1, '#ecebf2'); r(g, 8, 4, 1, 1, '#c7c3d3'); });
-function benchKeyTick() {
-  const R = p.rest; if (!R || R.kind !== 'bench' || R.keyDone || story.carKey || story.stage < 12 || R.t < 1.4) return;
-  R.keyDone = true; story.carKey = true; invSync();
-  thinkShow({ en: 'Hm? Something is stuck between the slats... A car key!', de: 'Hm? Da klemmt was zwischen den Latten... Ein Autoschlüssel!' }, 3.2);
-  parts.push({ x: p.x + 2, y: p.y - 20, vx: 0, vy: -10, life: 2.2, max: 2.2, spr: CARKEY_SPR, g: 0 });
-  [0, 0.1, 0.2, 0.34].forEach((d, i) => tone([587.33, 739.99, 880, 1174.66][i], 0.18, 'triangle', 0.05, d));
-  setTimeout(() => toast(tr({ en: 'You found the car key!', de: 'Du hast den Autoschlüssel gefunden!' }), 3.5), 900);
-}
 function hamKeyTick() {
-  benchKeyTick();
   const R = p.rest; if (!R || R.kind !== 'hammock' || R.keyDone || story.garageKey || story.stage < 12 || R.t < 1.4) return;
   R.keyDone = true; story.garageKey = true; invSync();
   thinkShow({ en: 'Hm? Something is poking me in the back... A key!', de: 'Hm? Irgendwas pikst mich in den Rücken... Ein Schlüssel!' }, 3.2);
@@ -132,8 +121,6 @@ function hamKeyTick() {
 function invSync() {
   const el = $('inv'); if (el) el.hidden = !story.garageKey;
   const c = $('invk'); if (c && !c.dataset.drawn) { const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(KEY_SPR, 0, 0); c.dataset.drawn = '1'; }
-  const e2 = $('inv2'); if (e2) e2.hidden = !story.carKey;
-  const c2 = $('invc'); if (c2 && !c2.dataset.drawn) { const g = c2.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(CARKEY_SPR, 0, 0); c2.dataset.drawn = '1'; }
 }
 
 /* ---------- using things ---------- */

@@ -91,19 +91,10 @@ $('arcback').addEventListener('click', () => arcStopGame());
    Each game sends {arc: 'ready'} when it starts; if that does not arrive, a message says it could not start.
    The documents are ARCADE_DOCS (made by build.py from arcade/*.html, which arcade/prep.py makes from the originals).
    ========================================================================================== */
+/* (Dec 16) the arcade holds two games: Klangi Birds (here) and Stapel 21 (arcade/stapel21.js) */
 ARCADE_GAMES.push(
-  { id: 'huzzle', frame: 'huzzle', name: { en: 'KE Huzzle', de: 'KE Huzzle' },
-    desc: { en: 'Run the agency: finish contracts before the money runs out. Best with mouse and keyboard.', de: 'Führ die Agentur: Schaff die Aufträge, bevor das Geld ausgeht. Am besten mit Maus und Tastatur.' } },
-  { id: 'land', frame: 'land', name: { en: 'Klangerfinder Land', de: 'Klangerfinder Land' },
-    desc: { en: 'A Game Boy platformer: every arrow is a note, collect them to build a track.', de: 'Ein Game-Boy-Jump-&-Run: Jeder Pfeil ist ein Ton, sammle sie für deinen Track.' } },
   { id: 'birds', frame: 'birds', name: { en: 'Klangi Birds', de: 'Klangi-Birds' },
-    desc: { en: 'Five Christmas levels against the noise. Launch the Klangis!', de: 'Fünf Weihnachtslevel gegen das Rauschen. Schick die Klangis los!' } },
-  { id: 'klanghaus', frame: 'klanghaus', name: { en: 'Klanghaus', de: 'Klanghaus' },
-    desc: { en: 'A house full of sound, on a hillside, with hens. Walk, talk and explore.', de: 'Ein Haus voller Klang, am Hang, mit Hühnern. Laufen, reden, entdecken.' } },
-  { id: 'pong', frame: 'pong', name: { en: 'Kling Klang Pong', de: 'Kling Klang Pong' },
-    desc: { en: 'The classic, in Klangerfinder style. Keep the ball in play and outscore the other side.', de: 'Der Klassiker im Klangerfinder-Stil. Halt den Ball im Spiel und hol mehr Punkte.' } },
-  { id: 'freekick', frame: 'freekick', name: { en: 'Free Kick', de: 'Freistoß' },
-    desc: { en: 'Ten free kicks: aim, charge the shot and let go in the green zone.', de: 'Zehn Freistöße: zielen, Schuss aufladen und im grünen Bereich loslassen.' } }
+    desc: { en: 'Five Christmas levels against the noise. Launch the Klangis!', de: 'Fünf Weihnachtslevel gegen das Rauschen. Schick die Klangis los!' } }
 );
 function arcFrameStart(gm) {
   if (!ARCADE_DOCS[gm.frame]) return;
