@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "generated": "2026-12-15T13:29:02.871Z",
+  "generated": "2026-12-16T09:08:24.889Z",
   "scenes": {
     "accept": {
       "layers": [],
@@ -234,6 +234,10 @@
       "fx": [],
       "stingers": [],
       "loopSeconds": 8,
+      "ambience": {
+        "file": "ke_amb_station.wav",
+        "seconds": 30
+      },
       "bpm": 120,
       "bars": 4,
       "beatsPerBar": 4,
