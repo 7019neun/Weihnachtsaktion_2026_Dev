@@ -926,26 +926,51 @@ footer .meta a{display:inline-flex;align-items:center;min-height:44px;text-under
   });
 
   /* ---------- Klang: ein Sample pro Strich ----------
-     assets/audio/sampler/Domino1.mp3 … Domino24.mp3 gehören zu Strich 0 … 23. Sie sind schon gestimmt und werden
+     assets/audio/sampler/Domino1.wav … Domino24.wav gehören zu Strich 0 … 23. Sie sind schon gestimmt und werden
      unverändert abgespielt (keine Transposition), nur mit Pegel aus dem Aufprall und etwas Panorama, sauber
      (ohne Sättigung und Hall des Sinus-Plucks) über einen eigenen Limiter.
      Bewusst ein schlanker Buffer-Player statt des wage-Samplers aus dem Spiel (game/src/engine/wage): dessen Kern
      (ein Sample pro Oktave, kubisch transponiert) braucht es hier nicht, er liest 16-Bit-WAVs, und die Quellen des
      Spiels gehen nicht mit online (game/tools/site.mjs). Übernommen sind seine Spielregeln: 3 ms Einblenden,
      derselbe Strich erneut = die alte Stimme blendet in 20 ms aus (höchstens eine Stimme pro Strich).
+     Dateien: Beim Veröffentlichen (npm run build:site, game/tools/web-audio.mjs) entstehen aus den WAVs Opus- (.ogg)
+     und AAC-Kopien (.m4a) mit Inhalts-Hash im Namen, und SMP_DELIVERY bekommt ihre Liste (wie "delivery" im
+     wage-Manifest). Geladen wird das erste Format, das der Browser kann, bei Fehlern das nächste, zuletzt das WAV.
+     Ohne Build (Repository-Ordner lokal ausgeliefert) bleibt SMP_DELIVERY null: dann die WAVs.
      Geladen wird nach dem Seitenaufbau im Leerlauf (bei Ton aus oder Datensparmodus erst beim ersten Klick).
      Fehlt ein Sample (noch nicht geladen, file://, 404), klingt für diesen Strich der Sinus-Pluck weiter unten. */
   var AC = null, bus = null, noise = null, pending = null, muted = false;
   try { muted = localStorage.getItem('fp-snd') === '0'; } catch (e) {}
-  var SMP_N = 24, smp = [], smpRaw = [], smpBus = null, smpOn = false, smpDec = null, voices = [];
-  function smpUrl(i) { return 'assets/audio/sampler/Domino' + (i + 1) + '.mp3'; }
+  var SMP_DELIVERY = null; /* @web-audio-delivery: game/tools/site.mjs setzt hier beim Veröffentlichen die Dateiliste ein */
+  var SMP_N = 24, smp = [], smpRaw = [], smpBus = null, smpOn = false, smpDec = null, voices = [], smpFmt = null, smpBad = {};
+  /* Formate, die dieser Browser abspielen kann, in der Reihenfolge der Liste (wie wage: canPlayType) */
+  function smpFormats() {
+    if (!smpFmt) {
+      smpFmt = [];
+      var d = SMP_DELIVERY, au = null;
+      try { au = new Audio(); } catch (e) {}
+      if (d && d.formats && au) d.formats.forEach(function (f) { if (au.canPlayType(f.mime)) smpFmt.push(f.ext); });
+    }
+    return smpFmt.filter(function (x) { return !smpBad[x]; });
+  }
+  /* Quellen für Strich i, beste zuerst; das WAV zuletzt */
+  function smpSources(i) {
+    var wav = 'assets/audio/sampler/Domino' + (i + 1) + '.wav', out = [];
+    var e = SMP_DELIVERY && SMP_DELIVERY.files && SMP_DELIVERY.files[wav];
+    if (e) smpFormats().forEach(function (x) { if (e[x]) out.push({ url: e[x], ext: x }); });
+    out.push({ url: wav, ext: 'wav' });
+    return out;
+  }
+  function smpLoad(i, src) {
+    var c = src[0]; if (!c) return; /* nichts mehr übrig: Sinus-Pluck */
+    fetch(c.url).then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+      .then(function (ab) { smpRaw[i] = { ab: ab, ext: c.ext, rest: src.slice(1) }; smpDecode(); },
+            function () { smpLoad(i, src.slice(1)); });
+  }
   function smpFetch() {
     if (smpOn || muted || !window.fetch || location.protocol === 'file:') return;
     smpOn = true;
-    for (var i = 0; i < SMP_N; i++) (function (i) {
-      fetch(smpUrl(i)).then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
-        .then(function (ab) { smpRaw[i] = ab; smpDecode(); }, function () {});
-    })(i);
+    for (var i = 0; i < SMP_N; i++) smpLoad(i, smpSources(i));
   }
   /* Dekodieren geht schon vor dem ersten Klick (OfflineAudioContext); AudioBuffer gelten in jedem Kontext */
   function smpDecoder() {
@@ -958,13 +983,17 @@ footer .meta a{display:inline-flex;align-items:center;min-height:44px;text-under
   }
   function smpDecode() {
     var d = smpDecoder(); if (!d) return; /* ohne OfflineAudioContext: ctx() dekodiert, sobald es den Kontext gibt */
-    smpRaw.forEach(function (ab, i) {
-      if (!ab) return; smpRaw[i] = null;
-      var ok = function (buf) { smp[i] = { b: buf, o: onset(buf) }; };
-      try { var pr = d.decodeAudioData(ab, ok, function () {}); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {}
+    smpRaw.forEach(function (r, i) {
+      if (!r) return; smpRaw[i] = null;
+      var done = false;
+      var ok = function (buf) { if (!done) { done = true; smp[i] = { b: buf, o: onset(buf) }; } };
+      /* Format lässt sich hier nicht dekodieren: ab jetzt das nächste, für diesen Strich gleich nachladen */
+      var bad = function () { if (!done) { done = true; if (r.ext !== 'wav') smpBad[r.ext] = 1; smpLoad(i, r.rest); } };
+      try { var pr = d.decodeAudioData(r.ab, ok, bad); if (pr && pr.catch) pr.catch(bad); } catch (e) { bad(); }
     });
   }
-  /* MP3s beginnen mit etwa 47 ms Stille (Encoder-Vorlauf): ab dem Einsatz abspielen, damit Klang und Fall synchron sind */
+  /* Komprimierte Dateien beginnen oft mit etwas Stille (Encoder-Vorlauf, AAC etwa 45 ms): ab dem Einsatz abspielen,
+     damit Klang und Fall synchron sind */
   function onset(buf) {
     var L = buf.getChannelData(0), R = buf.numberOfChannels > 1 ? buf.getChannelData(1) : L, pk = 0, k, n;
     for (k = 0; k < L.length; k++) pk = Math.max(pk, Math.abs(L[k]), Math.abs(R[k]));
@@ -1069,7 +1098,7 @@ footer .meta a{display:inline-flex;align-items:center;min-height:44px;text-under
   ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'].forEach(function (ev) {
     document.addEventListener(ev, unlock, { passive: true });
   });
-  /* i = Strich 0..23 (= Domino1..24.mp3), p = Fortschritt der Kette 0..1, amp = Aufprallstärke 0,55..1 */
+  /* i = Strich 0..23 (= Domino1..24), p = Fortschritt der Kette 0..1, amp = Aufprallstärke 0,55..1 */
   function clack(i, p, amp) {
     if (muted) return;
     p = Math.max(0, Math.min(1, p || 0));

@@ -35,12 +35,15 @@ jobs:
         env:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'   # playwright is only for the local tests
 
-      # the Opus/AAC files of earlier runs: only new or changed WAVs are encoded again (after npm ci, which empties node_modules)
+      # the Opus/AAC files of earlier runs (game: audio-convert, website: web-audio): only new or changed WAVs are
+      # encoded again (after npm ci, which empties node_modules)
       - name: Cache converted audio
         uses: actions/cache@v4
         with:
-          path: game/node_modules/.cache/audio-convert
-          key: audio-convert-${{ hashFiles('game/assets/audio/**/*.wav', 'game/tools/audio-convert.mjs') }}
+          path: |
+            game/node_modules/.cache/audio-convert
+            game/node_modules/.cache/web-audio
+          key: audio-convert-${{ hashFiles('game/assets/audio/**/*.wav', 'game/tools/audio-convert.mjs', 'assets/audio/**/*.wav', 'game/tools/web-audio.mjs') }}
           restore-keys: audio-convert-
 
       - name: Build the game and assemble the site

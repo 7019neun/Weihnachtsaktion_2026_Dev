@@ -272,7 +272,9 @@ Each map carries its own resources; the frame (`game/render/pipelines.js frameFo
 - `game/objects/`: `Character` (attributes), `Player` (the one `p`), `NPC` with `Person` (the team, the trumpeter) and
   `Visitor`, `Animal` with `Hen`, `Cat`, `Bird`; components in `game/objects/components/` (`Smoking`).
 - Scene-owned characters live with their scene: `scenes/garden/Dome.js`, `scenes/studio/Swobi.js`.
-- Attributes working now: `hasCigarette` (adds or removes `Smoking`, live), `isStatic`. `emitsBreath`, `enablePathfinding`,
+- Attributes working now: `hasCigarette` (adds or removes `Smoking`, live), `isStatic`. (Dec 16) `Smoking`'s glowing tip is a light of its own
+  (kind `'ember'`, `LightSet.remove` takes it out again): Dome puts it in the garden's lights while he stands outside (`shine`/`out`);
+  the night, a small glow (`game/effects.js`) and the GPU's air read it. `emitsBreath`, `enablePathfinding`,
   `wanders`, `fleesPlayer`, … follow in step 5.
 - The `registerActorKind` registry and its switch in `game/draw.js` / `game/actors.js` are gone: `updateActors` calls
   `n.update(dt)`, the Objects pass calls `n.draw(cx, cy)` and `e.draw(…)` for props.
