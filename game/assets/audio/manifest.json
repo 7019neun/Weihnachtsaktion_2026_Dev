@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "generated": "2026-12-16T09:56:28.831Z",
+  "generated": "2026-12-16T22:02:38.225Z",
   "scenes": {
     "accept": {
       "layers": [],
@@ -492,75 +492,33 @@
     }
   },
   "dialog": {
-    "ari_de_intro_santa_call1": {
-      "file": "ke_dialog_ari_de_intro_santa_call1.wav",
+    "ari_de_intro_call": {
+      "file": "ke_dialog_ari_de_intro_call.wav",
       "speaker": "ari",
       "lang": "de",
-      "line": "intro_santa_call1",
-      "seconds": 2.125
+      "line": "intro_call",
+      "seconds": 11
     },
-    "ari_de_intro_santa_call2": {
-      "file": "ke_dialog_ari_de_intro_santa_call2.wav",
+    "ari_de_outro_call": {
+      "file": "ke_dialog_ari_de_outro_call.wav",
       "speaker": "ari",
       "lang": "de",
-      "line": "intro_santa_call2",
-      "seconds": 3.5
+      "line": "outro_call",
+      "seconds": 10
     },
-    "ari_de_intro_santa_call3": {
-      "file": "ke_dialog_ari_de_intro_santa_call3.wav",
-      "speaker": "ari",
-      "lang": "de",
-      "line": "intro_santa_call3",
-      "seconds": 7.5
-    },
-    "ari_de_outro_jingle_sent": {
-      "file": "ke_dialog_ari_de_outro_jingle_sent.wav",
-      "speaker": "ari",
-      "lang": "de",
-      "line": "outro_jingle_sent",
-      "seconds": 6.875
-    },
-    "ari_de_santa_outro_approves_jingle": {
-      "file": "ke_dialog_ari_de_santa_outro_approves_jingle.wav",
-      "speaker": "ari",
-      "lang": "de",
-      "line": "santa_outro_approves_jingle",
-      "seconds": 7.563
-    },
-    "ari_en_intro_santa_call1": {
-      "file": "ke_dialog_ari_en_intro_santa_call1.wav",
+    "ari_en_intro_call": {
+      "file": "ke_dialog_ari_en_intro_call.wav",
       "speaker": "ari",
       "lang": "en",
-      "line": "intro_santa_call1",
-      "seconds": 1.5
+      "line": "intro_call",
+      "seconds": 11
     },
-    "ari_en_intro_santa_call2": {
-      "file": "ke_dialog_ari_en_intro_santa_call2.wav",
+    "ari_en_outro_call": {
+      "file": "ke_dialog_ari_en_outro_call.wav",
       "speaker": "ari",
       "lang": "en",
-      "line": "intro_santa_call2",
-      "seconds": 3.563
-    },
-    "ari_en_intro_santa_call3": {
-      "file": "ke_dialog_ari_en_intro_santa_call3.wav",
-      "speaker": "ari",
-      "lang": "en",
-      "line": "intro_santa_call3",
-      "seconds": 6.375
-    },
-    "ari_en_outro_jingle_sent": {
-      "file": "ke_dialog_ari_en_outro_jingle_sent.wav",
-      "speaker": "ari",
-      "lang": "en",
-      "line": "outro_jingle_sent",
-      "seconds": 6.064
-    },
-    "ari_en_santa_outro_approves_jingle": {
-      "file": "ke_dialog_ari_en_santa_outro_approves_jingle.wav",
-      "speaker": "ari",
-      "lang": "en",
-      "line": "santa_outro_approves_jingle",
-      "seconds": 8.896
+      "line": "outro_call",
+      "seconds": 10
     }
   }
 }

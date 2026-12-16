@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Klangerfinder · Wir gestalten, wie Marken klingen.</title>
+<title>Klangerfinder · Liebe Freunde und Partner,</title>
 <meta name="description" content="Klangerfinder gestaltet, wie Marken klingen: Soundbranding, Stimmen, Räume und Medienstationen. Neu: das Weihnachtsspiel 2026.">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#000000">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Klangerfinder · Wir gestalten, wie Marken klingen.">
+<meta property="og:title" content="Klangerfinder · Liebe Freunde und Partner,">
 <meta property="og:description" content="Soundbranding, Stimmen, Räume und Medienstationen. Neu: das Weihnachtsspiel 2026.">
 <meta property="og:image" content="og.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -71,6 +71,36 @@ ul,ol{list-style:none}
 .mono{font-family:var(--mono);font-size:15px;line-height:1.5;color:var(--mute)}
 .mono b{font-weight:400;color:var(--fg)}
 .lead{font-size:clamp(20px,2vw,28px);line-height:1.45;color:var(--mute);max-width:32em}
+/* Weihnachtsaktion 2026: nur die Startseite. Bereiche, Navigation und der Projekte-Link tragen hidden (zum Wiederaktivieren entfernen) */
+[hidden]{display:none!important}
+/* Weihnachtspost: Text in Abschnitten, jedes Zeichen rollt von unten ins Bild (Ablauf im Script unter "Weihnachtspost") */
+.letter{display:flex;flex-direction:column;gap:6px;max-width:32em;margin-left:calc(var(--h1s) * .5)} /* = --step der Treppe */
+@media (min-width:900px){.letter{margin-left:var(--h1s)}}
+.lt-bar{display:flex;align-items:center}
+.lt-ticks{display:flex;gap:6px}
+.lt-ticks button{display:flex;align-items:center;width:30px;min-height:44px;padding:0;border:0;background:none;cursor:pointer}
+.lt-ticks i{position:relative;display:block;width:100%;height:3px;overflow:hidden;background:var(--line)}
+.lt-ticks i::after{content:'';position:absolute;inset:0;background:var(--fg);transform:scaleX(0);transform-origin:0 50%}
+.lt-ticks .done i::after{transform:none}
+.lt-ticks .on i::after{animation:ltfill var(--d,8s) linear forwards}
+.lt-ticks button:hover i{background:var(--mute)}
+.lt-stage{display:grid;font-size:clamp(20px,2vw,28px);line-height:1.45;color:var(--fg)}
+.lt-stage .seg{grid-area:1/1;visibility:hidden}
+.lt-stage .seg.on{visibility:visible}
+.seg .lw{display:inline-block;white-space:nowrap}
+.seg .ch{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.14em;margin-bottom:-.14em}
+.seg .ch>span{display:inline-block;white-space:pre;opacity:0;transform:translateY(105%)}
+.seg.on .ch>span{animation:ltch .448s var(--ease) both;animation-delay:calc(var(--i) * 17.6ms)}
+.seg.out{animation:ltout .52s var(--ease) forwards}
+@keyframes ltch{from{opacity:0;transform:translateY(105%)}to{opacity:1;transform:none}}
+@keyframes ltout{to{opacity:0;transform:translateY(-.35em)}}
+@keyframes ltfill{to{transform:none}}
+@keyframes ltfade{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){
+  .seg.on .ch>span{transform:none;animation:ltfade .48s both;animation-delay:0s}
+  .seg.out{animation:ltfade .4s reverse forwards}
+}
+.vh{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 h2{font-weight:700;font-size:clamp(40px,6.4vw,96px);line-height:1;letter-spacing:-.02em}
 .k,.w{--acc-g:linear-gradient(in oklab 100deg,var(--c1),var(--c2) 52%,var(--c3));--hit-g:linear-gradient(in oklab 180deg,var(--c1),var(--c2) 52%,var(--c3))}
 .acc{color:var(--acc-t)}
@@ -128,44 +158,31 @@ h2{font-weight:700;font-size:clamp(40px,6.4vw,96px);line-height:1;letter-spacing
 .hero .in{width:100%;flex:1;display:flex;flex-direction:column;gap:clamp(24px,4vw,56px)}
 .hero main{flex:1;display:grid;align-content:center;gap:clamp(22px,3vw,40px)}
 .say{display:grid;gap:clamp(22px,3vw,40px);align-content:center}
-h1{font-weight:700;font-size:clamp(34px,10.6vw,96px);line-height:.95;letter-spacing:-.03em}
+:root{--h1s:clamp(34px,10.6vw,96px)}
+h1{font-weight:700;font-size:var(--h1s);line-height:.95;letter-spacing:-.03em}
 @media (min-width:1000px){
   .hero main{grid-template-columns:minmax(0,1fr) clamp(260px,24vw,360px);gap:40px;align-items:stretch}
-  h1{font-size:clamp(60px,7.3vw,106px)}
+  :root{--h1s:clamp(60px,7.3vw,106px)}
 }
 
 /* Weihnachts-Karte: die eine Akzentfläche */
-.xcard{order:-1;position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 16px;align-items:center;padding:16px 18px 18px;background:var(--card-g);color:var(--acc-ink);text-decoration:none;clip-path:polygon(0 0,100% 0,100% calc(100% - 26px),calc(100% - 26px) 100%,0 100%);transition:clip-path .3s var(--ease)}
+.xcard{position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:10px 16px;align-items:center;padding:16px 18px 18px;background:var(--card-g);color:var(--acc-ink);text-decoration:none;clip-path:polygon(0 0,100% 0,100% calc(100% - 26px),calc(100% - 26px) 100%,0 100%);transition:clip-path .3s var(--ease)}
 .xcard:focus-visible{outline:3px solid var(--acc-ink);outline-offset:-7px}
 .xcard .lbl{grid-column:1/-1;font-family:var(--mono);font-size:14px;line-height:1.3}
-.xcard .pics{display:flex;align-items:flex-end;gap:10px}
-.xcard .star{width:56px;height:56px;animation:spin 48s linear infinite}
-.xcard .tree{width:62px;height:auto}
-.xcard .tree rect{fill:var(--acc-ink);transform-box:fill-box;transform-origin:50% 50%}
-.xcard .tree{overflow:hidden}
-.xcard .tree .tb{animation:stack 6.4s infinite both;animation-delay:calc(var(--k) * .17s)}
-/* Balken fallen von oben aufeinander, federn kurz nach, stehen und verblassen dann wieder */
-@keyframes stack{
-  0%{transform:translateY(-1800px);opacity:1;animation-timing-function:cubic-bezier(.5,0,1,.6)}
-  9%{transform:translateY(0);animation-timing-function:cubic-bezier(0,.5,.5,1)}
-  11%{transform:translateY(-36px);animation-timing-function:cubic-bezier(.5,0,1,.5)}
-  13%,66%{transform:translateY(0);opacity:1}
-  76%,100%{transform:translateY(0);opacity:0}
-}
-.xcard svg path{fill:var(--acc-ink)}
+/* Gruppenfoto: das Team wie auf dem Foto am Ende des Spiels (game/src/scenes/photo/group-photo.js: Reihenfolge, zwei Reihen im
+   Zickzack, Alec mit Trompete), als kleiner Abzug. Pixelbild aus den Figuren des Spiels (game/assets/characters, Valentin dazu),
+   160 x 83 Pixel, 4-fach vergrößert gespeichert: so bleibt es in jeder Breite gleichmäßig scharf */
+.xcard .pics{grid-column:1/-1;display:flex;justify-content:center;padding:6px 4px 4px}
+.xcard .photo{display:block;width:100%;max-width:320px;height:auto;transform:rotate(-2.5deg);box-shadow:0 8px 18px rgba(0,0,0,.28);transition:transform .45s var(--ease)}
+.xcard:hover .photo{transform:rotate(-1deg) translateY(-2px)}
 .xcard .ttl{font-weight:700;font-size:clamp(26px,7vw,34px);line-height:1;letter-spacing:-.02em}
 .xcard .txt{display:none;font-size:18px;line-height:1.4}
 .xcard .go{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;padding:0 34px 0 14px;margin-top:2px;background:var(--acc-ink);color:var(--acc-ink-inv);font-weight:700;font-size:clamp(18px,5.6vw,22px);line-height:1.1}
 .xcard .go i{font-style:normal;transform:translate(calc(var(--p,0) * .14em),calc(var(--p,0) * .14em))}
 .xcard .hint{grid-column:1/-1;font-family:var(--mono);font-size:13px;line-height:1.4}
-@keyframes spin{to{transform:rotate(360deg)}}
 @media (min-width:1000px){
   .xcard{order:0;grid-template-columns:1fr;align-content:space-between;gap:18px;padding:24px 24px 26px;clip-path:polygon(0 0,100% 0,100% calc(100% - 44px),calc(100% - 44px) 100%,0 100%)}
   .xcard:hover{clip-path:polygon(0 0,100% 0,100% calc(100% - 64px),calc(100% - 64px) 100%,0 100%)}
-  .xcard .pics{justify-content:space-between;gap:16px}
-  .xcard .star{width:clamp(96px,10vw,140px);height:clamp(96px,10vw,140px)}
-  .xcard .tree{width:clamp(100px,9.5vw,136px)}
-  .xcard .pics{align-items:flex-end}
   .xcard .ttl{font-size:clamp(34px,3.4vw,48px)}
   .xcard .txt{display:block}
   .xcard .go{min-height:56px;padding-right:56px}
@@ -316,7 +333,7 @@ footer .meta a{display:inline-flex;align-items:center;min-height:44px;text-under
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   .arrow i,.xcard,.xcard .go i,.cases button,.cp,.sp,.svc .ln,.svc .ln i,.svc .ar,.theme span{transition-duration:.01ms!important;transition-delay:0s!important}
-  .xcard .star,.xcard .tree .tb{animation:none!important;opacity:1!important;transform:none!important}
+  .xcard .photo{transition:none!important}
 }
 </style>
 </head>
@@ -327,7 +344,7 @@ footer .meta a{display:inline-flex;align-items:center;min-height:44px;text-under
     <header class="top">
       <a class="logo" href="#top" id="top" aria-label="Klangerfinder"><svg viewBox="-50 -50 8217.6 680.8" role="img" aria-label="Klangerfinder"><path class="mk" fill-rule="evenodd" d="M 42.58 39.3 L 32.02 49.85 L 32.02 51.67 L 17.47 65.87 L 17.47 67.69 L 4.37 80.42 L 4.37 82.24 L 0 85.88 L 0 86.97 L 308.59 394.83 L 308.59 398.11 L 232.9 473.8 L 435.95 474.16 L 436.32 271.11 L 435.59 270.74 L 357.35 349.34 L 355.53 349.34 L 240.9 234.35 L 239.08 234.35 L 44.4 39.3 Z M 199.42 525.84 L 199.42 580.42 L 487.26 580.42 L 487.26 525.84 L 486.9 525.47 L 199.78 525.47 Z"/><path class="nm" fill-rule="evenodd" d="M1183.2 580.42H1028.15L810.08 361.52L750.38 421.22V580.42H626V0H750.38V266.99L1016.54 0H1171.59L887.19 284.41Z M1383.03 488.38H1671.59V580.42H1258.66V0H1383.03Z M1883.02 469.31 1839.08 580.42H1709.73L1936.92 0H2058.81L2285.17 580.42H2155.82L2112.7 469.31ZM2077.05 378.1 1997.45 174.96 1918.68 378.1Z M2819.16 411.27V0H2943.53V580.42H2809.21L2485 169.15V580.42H2360.63V0H2494.95Z M3647.5 278.6V430.34L3645.84 437.8L3644.18 442.78L3639.21 454.39L3628.43 472.63L3601.9 505.79L3589.46 519.06L3568.73 537.3L3555.46 548.91L3541.37 558.86L3528.1 567.15L3514 574.62L3506.54 577.93L3498.25 580.42L3484.15 583.74H3232.91L3217.99 580.42L3208.87 577.1L3200.58 573.79L3192.29 569.64L3176.53 560.52L3169.07 555.54L3152.49 543.94L3127.61 522.38L3103.56 499.16L3081.18 474.29L3063.76 451.07L3054.64 436.14L3047.18 422.88L3042.21 410.44L3040.55 402.98V177.44L3042.21 169.98L3044.69 164.18L3050.5 151.74L3058.79 136.81L3069.57 121.89L3088.64 97.84L3111.03 72.97L3135.9 50.58L3160.78 30.68L3176.53 19.9L3184.82 14.93L3200.58 6.63L3208.87 3.32L3217.99 0L3232.91 -3.32H3453.47L3463.42 -1.66L3469.23 0L3479.18 2.49L3490.79 7.46L3502.4 13.27L3518.15 23.22L3534.73 34L3548 43.95L3560.44 53.9L3576.19 67.99L3479.18 126.03L3466.74 114.43L3454.3 104.48L3442.7 96.18L3431.09 88.72H3258.62L3247.84 96.18L3236.23 105.3L3217.16 121.89L3198.92 140.96L3183.16 159.2L3171.56 175.78L3164.92 187.39V393.03L3166.58 395.51L3174.87 409.61L3183.16 421.22L3193.11 433.66L3204.72 446.09L3217.16 458.53L3229.6 470.14L3247.84 484.24L3258.62 491.7H3455.96L3465.08 485.07L3475.03 477.6L3484.15 468.48L3494.1 459.36L3503.22 449.41L3510.69 439.46L3517.32 431.17L3521.47 423.71L3523.12 420.39V371.47H3362.27V278.6Z M3884.64 238.8H4191.44V330.84H3884.64V488.38H4213V580.42H3760.27V0H4213V92.04H3884.64Z M4834.04 580.42H4678.99L4470.04 371.47H4434.38V580.42H4310.01V0H4676.5L4690.6 3.32L4698.89 5.8L4706.35 9.12L4732.06 23.22L4745.32 32.34L4758.59 43.12L4771.03 53.9L4789.27 72.14L4805.85 90.38L4814.97 102.82L4822.44 114.43L4828.24 125.2L4832.39 135.98L4834.04 142.62V228.85L4832.39 235.48L4828.24 246.26L4818.29 262.02L4805.85 280.26L4789.27 298.5L4771.03 316.74L4751.96 333.33L4732.06 347.42L4712.16 359.86H4613.49ZM4674.01 259.53 4691.43 242.12 4698.06 233.83 4709.67 218.07V153.4L4703.87 145.1L4687.28 124.38L4665.72 103.65L4649.14 92.04H4434.38V278.6H4649.14L4665.72 266.99Z M5314.14 341.62H5033.88V580.42H4909.5V0H5342.33V92.04H5033.88V250.41H5314.14Z M5417.78 0H5542.16V580.42H5417.78Z M6112.63 411.27V0H6237V580.42H6102.68L5778.47 169.15V580.42H5654.1V0H5788.42Z M6349.77 0H6754.41L6769.33 3.32L6778.45 6.63L6786.74 9.95L6802.5 18.24L6810.79 23.22L6826.54 34L6851.42 53.9L6868 68.82L6883.76 84.58L6905.32 109.45L6917.75 125.2L6923.56 132.67L6932.68 147.59L6940.14 160.86L6942.63 167.49L6944.29 173.3L6945.94 180.76V399.66L6944.29 407.12L6942.63 412.93L6936.82 425.36L6928.53 440.29L6923.56 447.75L6911.95 463.51L6891.22 487.55L6876.29 504.14L6843.13 533.99L6826.54 546.42L6818.25 552.23L6802.5 562.18L6795.04 566.32L6778.45 573.79L6769.33 577.1L6754.41 580.42H6349.77ZM6474.15 488.38H6727.87L6739.48 480.92L6751.09 471.8L6763.53 461.02L6775.96 449.41L6788.4 436.14L6799.18 423.71L6808.3 412.1L6815.76 401.32L6821.57 389.71V190.71L6815.76 179.1L6804.16 162.52L6794.21 150.08L6782.6 137.64L6770.16 125.2L6757.72 113.6L6745.29 103.65L6729.53 92.87L6727.87 92.04H6474.15Z M7168.16 238.8H7474.96V330.84H7168.16V488.38H7496.51V580.42H7043.79V0H7496.51V92.04H7168.16Z M8117.56 580.42H7962.51L7753.56 371.47H7717.9V580.42H7593.53V0H7960.02L7974.12 3.32L7982.41 5.8L7989.87 9.12L8015.58 23.22L8028.84 32.34L8042.11 43.12L8054.55 53.9L8072.79 72.14L8089.37 90.38L8098.49 102.82L8105.96 114.43L8111.76 125.2L8115.91 135.98L8117.56 142.62V228.85L8115.91 235.48L8111.76 246.26L8101.81 262.02L8089.37 280.26L8072.79 298.5L8054.55 316.74L8035.48 333.33L8015.58 347.42L7995.68 359.86H7897ZM7957.53 259.53 7974.95 242.12 7981.58 233.83 7993.19 218.07V153.4L7987.38 145.1L7970.8 124.38L7949.24 103.65L7932.66 92.04H7717.9V278.6H7932.66L7949.24 266.99Z"/></svg></a>
       <nav class="nav" aria-label="Hauptnavigation">
-        <ul>
+        <ul hidden>
           <li><a href="#projekte" data-t="navWork">Projekte</a></li>
           <li><a href="#leistungen" data-t="navServ">Leistungen</a></li>
           <li><a href="#team">Team</a></li>
@@ -345,17 +362,18 @@ footer .meta a{display:inline-flex;align-items:center;min-height:44px;text-under
 
     <main>
       <div class="say">
-        <h1 class="stair" data-t="h1"><span>Wir gestalten,</span><span>wie Marken</span><span>klingen.</span></h1>
+        <h1 class="stair" data-t="h1"><span>Liebe Freunde</span><span>und Partner,</span></h1>
         <div class="pitch">
-          <p class="lead" data-t="lead">Soundbranding, Stimmen, Räume und Medienstationen. Als System gebaut, damit es über Jahre trägt.</p>
-          <a class="arrow" href="#projekte"><i aria-hidden="true">↘</i><span data-t="heroA">Projekte ansehen</span></a>
+          <div class="letter" id="letter">
+            <div class="lt-stage" id="ltStage" aria-hidden="true"></div>
+            <div class="lt-bar"><span class="lt-ticks" id="ltTicks"></span></div>
+            <div class="vh" id="ltSr"></div>
+          </div>
+          <a class="arrow" href="#projekte" hidden><i aria-hidden="true">↘</i><span data-t="heroA">Projekte ansehen</span></a>
         </div>
       </div>
       <a class="xcard" href="game/dist/">
-        <span class="pics" aria-hidden="true">
-          <svg class="star" viewBox="0 0 2549.9 2549.9"><path fill-rule="evenodd" d="M1218.7 1534.6 L1331.2 1535.3 L1330.5 2260.1 L1505.1 2259.4 L1274.6 2489.9 L1044.8 2260.1 L1218.7 2260.1Z M1418.8 1498.3 L1498.8 1419.3 L2010.8 1932.3 L2133.8 1808.3 L2133.8 2134.3 L1808.8 2134.3 L1931.8 2011.3Z M1051.6 1418.8 L1130.6 1498.8 L617.6 2010.8 L741.6 2133.8 L415.6 2133.8 L415.6 1808.8 L538.6 1931.8Z M1534.6 1331.2 L1535.3 1218.7 L2260.1 1219.4 L2259.4 1044.8 L2489.9 1275.3 L2260.1 1505.1 L2260.1 1331.2Z M1015.3 1218.7 L1014.6 1331.2 L289.8 1330.5 L290.5 1505.1 L60 1274.6 L289.8 1044.8 L289.8 1218.7Z M1498.3 1131.1 L1419.3 1051.1 L1932.3 539.1 L1808.3 416.1 L2134.3 416.1 L2134.3 741.1 L2011.3 618.1Z M1131.1 1051.6 L1051.1 1130.6 L539.1 617.6 L416.1 741.6 L416.1 415.6 L741.1 415.6 L618.1 538.6Z M1331.2 1015.3 L1218.7 1014.6 L1219.4 289.8 L1044.8 290.5 L1275.3 60 L1505.1 289.8 L1331.2 289.8Z"/></svg>
-          <svg class="tree" viewBox="0 0 1200 1700"><rect class="tb" style="--k:0" x="550" y="1500" width="100" height="200"/><rect class="tb" style="--k:1" x="40" y="1410" width="1120" height="90"/><rect class="tb" style="--k:2" x="100" y="1260" width="1000" height="90"/><rect class="tb" style="--k:3" x="160" y="1110" width="880" height="90"/><rect class="tb" style="--k:4" x="220" y="960" width="760" height="90"/><rect class="tb" style="--k:5" x="280" y="810" width="640" height="90"/><rect class="tb" style="--k:6" x="340" y="660" width="520" height="90"/><rect class="tb" style="--k:7" x="400" y="510" width="400" height="90"/><rect class="tb" style="--k:8" x="460" y="360" width="280" height="90"/><rect class="tb" style="--k:9" x="520" y="210" width="160" height="90"/></svg>
-        </span>
+        <span class="pics" aria-hidden="true"><img class="photo" src="assets/img/gruppenfoto.png" width="640" height="332" alt="" decoding="async"></span>
         <span class="ttl" data-t="xTtl">Santa braucht Hilfe.</span>
         <span class="txt" data-t="xTxt">Der Weihnachtsmann hat seinen Jingle verloren. Erkunde, nimm Klänge auf und baue ihm einen neuen.</span>
         <span class="go"><span data-t="play">Spiel starten</span><i aria-hidden="true">↘</i></span>
@@ -368,7 +386,7 @@ footer .meta a{display:inline-flex;align-items:center;min-height:44px;text-under
   </div>
 </div>
 
-<section class="sec w" id="projekte">
+<section class="sec w" id="projekte" hidden>
   <div class="in rail"><h2 class="side" data-t="workTag">Projekte</h2><div class="main">
     <div class="head">
       <div class="chips" id="chips" role="group" aria-label="Filter"></div>
@@ -379,7 +397,7 @@ footer .meta a{display:inline-flex;align-items:center;min-height:44px;text-under
   </div></div>
 </section>
 
-<section class="sec k" id="leistungen">
+<section class="sec k" id="leistungen" hidden>
   <div class="in rail"><h2 class="side" data-t="servTag">Leistungen</h2><div class="main">
     <div class="svc">
       <ol role="tablist" aria-orientation="vertical" aria-label="Leistungen" id="svcl">
@@ -404,7 +422,7 @@ footer .meta a{display:inline-flex;align-items:center;min-height:44px;text-under
   </div></div>
 </section>
 
-<section class="sec w" id="team">
+<section class="sec w" id="team" hidden>
   <div class="in rail"><h2 class="side">Team</h2><div class="main">
     <ul class="team">
       <li><h3>Prof. Florian Käppler</h3><ul class="roles"><li>Master of Fine Arts</li><li>CEO</li><li>Studiengangsleiter und Professor für Musikdesign an der MH Trossingen</li></ul></li>
@@ -420,7 +438,7 @@ footer .meta a{display:inline-flex;align-items:center;min-height:44px;text-under
   </div></div>
 </section>
 
-<section class="sec k" id="kontakt">
+<section class="sec k" id="kontakt" hidden>
   <div class="in rail"><h2 class="side" data-t="contTag">Kontakt</h2><div class="main contact">
     <h2 data-t="contH">Hört man das?</h2>
     <div class="pitch">
@@ -438,7 +456,7 @@ footer .meta a{display:inline-flex;align-items:center;min-height:44px;text-under
 <footer class="sec k">
   <div class="in">
     <span class="sig"><svg viewBox="-50 -50 1283.2 680.8" role="img" aria-label="Klangerfinder"><path class="mk" fill-rule="evenodd" d="M 42.58 39.3 L 32.02 49.85 L 32.02 51.67 L 17.47 65.87 L 17.47 67.69 L 4.37 80.42 L 4.37 82.24 L 0 85.88 L 0 86.97 L 308.59 394.83 L 308.59 398.11 L 232.9 473.8 L 435.95 474.16 L 436.32 271.11 L 435.59 270.74 L 357.35 349.34 L 355.53 349.34 L 240.9 234.35 L 239.08 234.35 L 44.4 39.3 Z M 199.42 525.84 L 199.42 580.42 L 487.26 580.42 L 487.26 525.84 L 486.9 525.47 L 199.78 525.47 Z"/><path class="nm" fill-rule="evenodd" d="M 1183.20 580.42 L 1028.15 580.42 L 810.08 361.52 L 750.38 421.22 L 750.38 580.42 L 626.00 580.42 L 626.00 0.00 L 750.38 0.00 L 750.38 266.99 L 1016.54 0.00 L 1171.59 0.00 L 887.19 284.41 Z"/></svg></span>
-    <p class="meta"><a href="https://www.klangerfinder.de/de/meta/impressum.html" data-t="imp">Impressum</a><a href="https://www.klangerfinder.de/de/meta/datenschutz.html" data-t="dat">Datenschutz</a><a href="https://unsplash.com/license" data-t="phot">Platzhalterbilder: Unsplash</a><span data-t="dummy">Dummy V0.22, nicht freigegeben</span></p>
+    <p class="meta"><a href="https://www.klangerfinder.de/de/meta/impressum.html" data-t="imp">Impressum</a><a href="https://www.klangerfinder.de/de/meta/datenschutz.html" data-t="dat">Datenschutz</a></p>
   </div>
 </footer>
 
@@ -479,7 +497,7 @@ footer .meta a{display:inline-flex;align-items:center;min-height:44px;text-under
   /* Pfeile: bei Hover (und Fokus auf der Spielkarte) schieben sie sich federnd schräg nach unten */
   [].forEach.call(document.querySelectorAll('.arrow, .xcard'), function (h) {
     var i = h.querySelector('.arrow > i, .go > i'); if (!i) return;
-    var sp = Spring(i, '--p', 24, 0.4);
+    var sp = Spring(i, '--p', 24, 0.4); h._sp = sp;
     h.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') sp.to(1); });
     h.addEventListener('pointerleave', function () { sp.to(0); });
     if (h.classList.contains('xcard')) {
@@ -491,7 +509,7 @@ footer .meta a{display:inline-flex;align-items:center;min-height:44px;text-under
   /* ---------- Sprache (gleicher Schlüssel wie im Spiel) ---------- */
   var EN = {
     navWork: 'Projects', navServ: 'Services', navCont: 'Contact',
-    h1: '<span>We design</span><span>how brands</span><span>sound.</span>',
+    h1: '<span>Dear friends</span><span>and partners,</span>',
     lead: 'Sound branding, voices, spaces and media installations. Built as a system, made to last for years.',
     heroA: 'See our projects',
     xLbl: 'Christmas 2026 · Our game', xTtl: 'Santa needs help.',
@@ -508,9 +526,7 @@ footer .meta a{display:inline-flex;align-items:center;min-height:44px;text-under
     s6: "Software Development", s6p: "<p>Executing countless projects, we notice time and again that conventional audio technologies currently available on the market quickly reach their limits whenever we need innovative and avant-garde features. This is why we keep developing project-related applications for audio recording, playback and controlling. For example, our constantly growing R&amp;D department was responsible for audio control of the interactive globe presented in the German pavilion at the 2010 Shanghai World Expo, they created the first museum audio guide player to include image tracking as well as numerous virtual software instruments. Their steadily increasing expertise is integrated into the technical conception of our current projects.</p><p class=\"plat\"><span>Software platforms:</span><span>→IOS</span><span>→MAXMSP</span><span>→CSOUND</span><span>→C++</span></p>",
     contTag: 'Contact', contH: 'Can you hear it?',
     contP: 'Write to us if your brand, your space or your product should have a sound.',
-    imp: 'Legal notice', dat: 'Privacy',
-    phot: 'Placeholder images: Unsplash',
-    dummy: 'Dummy V0.22, not approved'
+    imp: 'Legal notice', dat: 'Privacy'
   };
   var DE = {};
   var nodes = document.querySelectorAll('[data-t]');
@@ -1491,14 +1507,89 @@ footer .meta a{display:inline-flex;align-items:center;min-height:44px;text-under
     $('adv').textContent = day ? (lang === 'de' ? 'Advent 2026, Tag ' + two(day) + ' von 24' : 'Advent 2026, day ' + two(day) + ' of 24') : '';
   }
 
+  /* ---------- Weihnachtspost: der Text in Abschnitten ----------
+     Pro Abschnitt rollt jedes Zeichen von unten ins Bild und blendet dabei ein, gestaffelt (LT_STEP ms pro Zeichen).
+     Steht der Abschnitt, bleibt er zum Lesen stehen (Dauer nach Länge), blendet aus, das Feld ist kurz leer, dann
+     kommt der nächste; nach dem letzten stupst der Pfeil der Spielkarte an, danach beginnt es von vorn.
+     Alle Abschnitte liegen übereinander im selben Grid-Feld: das Feld hat immer die Höhe des längsten, nichts springt.
+     Die Striche darunter stehen für die Abschnitte (anklickbar). Screenreader lesen den ganzen Text
+     aus #ltSr (die Animation ist aria-hidden). Bei "weniger Bewegung" blenden die Abschnitte nur ein und aus. */
+  var LETTER = { /* "\n" = Zeilenumbruch im Abschnitt; die Anrede ist die Überschrift (h1) */
+    de: ['vielen Dank für ein geniales 2026!\nGemeinsam mit euch haben wir 176 spannende Projekte absolviert.',
+      'Mit Projekt #177 sind wir leider nicht ganz fertig geworden.\nDaher brauchen wir dringend deine Hilfe:',
+      'Santa wurde gehackt!',
+      'Hilf uns und entdecke unser durchgeknalltes Weihnachtsabenteuer!'],
+    en: ['thank you for an amazing 2026!\nTogether with you, we completed 176 exciting projects this year.',
+      'Unfortunately, we didn’t quite manage to finish project #177.\nThat’s why we urgently need your help:',
+      'Santa has been hacked!',
+      'Help us out and discover our wild Christmas adventure!']
+  };
+  var LT_STEP = 17.6, LT_CHAR = 448, LT_OUT = 520, LT_GAP = 240, LT_START = 600; /* mit dem CSS (ltch, .seg.out) abgestimmt */
+  var lt = { box: $('letter'), stage: $('ltStage'), sr: $('ltSr'), ticks: $('ltTicks'), i: 0, t: 0, lang: null };
+  function ltBuild() {
+    if (!lt.stage || lt.lang === lang) return;
+    var first = lt.lang == null, segs = LETTER[lang] || LETTER.de;
+    lt.lang = lang;
+    lt.stage.innerHTML = segs.map(function (s) {
+      var k = 0;
+      return '<p class="seg">' + s.split('\n').map(function (line) {
+        return line.split(' ').map(function (w) {
+          var h = '<span class="lw">' + w.split('').map(function (c) { return '<span class="ch" style="--i:' + (k++) + '"><span>' + esc(c) + '</span></span>'; }).join('') + '</span>';
+          k++; return h;
+        }).join(' ');
+      }).join('<br>') + '</p>';
+    }).join('');
+    lt.sr.innerHTML = segs.map(function (s) { return '<p>' + esc(s.replace(/\n/g, ' ')) + '</p>'; }).join('');
+    lt.ticks.innerHTML = segs.map(function () { return '<button type="button"><i></i></button>'; }).join('');
+    [].forEach.call(lt.ticks.children, function (b, n) {
+      b.setAttribute('aria-label', (lang === 'en' ? 'Part ' + (n + 1) + ' of ' : 'Abschnitt ' + (n + 1) + ' von ') + segs.length);
+      b.addEventListener('click', function () { ltShow(n); });
+    });
+    clearTimeout(lt.t);
+    if (first) lt.t = setTimeout(function () { ltShow(0); }, LT_START); else ltShow(lt.i);
+  }
+  function ltShow(n) {
+    clearTimeout(lt.t);
+    var segs = lt.stage.children, N = segs.length;
+    lt.i = (n % N + N) % N;
+    var p = segs[lt.i], len = p.querySelectorAll('.ch').length, last = lt.i === N - 1;
+    var tIn = RM.matches ? 480 : len * LT_STEP + LT_CHAR, hold = 1760 + len * 32 + (last ? 2000 : 0);
+    for (var j = 0; j < N; j++) segs[j].classList.remove('on', 'out');
+    void p.offsetWidth; p.classList.add('on');
+    [].forEach.call(lt.ticks.children, function (b, j) {
+      b.classList.toggle('done', j < lt.i); b.classList.remove('on');
+      b.setAttribute('aria-current', j === lt.i ? 'step' : 'false');
+      if (j === lt.i) { b.style.setProperty('--d', (tIn + hold) + 'ms'); void b.offsetWidth; b.classList.add('on'); }
+    });
+    lt.t = setTimeout(function () {
+      if (last) ltNudge();
+      lt.t = setTimeout(ltOut, hold);
+    }, tIn);
+  }
+  function ltOut() {
+    lt.stage.children[lt.i].classList.add('out');
+    lt.t = setTimeout(function () { ltShow(lt.i + 1); }, LT_OUT + LT_GAP);
+  }
+  /* Ende des Briefs: der Pfeil der Spielkarte zeigt einmal kurz hin (gleiche Feder wie beim Überfahren) */
+  function ltNudge() {
+    var x = document.querySelector('.xcard');
+    if (!x || !x._sp || RM.matches || x.matches(':hover') || x.matches(':focus-visible')) return;
+    x._sp.to(1); setTimeout(function () { if (!x.matches(':hover') && !x.matches(':focus-visible')) x._sp.to(0); }, 900);
+  }
+  /* Tab im Hintergrund: anhalten; wieder sichtbar: den Abschnitt neu beginnen */
+  document.addEventListener('visibilitychange', function () {
+    if (!lt.stage || lt.lang == null) return;
+    if (document.hidden) clearTimeout(lt.t); else ltShow(lt.i);
+  });
+
   function apply() {
     root.lang = lang;
     var dict = lang === 'en' ? EN : DE;
     nodes.forEach(function (n) { var v = dict[n.dataset.t]; if (v != null) n.innerHTML = v; });
     document.querySelectorAll('.lang button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.lang === lang ? 'true' : 'false'); });
-    document.title = lang === 'en' ? 'Klangerfinder · We design how brands sound.' : 'Klangerfinder · Wir gestalten, wie Marken klingen.';
+    document.title = lang === 'en' ? 'Klangerfinder · Dear friends and partners,' : 'Klangerfinder · Liebe Freunde und Partner,';
     strip.setAttribute('aria-label', lang === 'en' ? '24 strokes that fall like dominoes' : '24 Striche, die wie Dominosteine umfallen');
-    hintText(); advText(); renderChips(); renderWork(); themeUi(); sndUi(false);
+    hintText(); advText(); renderChips(); renderWork(); themeUi(); sndUi(false); ltBuild();
   }
   document.querySelectorAll('.lang button').forEach(function (b) {
     b.addEventListener('click', function () {

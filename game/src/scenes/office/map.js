@@ -21,7 +21,7 @@ import { BUSHES, WINTER_SET } from '../../sprites/trees.js';
 
 /* ---------- the office ---------- */
 /* (Dec 16) Ari, Nico, Joel, Jonathan, Fabio and Florian are drawn (assets/characters/, sprites/team.js teamFrames): their palettes
-   below only make the frames nobody drew (other directions and poses); Valentin is still generated from his. */
+   below only make the frames nobody drew (other directions and poses) (Dec 16: Valentin is drawn too). */
 const mkTeam = o => mkPal(Object.assign({ pom: null, pat: null, scarfStripe: null, cuff: null }, o));
 const TEAM = [
   { name: 'florian', pal: mkTeam({ style: 'long', hair: '#9a5a44', shirt: '#7f9cc8', stripe: '#f6ecd9', arm: '#7f9cc8', pants: '#4f5a7e', scarf: '#f6ecd9' }), x: 192, y: 126, dir: 'd' },

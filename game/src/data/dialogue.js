@@ -8,15 +8,15 @@ const SCENES = {
   intro: [
     Ln('ari', 'Klangerfinder, Ari speaking.', 'Klangerfinder, hier spricht Ari.'),
     Ln('santa', '...', '...'),
-    Ln('ari', 'Oh, hi Santa. What can I do for you?', 'Oh, hi Santa. Was kann ich für dich tun?'),
+    Ln('ari', 'Hi Santa. What can I do for you?', 'Hi Santa. Was kann ich für dich tun?'),
     Ln('santa', '...', '...'),
-    Ln('ari', 'That\'s terrible. Don\'t worry, I\'ll get the guys together right away and we\'ll work on a solution!', 'Das ist ja schlimm. Mach dir keine Sorgen, ich rufe sofort die Jungs zusammen, dann arbeiten wir an einer Lösung!')
+    Ln('ari', 'Oh no. But don\'t worry! I\'ll get everyone together, and we\'ll find a solution.', 'Ohje. Aber mach dir keine Sorgen! Ich rufe alle zusammen, dann finden wir gemeinsam eine Lösung.')
   ],
   // the outro: after the studio, Ari calls Santa about the new jingle (scenes/cutscenes/intro.js); Santa: ...
   outro: [
-    Ln('ari', 'Hi Santa. We\'ve uploaded the files for the new jingle.', 'Hi Santa. Wir haben dir die Files für den neuen Jingle hochgeladen.'),
+    Ln('ari', 'Hi Santa, it\'s Ari. We\'ve uploaded the new jingle.', 'Hi Santa, Ari hier. Wir haben den neuen Jingle hochgeladen.'),
     Ln('santa', '...', '...'),
-    Ln('ari', 'We\'re so glad you like the new jingle. Merry Christmas, Santa!', 'Das freut uns sehr, dass dir der neue Jingle gefällt. Frohe Weihnachten Santa!')
+    Ln('ari', 'Great, we\'re glad you like it! Merry Christmas! Ciao, ciao.', 'Super, freut uns, dass es dir gefällt! Frohe Weihnachten! Ciao, ciao.')
   ],
   // Dome, smoking in front of the office door until the meeting (scenes/colleagues.js): the office door or talking to him
   dome: [Ln('dome', 'Hi, everyone\'s already here. Let\'s go in.', 'Hi, es sind schon alle da. Lass uns reingehen.')],

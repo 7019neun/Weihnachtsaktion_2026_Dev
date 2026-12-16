@@ -84,6 +84,7 @@ import './scenes/station/climb.js';
 import './scenes/station/maze.js';
 import './scenes/garage/arcade.js';
 import './scenes/garage/garage.js';
+import './scenes/photo/group-photo.js'; // (Dec 16) the group photo: the credits open on it (game/ui/credits.js)
 import './debug/dev-menu.js';
 import './game/extras.js';
 import './game/update.js';

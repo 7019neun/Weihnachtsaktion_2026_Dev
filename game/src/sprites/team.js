@@ -1,4 +1,4 @@
-/* The team's drawn sprites (Dec 16): Alec, Ari, Dome, Fabio, Florian, Joel, Jonathan, Marion, Nico and Swobi as the designer drew them
+/* The team's drawn sprites (Dec 16): Alec, Ari, Dome, Fabio, Florian, Joel, Jonathan, Marion, Nico, Swobi and Valentin as the designer drew them
    (assets/characters/*.png, made into sprites/team-data.js by tools/gen-team.mjs). teamFrames(who, pal) is buildFrames(pal)
    (sprites/player.js) with every frame drawn for `who` put in its place: set[dir][pose], 18 x 26 with the outline, the feet at
    (9, 25) like every other frame. A direction drawn in one of the two poses people keep still in (sit, stand) uses that drawing for

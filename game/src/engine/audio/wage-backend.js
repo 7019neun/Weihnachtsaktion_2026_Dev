@@ -262,6 +262,8 @@ function createWageBackend(audio, { synthBus = null, uiBus = null } = {}) {
       }
       return out;
     },
+    /* (Dec 16) the soundtrack playing now: its scene, where its loop is and how long the loop is (seconds); null while none plays */
+    music() { const s = scene(), t = s && s.soundtrack; return t && t.playing && t.duration ? { scene: s.name, position: t.position, duration: t.duration } : null; },
     allNotesOff() { const s = scene(); if (s) s.sampler.allNotesOff(); },
     /* kind: 'away' (phone upright: everything suspended), 'menu' (the pause menu: MENU_AUDIO, the band filter by
        default), 'studio' (the KE Studio computer: music and atmospheres duck, its instruments play clearly) */

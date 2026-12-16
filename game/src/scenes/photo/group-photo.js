@@ -1,9 +1,9 @@
 /* (Dec 16) group_photo: the team in one picture (only the characters with names: no trumpeter, no visitors, not the player), standing close together in the snow in front of Nico's house and looking
-   into the camera, the hens, the cats and the forest's bird with them. Only in the developer menu for now (debug/dev-menu.js).
+   into the camera, the hens, the cats and the forest's bird with them. (Dec 16) The credits open on it (game/ui/credits.js, below); also in the developer menu (debug/dev-menu.js).
    A cutscene (game/core/MinigameScene.js, key 'group_photo'): the camera's flash, then the photo with its caption, like a print
    with a white border. ENTER (or a tap) ends it: back to the garden (onDone).
    The stage is 320 x 180 game pixels, centred in the view; the people are the game's own characters (game/objects/NPC.js) with
-   their sprite sets (sprites/team.js: the drawn ones, Valentin from his palette), all facing the
+   their sprite sets (sprites/team.js: all drawn; Dec 16: Valentin too), all facing the
    camera, Alec with his trumpet.
    (Dec 16) At dusk, lit like the garden: a blue-hour sky, the house's windows glowing (the garden's HOUSE_GLOWS: their glow and
    their panes), and the garden's air: with WebGL2 the volumetric fog of the GPU (engine/fx/volume-fog.js) in a fog scene of the
@@ -37,6 +37,7 @@ import { Light, LightSet } from '../../engine/gfx/LightSet.js';
 import { BIRD } from '../forest/sprites.js';
 import { TEAM } from '../office/map.js';
 import { clack, tick } from '../../engine/audio/sounds.js';
+import { setCreditsBackdrop } from '../../game/ui/credits.js';
 
 const SW = 320, SH = 180;                                   // the stage
 const FRAME = { x: 18, y: 3, w: 284, h: 174 };             // the print: its white border
@@ -47,25 +48,23 @@ const FLASH_AT = 0.45;                                      // when the camera g
 /* ---------- the cast: who stands where (picture x of the feet; back row first) ---------- */
 const PLAIN = mkPal({});                                    // for the drawn ones: their palette only fills views nobody drew
 const pal = name => { const t = TEAM.find(o => o.name === name); return t ? t.pal : PLAIN; };
-const ROWS = [
-  { y: 106, gap: 14, who: ['florian', 'valentin', 'swobi', 'joel', 'jonathan'] },
-  { y: 118, gap: 15, who: ['alec', 'marion', 'ari', 'nico', 'fabio'] }
-];
+/* (Dec 16) two rows, zigzag: left to right every STEP px the next person, back and front in turn, so everyone is equally far from
+   their neighbours and each face shows between the two in front; Florian in the middle of the front row, Dome at the right end of
+   the back row, smoking his joint (its tip and smoke: game/objects/components/Smoking.js) */
+const STEP = 11, BACK_Y = 106, FRONT_Y = 118;
+const ORDER = ['fabio', 'alec', 'valentin', 'marion', 'swobi', 'florian', 'joel', 'ari', 'jonathan', 'nico', 'dome']; // back, front, back, …
 const MID = PIC.w / 2;
 let CAST = null;
 function cast() {
   if (CAST) return CAST;
-  CAST = [];
-  for (const R of ROWS) R.who.forEach((who, i) => {
-    const x = Math.round(MID + (i - (R.who.length - 1) / 2) * R.gap), y = R.y;
-    CAST.push(new NPC({ team: who, x, y, dir: 'd', sit: false, set: teamFrames(who, pal(who)), holds: teamHolds(who) }));
-  });
-  // (Dec 16) Dome a little apart on the right, smoking his joint (its tip and smoke: game/objects/components/Smoking.js)
-  CAST.push(new NPC({ team: 'dome', x: Math.round(MID + 52), y: 114, dir: 'd', sit: false, set: teamFrames('dome', pal('dome')), holds: teamHolds('dome'), t: 1.3, hasCigarette: true }));
+  CAST = ORDER.map((who, k) => new NPC({
+    team: who, x: Math.round(MID + (k - (ORDER.length - 1) / 2) * STEP), y: k % 2 ? FRONT_Y : BACK_Y, dir: 'd', sit: false,
+    set: teamFrames(who, pal(who)), holds: teamHolds(who), ...(who === 'dome' ? { t: 1.3, hasCigarette: true } : {})
+  }));
   return CAST;
 }
 /* the animals and the things round the group: [sprite, picture x, y of its foot] (the hens peck now and then) */
-const HENS = [{ x: 76, y: 126, d: 'r', ph: 0 }, { x: 88, y: 131, d: 'r', ph: 1.7 }, { x: 182, y: 129, d: 'l', ph: 0.6 }, { x: 194, y: 125, d: 'l', ph: 2.4 }];
+const HENS = [{ x: 62, y: 126, d: 'r', ph: 0 }, { x: 73, y: 131, d: 'r', ph: 1.7 }, { x: 197, y: 129, d: 'l', ph: 0.6 }, { x: 208, y: 125, d: 'l', ph: 2.4 }];
 
 /* ---------- start, update, end ---------- */
 let onDone = null;
@@ -76,13 +75,17 @@ function startGroupPhoto(done) {
 }
 function photoUpdate(dt) {
   const m = story.mg; if (!m || !m.group_photo) return;
+  photoTick(m, dt);
+  if (useEdge) { setUseEdge(false); if (m.t > FLASH_AT + 0.4 && !m.out && !m.backdrop) endGroupPhoto(); }
+}
+/* one step of the photo: its clock, the fade, the shutter, the people (Dome's joint) */
+function photoTick(m, dt) {
   m.t += dt;
   // the fade (the walking scenes' update does this, game/update.js; a cutscene keeps its own)
   if (story.fadeDir > 0) { story.fade = Math.min(1, story.fade + dt * 4.5); if (story.fade >= 1) { const cb = story.fadeCb; story.fadeCb = null; story.fadeDir = -1; if (cb) cb(); } }
   else if (story.fadeDir < 0) { story.fade = Math.max(0, story.fade - dt * 4.5); if (story.fade <= 0) story.fadeDir = 0; }
   if (!m.flashed && m.t >= FLASH_AT) { m.flashed = true; clack(0, 0.09); tick(0.07, 0.05); } // the shutter
   for (const n of cast()) { n.t += dt; n.update(dt); }
-  if (useEdge) { setUseEdge(false); if (m.t > FLASH_AT + 0.4 && !m.out) endGroupPhoto(); }
 }
 function endGroupPhoto() {
   const m = story.mg; if (m) m.out = true;
@@ -144,13 +147,13 @@ function front(m, g, ox, oy, mask = false) {
   const at = (s, x, base) => g.drawImage(s, ox + x - Math.round(s.width / 2), oy + base - s.height + (s.pad || 0));
   const tree = (x, base, flip) => { const t = XMAS_HALF, s = flip ? t.flip : t.spr; g.drawImage(s, ox + x - Math.round(t.w / 2), oy + base - t.h); };
   tree(26, 112, false); tree(PIC.w - 26, 112, true);
-  at(SNOWMAN, PIC.w - 60, 114);
-  { const b = BIRD.l[Math.floor(m.t * 1.3) % 5 === 0 ? 'sing' : 'stand']; at(b, PIC.w - 59, 114 - SNOWMAN.height + 3); }
+  at(SNOWMAN, PIC.w - 54, 114);
+  { const b = BIRD.l[Math.floor(m.t * 1.3) % 5 === 0 ? 'sing' : 'stand']; at(b, PIC.w - 53, 114 - SNOWMAN.height + 3); }
   for (const n of cast().slice().sort((a, b) => a.y - b.y)) {
     if (mask) { const P = n.pose(); g.drawImage(P.spr, ox + P.x, oy + P.y); const sm = n.get(Smoking); if (sm) sm.mask(g, n, Math.round(ox + n.x), Math.round(oy + n.y)); continue; }
     n.draw(-ox, -oy); if (n.hasCigarette) n.drawComponents(Math.round(n.x + ox), Math.round(n.y + oy));
   }
-  at(CAT_LIGHT.r.sit[Math.floor(m.t * 0.7) % 2], 60, 131); at(CAT_DARK.l.sit[Math.floor(m.t * 0.6 + 1) % 2], PIC.w - 62, 131);
+  at(CAT_LIGHT.r.sit[Math.floor(m.t * 0.7) % 2], 48, 131); at(CAT_DARK.l.sit[Math.floor(m.t * 0.6 + 1) % 2], PIC.w - 47, 131);
   for (const h of HENS) at(HEN[h.d][!RM && (m.t + h.ph) % 3.2 > 2.8 ? 1 : 0], h.x, h.y);
   at(GIFT2, MID - 30, 130); at(GIFT1, MID - 19, 132); at(GIFT3, MID + 31, 131);
 }
@@ -230,6 +233,15 @@ function snow(m, x0, y0) {
     box(x0 + Math.round(x), y0 + Math.round(y), f.s, f.s, '#ffffff');
   }
 }
+
+/* (Dec 16) the credits open on this photo (game/ui/credits.js): it starts with them (whatever ran before is kept and comes back when
+   they close), goes on behind them (the game is paused under the credits, so they move it on: tick) and ends with them */
+let before = null;
+setCreditsBackdrop({
+  start() { before = { mg: story.mg, fade: story.fade, fadeDir: story.fadeDir, fadeCb: story.fadeCb }; startGroupPhoto(null); story.mg.backdrop = true; },
+  tick(dt) { const m = story.mg; if (m && m.group_photo && m.backdrop) photoTick(m, dt); },
+  stop() { const m = story.mg; if (m && m.group_photo && m.backdrop && before) { story.mg = before.mg; story.fade = before.fade; story.fadeDir = before.fadeDir; story.fadeCb = before.fadeCb; setQSig('#'); } before = null; },
+});
 
 // minVW: the whole print on an upright phone (the screen zooms out while it shows, game/ui/layout.js)
 registerMinigame({ key: 'group_photo', update: photoUpdate, render: photoRender, pad: () => 'none', cutscene: true, audio: 'garden_bright', minVW: SW });

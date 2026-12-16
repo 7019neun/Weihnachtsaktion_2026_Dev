@@ -32,3 +32,9 @@
 .credits .crgroup { display: grid; gap: 2px; }
 .credits .crrole { font-size: clamp(14px, 3.4vw, 17px); letter-spacing: .08em; text-transform: uppercase; color: #c4565f; }
 .credits .crname { font-size: clamp(20px, 4.8vw, 26px); line-height: 1.25; }
+/* (Dec 16) the credits over the group photo (src/game/ui/credits.js): the photo alone first (crwait), then the card fades in, a little
+   see-through (93 %), and the screen round it is only dimmed lightly, so the photo goes on showing */
+.credits { background: rgba(43, 34, 51, .32); transition: background .6s; }
+.credits .card { opacity: .93; transition: opacity .6s; }
+.credits.crwait { background: transparent; pointer-events: none; }
+.credits.crwait .card { opacity: 0; }

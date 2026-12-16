@@ -234,15 +234,16 @@ const DIALOG = {
   stopFade: 0.12,                // a line cut short (the next bubble came first)
   pause: 0.35,                   // after a recording, before the next bubble
   lines: {
+    // Dec 16: one recording per call and language (ke_dialog_ari_[lang]_intro_call / _outro_call); each of Ari's lines
+    // plays its slice of it (from / to in seconds, per language), cut in the silence between the takes
     intro: {
-      // one recording per line of Ari's (Dec 10: call2 was the third line, not the second and third; now three files)
-      0: 'ari_{lang}_intro_santa_call1',                                                   // "Klangerfinder, Ari speaking."
-      2: 'ari_{lang}_intro_santa_call2',                                                   // "Oh, hi Santa. What can I do for you?"
-      4: 'ari_{lang}_intro_santa_call3',                                                   // "That's terrible. Don't worry, ..."
+      0: { clip: 'ari_{lang}_intro_call', from: 0, to: 1.82 },                                                 // "Klangerfinder, Ari speaking."
+      2: { clip: 'ari_{lang}_intro_call', from: 2.37, to: { de: 4.50, en: 4.69 } },                            // "Hi Santa. What can I do for you?"
+      4: { clip: 'ari_{lang}_intro_call', from: 5.12, to: { de: 10.75, en: 10.20 } },                          // "Oh no. But don't worry! ..."
     },
     outro: {
-      0: 'ari_{lang}_outro_jingle_sent',                                                   // "Hi Santa. We've uploaded the files ..."
-      2: 'ari_{lang}_santa_outro_approves_jingle',                                         // "We're so glad you like the new jingle ..."
+      0: { clip: 'ari_{lang}_outro_call', from: 0, to: { de: 4.51, en: 4.26 } },                               // "Hi Santa, it's Ari. We've uploaded the new jingle."
+      2: { clip: 'ari_{lang}_outro_call', from: 4.88, to: { de: 9.51, en: 9.55 } },                            // "Great, we're glad you like it! ... Ciao, ciao."
     },
   },
 };

@@ -33,6 +33,7 @@
  * @property {(scene: string) => any} midi                              the parsed melody once loaded, else null
  * @property {(bus: string, value: number) => any} setVolume             'master' | 'music' | 'fx' | 'stinger' | 'sampler'
  * @property {(n?: number) => number[]} [musicBands]                    the music as it sounds now: n bands 40 Hz-8 kHz, 0..1 (band 0 = bass)
+ * @property {() => ({ scene: string, position: number, duration: number }|null)} [music]  (Dec 16) the soundtrack playing now: its scene, where its loop is (s), how long the loop is (s); null: none
  */
 
 import { TRANSITIONS } from '../../AudioSettings.js';
@@ -130,6 +131,8 @@ const gameAudio = {
   setVolume(bus, value) { return guard('setVolume', () => backend.setVolume(bus, value)); },
   /** (Dec 15) the music as it sounds right now: n bands (40 Hz-8 kHz, 0..1, band 0 = the bass); null without the engine */
   musicBands(n) { return guard('musicBands', () => (backend.musicBands ? backend.musicBands(n) : null), null); },
+  /** (Dec 16) the soundtrack playing now ({ scene, position, duration }, seconds) or null: for things that keep time with it (the credits' scroll) */
+  music() { return guard('music', () => (backend.music ? backend.music() : null), null); },
 };
 
 export { gameAudio, NULL_BACKEND };
