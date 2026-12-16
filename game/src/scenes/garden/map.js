@@ -4,6 +4,10 @@ import { buildAtmos, drawAtmos, drawAtmosGL, gpu } from './atmos.js';
 import { Emitter } from '../../engine/fx/Emitter.js';
 import { SMOKE_RAMP } from '../../engine/fx/pixels.js';
 import { Light, LightSet } from '../../engine/gfx/LightSet.js';
+import { Vehicle } from '../../engine/world/Vehicle.js';
+import { Hen } from '../../game/objects/Hen.js';
+import { Cat } from '../../game/objects/Cat.js';
+import { Dome } from './Dome.js';
 import { RM } from '../../engine/i18n.js';
 import { mk } from '../../engine/gfx.js';
 import { I, MH, MW, actors, addEnt, beginMap, endMap, ents, fill, ground, hs, interact, solid } from '../../engine/tilemap.js';
@@ -77,9 +81,9 @@ function buildGarden() {
   addEnt(GARAGE2, 4 * T, 38 * T - 46, 38 * T - 1, 'fence'); addEnt(GARAGE1, 4 * T + 76 + 10, 38 * T - 46, 38 * T - 1, 'fence');
   gate = addEnt(GATE_C, 17 * T, 37 * T - 2, 38 * T, 'fence'); solid(17, 37, 2, 1, Infinity);
   // car, the white Skoda car, parked on the pavement beside the gate (needed again in a later level)
-  enyaq = addEnt(ENYAQ, 12 * T + 3, 38 * T - 19, 38 * T + 14, 'car'); enyaq.name = 'Car'; /* players see 'car' / 'Auto', not the model name */ solid(12, 38, 5, 1, Infinity);
+  enyaq = addEnt(ENYAQ, 12 * T + 3, 38 * T - 19, 38 * T + 14, 'car', undefined, Vehicle); enyaq.name = 'Car'; /* players see 'car' / 'Auto', not the model name */ solid(12, 38, 5, 1, Infinity);
   // the Stadtbahn that brings the player in
-  train = addEnt(TRAIN_S, MW * T + 24, 39 * T, 39 * T + 54, 'train'); train.clip = true;
+  train = addEnt(TRAIN_S, MW * T + 24, 39 * T, 39 * T + 54, 'train', undefined, Vehicle); train.clip = true;
 
   // level 2: the hen pen with the roost, and the yard beside it
   // (Dec 15) Nico's new fence (fence_set_3): the runs along x with their corner posts on the side runs' lines, the sides seen from
@@ -150,14 +154,14 @@ function buildGarden() {
 
   // hens: seven homes. Four of them end up on the roost (see below), three stay loose on levels 3 and 4.
   const HOMES = [[70, 140, 40, 118, 110, 166], [150, 414, 56, 409, 262, 420], [200, 264, 170, 240, 232, 290], [48, 242, 36, 230, 58, 250], [216, 148, 196, 134, 250, 168], [262, 300, 236, 284, 290, 336], [54, 108, 38, 64, 72, 140]]; // (Dec 15) id 6: on the lawn left of the house (was behind it, at 250, 80)
-  HOMES.forEach(([x, y, x0, y0, x1, y1], i) => actors.push({ kind: 'hen', id: i, x, y, dir: i % 2 ? 'r' : 'l', leash: { x0, y0, x1, y1 }, pecking: false, t: Math.random() * 2, wait: Math.random() * 2, tx: null, ty: null, petted: false, freeze: 0, st: 'loose', lift: 0, flee: 0, fcd: 0, slot: -1 }));
+  HOMES.forEach(([x, y, x0, y0, x1, y1], i) => actors.push(new Hen({ id: i, x, y, dir: i % 2 ? 'r' : 'l', leash: { x0, y0, x1, y1 }, pecking: false, t: Math.random() * 2, wait: Math.random() * 2, tx: null, ty: null, petted: false, freeze: 0, st: 'loose', lift: 0, flee: 0, fcd: 0, slot: -1 })));
   // four hens are already on the roost in the pen (slots 0-3); the other three stay loose: one in the nook behind the pond (id 3), one on level 3 (id 1) and one on the office terrace, on the lawn left of the house (id 6)
   [0, 2, 4, 5].forEach((id, k) => { const h = actors.find(a => a.kind === 'hen' && a.id === id); Object.assign(h, { st: 'perched', slot: k, x: SLOT_X[k], y: PERCH_Y, dir: k % 2 ? 'r' : 'l', lift: 0, petted: true, tx: null, ty: null }); });
   // behaviours of the three loose hens: id 3 (pond nook) is unchanged; id 6 (office terrace) is skittish and only lets you creep up slowly ('creep'); id 1 runs along the narrow strip between the pen and the top wall of level 2 and can only be caught by sprinting after her ('chase')
   actors.find(a => a.kind === 'hen' && a.id === 6).mode = 'creep';
   actors.find(a => a.kind === 'hen' && a.id === 1).mode = 'chase';
   // the garden cat lives on level 3
-  const gcat = { kind: 'cat', set: CAT_DARK, x: 12 * T + 8, y: 19 * T, dir: 'l', state: 'sit', t: Math.random() * 5, wait: 2, tx: null, ty: null, react: 0, freeze: 0, leash: { x0: 8 * T, x1: 15 * T, y0: 14 * T + 10, y1: 21 * T - 2 } };
+  const gcat = new Cat({ set: CAT_DARK, x: 12 * T + 8, y: 19 * T, dir: 'l', state: 'sit', t: Math.random() * 5, wait: 2, tx: null, ty: null, react: 0, freeze: 0, leash: { x0: 8 * T, x1: 15 * T, y0: 14 * T + 10, y1: 21 * T - 2 } });
   actors.push(gcat);
   // things you can use
   interact.push({ id: 'cat', ref: gcat, r: 20 });
@@ -165,11 +169,11 @@ function buildGarden() {
   interact.push({ id: 'garage', x: 4 * T + 76 + 10 + 20, y: 38 * T + 6, r: 20 }); // the small garage (part_j.js)
   interact.push({ id: 'enyaq', x: 14 * T + 8, y: 39 * T + 10, r: 26 }); // the car: replay the drive (part_j.js)
   interact.push({ id: 'door', x: GARDEN_DOOR.x, y: GARDEN_DOOR.y, r: 24 });
-  // Dome, smoking by the office until the meeting (kind 'dome': scenes/colleagues.js). (Dec 15) Right of the door, in front of the
+  // Dome, smoking by the office until the meeting (scenes/garden/Dome.js). (Dec 15) Right of the door, in front of the
   // lower right window, in the snow at the foot of the wall (its tile is the house's already, so the walkway in front stays free);
   // keyAdd: drawn in front of the house (sorted from y 144)
   { const win = HOUSE_LIGHTS.reduce((a, b) => (b.y > a.y || (b.y === a.y && b.x > a.x) ? b : a)), x = Math.round(win.x + win.w / 2), y = HOUSE_WALL_Y + 4;
-    const dome = { kind: 'dome', team: 'dome', x, y, dir: 'd', home: 'd', set: buildFrames(DOME_PAL), keyAdd: 9 * T + 1 - y, t: 0, smoke: 0.5, tile: I(x / T | 0, y / T | 0) }; // (Dec 15) by the house's right corner, off the walkway
+    const dome = new Dome({ team: 'dome', x, y, dir: 'd', home: 'd', set: buildFrames(DOME_PAL), keyAdd: 9 * T + 1 - y, t: 0, smoke: 0.5, tile: I(x / T | 0, y / T | 0) }); // (Dec 15) by the house's right corner, off the walkway
     dome.hs0 = hs[dome.tile]; hs[dome.tile] = Infinity; actors.push(dome); interact.push({ id: 'npc', ref: dome, r: 24 }); }
   interact.push({ id: 'pengate', x: 9 * T + 8, y: 29 * T, r: 24 });
   interact.push({ id: 'roost', x: 6 * T + 8, y: 29 * T + 8, r: 56 });

@@ -1,4 +1,5 @@
 /* The forest map. */
+import { Bird } from '../../game/objects/Bird.js';
 import { T } from '../../engine/canvas.js';
 import { I, MH, MW, actors, addEnt, beginMap, endMap, fill, ground, hs, interact } from '../../engine/tilemap.js';
 import { tree } from '../../sprites/objects.js';
@@ -23,7 +24,7 @@ function buildForest() {
     addEnt(STUMP, tx * T + 1, (ty + 1) * T - 12, (ty + 1) * T, 'soft'); hs[I(tx, ty)] = Infinity;
     return { x: tx * T + 8, y: ty * T + 7 };
   });
-  const bird = { kind: 'bird', perches: PERCH, pi: 1, x: PERCH[1].x, y: PERCH[1].y, st: 'perch', t: 0, dir: 'l', flee: 0, sing: 0, hop: null, lift: 0, nextSing: 0.5 };
+  const bird = new Bird({ perches: PERCH, pi: 1, x: PERCH[1].x, y: PERCH[1].y, st: 'perch', t: 0, dir: 'l', flee: 0, sing: 0, hop: null, lift: 0, nextSing: 0.5 });
   actors.push(bird); interact.push({ id: 'bird', ref: bird, r: 24 });
   interact.push({ id: 'leave', x: 4 * T, y: 19 * T, r: 28 });
   [[7, 15], [13, 17], [15, 4], [22, 17], [3, 6]].forEach(([x, y], i) => { if (ground[I(x, y)] === 0 && !hs[I(x, y)]) { const m = MOUNDS[i % 3]; addEnt(m, x * T + (16 - m.width + 2) / 2 | 0, (y + 1) * T - m.height + 2, (y + 1) * T, 'soft'); hs[I(x, y)] = Infinity; } });

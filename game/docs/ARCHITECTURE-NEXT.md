@@ -258,6 +258,18 @@ Each map carries its own resources; the frame (`game/render/pipelines.js frameFo
 - Still to come: the scene-specific rules inside the shared `game/update.js` move into their places' `tick` (step 6);
   the mini-games become real subclasses when their objects are converted (step 4).
 
+## Game objects as built (step 4)
+
+- `engine/world/GameObject.js` (components, `update`, `draw`, `pose`), `engine/world/Component.js`, `engine/world/Prop.js`
+  (every map entity: `addEnt` makes one), `engine/world/Vehicle.js` (the train, the car).
+- `game/objects/`: `Character` (attributes), `Player` (the one `p`), `NPC` with `Person` (the team, the trumpeter) and
+  `Visitor`, `Animal` with `Hen`, `Cat`, `Bird`; components in `game/objects/components/` (`Smoking`).
+- Scene-owned characters live with their scene: `scenes/garden/Dome.js`, `scenes/studio/Swobi.js`.
+- Attributes working now: `hasCigarette` (adds or removes `Smoking`, live), `isStatic`. `emitsBreath`, `enablePathfinding`,
+  `wanders`, `fleesPlayer`, … follow in step 5.
+- The `registerActorKind` registry and its switch in `game/draw.js` / `game/actors.js` are gone: `updateActors` calls
+  `n.update(dt)`, the Objects pass calls `n.draw(cx, cy)` and `e.draw(…)` for props.
+
 ## Story
 
 `story.stage` is a number today (`3.2`, `10.5`, 56 places compare it). `Story` gets named stages
@@ -275,7 +287,7 @@ compared pixel by pixel (`npm test -- visual`), and the frame time is measured.
 | 1 | `Renderer` + `RenderPass`; today's drawing moved into passes, same order | **done Dec 16**: identical screenshots |
 | 2 | `LightSet` and `HeightMap` shared by Night, Air, Glow, Weather | **done Dec 16**: identical |
 | 3 | `Scene` base, `SceneManager`; scenes and mini-games as subclasses (garden first) | **done Dec 16**: identical (see below) |
-| 4 | `GameObject` tree and components; hens, cats, bird, team, Dome, player | identical except particles |
+| 4 | `GameObject` tree and components; hens, cats, bird, team, Dome, player | **done Dec 16**: identical (see below) |
 | 5 | Character attributes; `Breath`, `Smoking`, `Pathfind` | new behaviour, reviewed |
 | 6 | Named story stages; scene rules out of `game/update.js` | identical |
 | 7 | `checkJs` + JSDoc types, lint, this file becomes `ARCHITECTURE.md` | `npm run check` |

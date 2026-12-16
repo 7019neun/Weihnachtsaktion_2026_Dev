@@ -33,7 +33,6 @@ import './game/gear.js';
 import './data/texts.js';
 import './data/dialogue.js';
 import { maps, story } from './game/state.js';
-import './game/actor-kinds.js';
 import './game/minigames.js';
 import './game/hud.js';
 import './engine/audio/context.js';
@@ -58,7 +57,6 @@ import './game/places.js';
 import './game/quest.js';
 import './engine/audio/sounds.js';
 import './scenes/cutscenes/home.js';
-import './game/bird.js';
 import './game/effects.js';
 import './game/render/pipelines.js'; // (Dec 16) the renderer and its pipelines (engine/gfx/Renderer.js)
 import './game/ui/overlays.js';

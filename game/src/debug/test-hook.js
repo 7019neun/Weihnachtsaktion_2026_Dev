@@ -8,5 +8,6 @@ import { RH } from '../minigames/rhythm.js';
 import { gameAudio } from '../engine/audio/audio.js';
 import { travelMap } from '../game/travel-map.js';
 import { allHens } from '../game/hens.js';
+import { maps } from '../game/state.js';
 
-window.__game = { story, p, dlg, ctx: () => padCtxNow, rh: () => RH, audio: gameAudio, map: travelMap, hens: allHens };
+window.__game = { story, p, dlg, ctx: () => padCtxNow, rh: () => RH, audio: gameAudio, map: travelMap, hens: allHens, maps }; // (Dec 16) maps: the built maps (their actors, props, lights)

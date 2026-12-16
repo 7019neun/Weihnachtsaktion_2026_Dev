@@ -1,4 +1,5 @@
 /* The christmas market map. */
+import { Person } from '../../game/objects/NPC.js';
 import { T } from '../../engine/canvas.js';
 import { buildFrames, mkPal } from '../../sprites/player.js';
 import { actors, addEnt, beginMap, endMap, fill, interact, solid } from '../../engine/tilemap.js';
@@ -22,7 +23,7 @@ function buildMarket() {
   [[1, 13], [9, 14], [14, 14], [22, 13]].forEach(([x, y]) => addEnt(BARREL, x * T + 3, (y + 1) * T - 13, (y + 1) * T - 1, 'soft'));
   LAMP_TILES.forEach(([x, y]) => addEnt(LAMP, x * T + 5, (y + 1) * T - 26, (y + 1) * T - 3, 'fence'));
   addEnt(PODIUM, 12 * T - 14, 12 * T - 9, 12 * T - 12, 'soft');
-  const trump = { kind: 'person', team: 'trumpeter', x: 12 * T, y: 12 * T - 8, dir: 'l', sit: false, set: buildFrames(mkPal({ style: 'beanie', hat: '#b0303c', band: '#f6ecd9', pom: '#f6ecd9', hair: '#3f2f2f', shirt: '#2f4a7a', stripe: '#f2c744', arm: '#2f4a7a', pants: '#25232e', scarf: '#f2c744' })), keyAdd: 0 };
+  const trump = new Person({ team: 'trumpeter', x: 12 * T, y: 12 * T - 8, dir: 'l', sit: false, set: buildFrames(mkPal({ style: 'beanie', hat: '#b0303c', band: '#f6ecd9', pom: '#f6ecd9', hair: '#3f2f2f', shirt: '#2f4a7a', stripe: '#f2c744', arm: '#2f4a7a', pants: '#25232e', scarf: '#f2c744' })), keyAdd: 0 });
   actors.push(trump); addEnt(TRUMPET, 12 * T - 17, 12 * T - 24, 12 * T - 4, 'fence');
   interact.push({ id: 'trumpet', x: 12 * T, y: 12 * T + 8, r: 30 });
   [[5, 9, 'stallA'], [8, 9, 'stallB']].forEach(() => {});

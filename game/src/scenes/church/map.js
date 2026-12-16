@@ -1,4 +1,5 @@
 /* The church map. */
+import { Cat } from '../../game/objects/Cat.js';
 import { T } from '../../engine/canvas.js';
 import { I, MH, MW, actors, addEnt, beginMap, endMap, fill, ground, hs, interact, solid } from '../../engine/tilemap.js';
 import { CAT_LIGHT, PLANT } from '../garden/sprites.js';
@@ -17,7 +18,7 @@ function buildChurch() {
   addEnt(ROPE, 17 * T + 4, 12, 6 * T + 6, 'soft');
   addEnt(CH_DOOR, 10 * T - 17, 15 * T - 10, 15 * T - 1, 'wall');
   [[2, 6], [2, 13], [17, 13], [16, 6]].forEach(([x, y]) => { addEnt(PLANT, x * T + 1, (y + 1) * T - 22, (y + 1) * T, 'soft'); hs[I(x, y)] = Infinity; });
-  const ccat = { kind: 'cat', set: CAT_LIGHT, x: 16 * T + 4, y: 10 * T + 6, dir: 'l', state: 'sit', t: Math.random() * 5, wait: 2, tx: null, ty: null, react: 0, freeze: 0, leash: { x0: 15 * T + 8, x1: 18 * T, y0: 7 * T, y1: 14 * T } };
+  const ccat = new Cat({ set: CAT_LIGHT, x: 16 * T + 4, y: 10 * T + 6, dir: 'l', state: 'sit', t: Math.random() * 5, wait: 2, tx: null, ty: null, react: 0, freeze: 0, leash: { x0: 15 * T + 8, x1: 18 * T, y0: 7 * T, y1: 14 * T } });
   actors.push(ccat); interact.push({ id: 'cat', ref: ccat, r: 20 });
   interact.push({ id: 'rope', x: 17 * T + 8, y: 6 * T + 14, r: 26 });
   interact.push({ id: 'altar', x: 10 * T, y: 7 * T + 4, r: 28 });

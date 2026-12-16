@@ -62,13 +62,7 @@ class Objects extends RenderPass {
     const wind = RM ? -1 : performance.now() / 1000 * WIND_FPS;
     for (const e of ents) {
       while (di < dyn.length && dyn[di].k < e.base) dyn[di++].f();
-      if (e.hidden) continue;
-      const sx = e.x - cx, sy = e.top - cy;
-      if (sx > VW || sx + e.w < 0 || sy > VH || sy + e.h < 0) continue;
-      const spr = e.frames && wind >= 0 ? e.frames[Math.floor(wind + (e.ph || 0)) % e.frames.length] : e.spr;
-      if (e.clip) { ctx.save(); ctx.beginPath(); ctx.rect(-cx, -cy, MW * T, MH * T); ctx.clip(); ctx.drawImage(spr, Math.round(sx) - spr.pad, Math.round(sy) - spr.pad); ctx.restore(); }
-      else ctx.drawImage(spr, Math.round(sx) - spr.pad, Math.round(sy) - spr.pad);
-      if (e.after) e.after(cx, cy);
+      e.draw(ctx, cx, cy, wind); // a prop (engine/world/Prop.js): culled, its wind frame, clipped, its after hook
     }
     while (di < dyn.length) dyn[di++].f();
   }

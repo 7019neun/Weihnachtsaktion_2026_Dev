@@ -1,4 +1,6 @@
 /* The office map and the team. */
+import { Person } from '../../game/objects/NPC.js';
+import { Cat } from '../../game/objects/Cat.js';
 import { T } from '../../engine/canvas.js';
 import { buildFrames, mkPal } from '../../sprites/player.js';
 import { I, MH, MW, actors, addEnt, beginMap, endMap, fill, ground, hs, interact, solid } from '../../engine/tilemap.js';
@@ -73,7 +75,7 @@ function deskWorker(o, withDesk) {
   const [tx, ty] = o.desk, x = tx * T + T, y = (ty + 1) * T + 14;
   if (withDesk) { addEnt(DESK, tx * T, (ty + 1) * T - 26, (ty + 1) * T, 'soft'); solid(tx, ty, 2, 1, Infinity); }
   addEnt(CHAIR, x - 5, y - 10, y, 'soft', x);
-  const n = { kind: 'person', team: o.name, x, y, dir: 'u', home: 'u', sit: true, set: buildFrames(o.pal), keyAdd: 0 };
+  const n = new Person({ team: o.name, x, y, dir: 'u', home: 'u', sit: true, set: buildFrames(o.pal), keyAdd: 0 });
   actors.push(n); hs[I(tx, ty + 1)] = Infinity; hs[I(tx + 1, ty + 1)] = Infinity; // the chair: not walked through
   interact.push({ id: 'npc', ref: n, r: 24 });
 }
@@ -88,7 +90,7 @@ function buildOffice() {
   // table with chairs and the team
   [[148, 127], [176, 127], [204, 127], [160, 175], [192, 175], [116, 151], [236, 151]].forEach(([x, y]) => addEnt(CHAIR, x - 5, y - 10, y, 'soft', x));
   addEnt(TABLE, 8 * T, 10 * T - 44, 10 * T, 'soft'); solid(8, 8, 6, 2, Infinity);
-  TEAM.forEach(t => actors.push({ kind: 'person', team: t.name, x: t.x, y: t.y, dir: t.dir, home: t.dir, sit: true, set: buildFrames(t.pal), keyAdd: 0 }));
+  TEAM.forEach(t => actors.push(new Person({ team: t.name, x: t.x, y: t.y, dir: t.dir, home: t.dir, sit: true, set: buildFrames(t.pal), keyAdd: 0 })));
   // furniture
   const desk = (tx, ty) => { addEnt(DESK, tx * T, (ty + 1) * T - 26, (ty + 1) * T, 'soft'); solid(tx, ty, 2, 1, Infinity); };
   desk(1, 6); desk(1, 10); desk(18, 10);
@@ -97,7 +99,7 @@ function buildOffice() {
   hs[I(19, 5)] = Infinity; hs[I(19, 6)] = Infinity;
   addEnt(GIFT1, 18 * T + 4, 6 * T + 8, 7 * T - 2, 'soft'); addEnt(GIFT3, 20 * T - 4, 6 * T + 12, 7 * T, 'soft');
   addEnt(BED, 4 * T, 11 * T - 2, 11 * T + 9, 'soft'); solid(4, 11, 2, 1, Infinity);
-  const ocat = { kind: 'cat', set: CAT_LIGHT, x: 4 * T + 13, y: 11 * T + 11, dir: 'r', state: 'sleep', sleeper: true, t: 0, wait: 0, react: 0, freeze: 0, zt: 1 };
+  const ocat = new Cat({ set: CAT_LIGHT, x: 4 * T + 13, y: 11 * T + 11, dir: 'r', state: 'sleep', sleeper: true, t: 0, wait: 0, react: 0, freeze: 0, zt: 1 });
   actors.push(ocat); interact.push({ id: 'cat', ref: ocat, r: 22 });
   interact.push({ id: 'exit', x: 11 * T, y: 13 * T + 8, r: 24 });
   interact.push({ id: 'studiodoor', x: STUDIO_DOOR_AT.x, y: STUDIO_DOOR_AT.y, r: 22 }); // game/extras.js

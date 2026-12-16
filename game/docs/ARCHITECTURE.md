@@ -60,7 +60,7 @@ adding something:
 | `registerMinigame({ key, update, render, pad, audio })` | `game/minigames.js` | each mission module |
 | `registerMission(place, start, on?)` | `game/minigames.js` | the first mini-game of each place |
 | `registerUseHandler(fn)` (things you can use) | `game/interact.js` | `game/extras.js` |
-| `registerActorKind(kind, { update, draw })` | `game/actor-kinds.js` | `game/bird.js` |
+| (Dec 16) an actor's own behaviour: a class with `update(dt)`, `draw(cx, cy)`, `pose()` | `engine/world/GameObject.js` | `game/objects/` (Hen, Cat, Bird, Visitor, Person), `scenes/garden/Dome.js`, `scenes/studio/Swobi.js` |
 | `onOverlayEscape(kind, fn)` (ESC on an overlay) | `game/ui/overlays.js` | travel map, studio, arcade, scoreboard |
 | `onMenuOpen(fn)` | `game/ui/menu.js` | `game/achievements.js` |
 | `renderer.pipeline('walk').insertAfter(id, pass)` (a render step) | `game/render/pipelines.js` | a module that draws (see `docs/ARCHITECTURE-NEXT.md`) |

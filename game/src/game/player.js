@@ -6,10 +6,11 @@ import { down } from '../engine/input.js';
 import { RM } from '../engine/i18n.js';
 import { thinkShow } from './hud.js';
 import { sfx, tone } from '../engine/audio/synth.js';
+import { Player } from './objects/Player.js';
 
 /* ---------- player ---------- */
 const HB_W = 10, HB_H = 6, GRAV = 520, V0 = 132;
-const p = { x: 0, y: 0, z: 0, vz: 0, dir: 'd', duck: false, anim: 0, moving: false, coy: 0, buf: 0, land: 0, air: false };
+const p = new Player({ x: 0, y: 0, z: 0, vz: 0, dir: 'd', duck: false, anim: 0, moving: false, coy: 0, buf: 0, land: 0, air: false }); // (Dec 16) game/objects/Player.js
 const cam = { x: 0, y: 0, ok: false, f: 1, zt: 0, zb: 0 };
 /* the hill: four terraces, stacked north. Each has a floor band; stairs run through the walls between them. */
 const LV = [null, { t: 38 * T, b: 44 * T }, { t: 25 * T, b: 34 * T }, { t: 13 * T, b: 22 * T }, { t: 2 * T, b: 10 * T }]; // (Dec 15) the top wall one row higher

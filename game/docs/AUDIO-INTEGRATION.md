@@ -272,7 +272,7 @@ sound design can replace, scene by scene.
 | Using things (`game/interact.js`) | 11 tones | gates, petting, picking up and placing hens, meeting |
 | Effects (`game/effects.js`) | tone, clack | the flashlight switching on |
 | Recordings (`game/recording.js`, `playSrc`) | church bells (`bigBell`), trumpet "Jingle Bells" (`trumpetNote` + `JB`), ticket machine (`beep`, `noiseHit`), departure board (`clack`), drill (`thump`, `noiseHit`), station sounds, bird song (`birdSong`) | the four sounds the story is about → **real recordings**; also used by the studio |
-| Bird (`game/bird.js`) | `birdSong`, `sweep` | the bird in the forest |
+| Bird (`game/objects/Bird.js`) | `birdSong`, `sweep` | the bird in the forest |
 | Rhythm strip (`minigames/rhythm.js`) | `bigBell`, `sweep`, `thump`, `clack`, `noiseHit`, tones | hits and misses of the arrow rhythm games (church, forest, station) |
 | Church mission (`scenes/church/rose-window.js`) | 9 tones, `rwBell` | turning rings, solved, bell |
 | Market mission (`scenes/market/jumprun.js`, `jumprun-level.js`) | 42 tones, `mgJumpSound`, `mgBell`, `trumpetNote`, `bell` | jump, stomp, coins/bells, hurt, flag; the trumpet game → **sampler** (the engine's trumpet description) |

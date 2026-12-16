@@ -2,6 +2,7 @@
 import { T } from './canvas.js';
 import { rngOf } from './random.js';
 import { mk, px, r } from './gfx.js';
+import { Prop } from './world/Prop.js';
 
 /* ---------- map plumbing ---------- */
 let MW = 1, MH = 1, hs, tun, ground, ents, world, interact, actors, cur = null;
@@ -9,7 +10,8 @@ const I = (x, y) => y * MW + x;
 function beginMap(w, h) { MW = w; MH = h; hs = new Float32Array(w * h); tun = new Uint8Array(w * h); ground = new Uint8Array(w * h); ents = []; interact = []; actors = []; }
 function solid(tx, ty, tw, th, h) { for (let j = 0; j < th; j++) for (let i = 0; i < tw; i++) hs[I(tx + i, ty + j)] = h; }
 function fill(tx, ty, tw, th, g) { for (let j = 0; j < th; j++) for (let i = 0; i < tw; i++) ground[I(tx + i, ty + j)] = g; }
-function addEnt(spr, x, top, base, kind, cx) { const e = { spr, x, top, base, w: spr.width, h: spr.height, kind, cx: cx == null ? x + spr.width / 2 : cx }; ents.push(e); return e; }
+/* a prop (engine/world/Prop.js; Class: a subclass, e.g. engine/world/Vehicle.js): sprite, top left (x, top), where it is sorted (base) */
+function addEnt(spr, x, top, base, kind, cx, Class = Prop) { const e = new Class({ spr, x, top, base, w: spr.width, h: spr.height, kind, cx: cx == null ? x + spr.width / 2 : cx }); ents.push(e); return e; }
 function endMap(name, start) {
   ents.sort((a, b) => a.base - b.base);
   const m = { name, MW, MH, hs, tun, ground, ents, interact, actors, start, world: bake() };
