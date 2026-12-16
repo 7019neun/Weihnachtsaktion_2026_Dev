@@ -4,7 +4,7 @@
 //   npm test -- visual                    compare (diff pictures of failures go to tests/out/)
 //   UPDATE=1 node tests/visual.js         record the pictures again (after a change that is meant to look different)
 //   VISUAL_ONLY=g0,market …               only these entries
-// The garden entries run twice: without WebGL2 (the pixel fog) and with it (software WebGL: the GPU fog and smoke).
+// The garden entries and the forest run twice: without WebGL2 (the pixel fog) and with it (software WebGL: the GPU fog and smoke).
 const fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
 const { gameUrl } = require('./url.js');
@@ -12,7 +12,7 @@ const { gameUrl } = require('./url.js');
 const GOLD = path.join(__dirname, 'golden'), UPDATE = !!process.env.UPDATE, LIMIT = Number(process.env.VISUAL_LIMIT || 0); // allowed share of differing pixels
 // the entries come from the developer menu itself (src/debug/dev-menu.js DEV_ITEMS), so a new entry is tested at once
 const ITEMS = [...fs.readFileSync(path.join(__dirname, '../src/debug/dev-menu.js'), 'utf8').matchAll(/\{ k: '([a-z0-9-]+)'/g)].map(m => m[1]);
-const GPU_ITEMS = ['g0', 'hens', 'free'];
+const GPU_ITEMS = ['g0', 'hens', 'free', 'forest']; // (Dec 16) forest: its ground fog
 // VISUAL_ONLY=g0,market: only these entries (faster while working on one place)
 const ONLY = (process.env.VISUAL_ONLY || '').split(',').filter(Boolean), pick = list => ONLY.length ? list.filter(k => ONLY.includes(k)) : list;
 const FRAME = 1000 / 60;

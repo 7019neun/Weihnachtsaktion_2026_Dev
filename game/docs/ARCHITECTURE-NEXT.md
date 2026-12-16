@@ -241,6 +241,22 @@ Each map carries its own resources; the frame (`game/render/pipelines.js frameFo
 - **Fog strength per frame**: `fogDraw(…, { fog, amb, k })`: `k` scales the fog's density this frame, so a scene can thin
   it out as the player climbs (the forest: `k = 1 - height / top`). The forest's side view needs its own fog layer shape
   in the shader (a later step); the lights, height map and strength plumbing are in place.
+- **Fog seen from the side** (Dec 16): `fogSide({ cam, full, top, col, k })` in `engine/fx/volume-fog.js` draws a ground fog
+  for a side view (the forest's tree climb: thick on the floor, gone `top` px up, thinner the higher the player is). It
+  shares the noise, oversampling, dither and the developer menu's faders with the garden's fog.
+
+## Scenes as built (step 3)
+
+- `engine/core/Scene.js`: the contract (`load`, `enter`, `exit`, `update`, `render`, `frame`, `audioScene`, `minVW`,
+  `maxVH`); `engine/core/SceneManager.js` keeps them by id, loads each once and asks the game's rule which one is active.
+- `game/core/scenes.js`: the game's manager and its rule (a running mini-game, else the place you walk in).
+- `game/core/WalkScene.js`: a walking place; one subclass per place, `scenes/<place>/<Place>Scene.js` (Garden, Office,
+  Church, Market, Station, Forest, Studio, Garage), registered in `game/world.js`. A place's own per-frame rules go in
+  `tick(dt)` (the garden's silver bells are there now).
+- `game/core/MinigameScene.js`: a mini-game or cutscene, made from what it registers (`registerMinigame`); the loop
+  (`game/loop.js`) only calls `scenes.active().frame(dt, paused)`.
+- Still to come: the scene-specific rules inside the shared `game/update.js` move into their places' `tick` (step 6);
+  the mini-games become real subclasses when their objects are converted (step 4).
 
 ## Story
 
@@ -258,7 +274,7 @@ compared pixel by pixel (`npm test -- visual`), and the frame time is measured.
 | 0 | Safety net: screenshot comparison of every dev entry, with and without WebGL2 | goldens recorded |
 | 1 | `Renderer` + `RenderPass`; today's drawing moved into passes, same order | **done Dec 16**: identical screenshots |
 | 2 | `LightSet` and `HeightMap` shared by Night, Air, Glow, Weather | **done Dec 16**: identical |
-| 3 | `Scene` base, `SceneManager`; scenes and mini-games as subclasses (garden first) | identical |
+| 3 | `Scene` base, `SceneManager`; scenes and mini-games as subclasses (garden first) | **done Dec 16**: identical (see below) |
 | 4 | `GameObject` tree and components; hens, cats, bird, team, Dome, player | identical except particles |
 | 5 | Character attributes; `Breath`, `Smoking`, `Pathfind` | new behaviour, reviewed |
 | 6 | Named story stages; scene rules out of `game/update.js` | identical |

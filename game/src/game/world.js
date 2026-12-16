@@ -1,22 +1,27 @@
-/* The maps of the game and switching between them (enterMap, changeMap with a fade). */
-import { useMap } from '../engine/tilemap.js';
-import { buildOffice } from '../scenes/office/map.js';
-import { buildChurch } from '../scenes/church/map.js';
-import { buildMarket } from '../scenes/market/map.js';
-import { buildStation } from '../scenes/station/map.js';
-import { buildForest } from '../scenes/forest/map.js';
-import { buildStudio } from '../scenes/studio/map.js';
-import { BUILD, maps, setQSig, story } from './state.js';
-import { cam, p, parts } from './player.js';
-import { buildGarden } from '../scenes/garden/map.js';
+/* The walking places of the game and switching between them (enterMap, changeMap with a fade). (Dec 16) Each place is a scene
+   (game/core/WalkScene.js, one subclass per place: scenes/<place>/<Place>Scene.js), registered here with the game's scenes
+   (game/core/scenes.js); the garden and the office are built at load, the others on their first visit. */
+import { story } from './state.js';
+import { scenes, walkScene } from './core/scenes.js';
+import { GardenScene } from '../scenes/garden/GardenScene.js';
+import { OfficeScene } from '../scenes/office/OfficeScene.js';
+import { ChurchScene } from '../scenes/church/ChurchScene.js';
+import { MarketScene } from '../scenes/market/MarketScene.js';
+import { StationScene } from '../scenes/station/StationScene.js';
+import { ForestScene } from '../scenes/forest/ForestScene.js';
+import { StudioScene } from '../scenes/studio/StudioScene.js';
+import { GarageScene } from '../scenes/garage/GarageScene.js';
 
-maps.garden = buildGarden(); maps.office = buildOffice();
-Object.assign(BUILD, { church: buildChurch, market: buildMarket, station: buildStation, forest: buildForest, studio: buildStudio });
-function ensureMap(name) { if (!maps[name]) maps[name] = BUILD[name](); return maps[name]; }
+[new GardenScene(), new OfficeScene(), new ChurchScene(), new MarketScene(), new StationScene(), new ForestScene(), new StudioScene(), new GarageScene()].forEach(s => scenes.register(s));
+scenes.load('garden'); scenes.load('office');
 const gateTiles = [[17, 37], [18, 37]];
+/* arrive in a place at spawn ({ x, y, dir }) at once (built first if it is not yet) */
 function enterMap(name, spawn) {
-  ensureMap(name); story.place = name; setQSig('#'); useMap(maps[name]); Object.assign(p, { x: spawn.x, y: spawn.y, z: 0, vz: 0, dir: spawn.dir, duck: false, land: 0, air: false, rest: null, lastDry: null }); cam.ok = false; parts.length = 0;
+  const from = walkScene(), to = scenes.load(name);
+  if (from && from !== to) from.exit(to);
+  to.enter(spawn, from);
 }
+/* go to a place through the black fade */
 function changeMap(name, spawn) {
   story.fadeDir = 1; story.fadeCb = () => { enterMap(name, spawn); };
 }

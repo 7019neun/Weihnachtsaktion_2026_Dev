@@ -5,18 +5,13 @@ import { setUseEdge, useEdge } from '../engine/input.js';
 import { padTick } from '../engine/touch.js';
 import { tr } from '../engine/i18n.js';
 import { story } from './state.js';
-import { activeMinigame, minigameUpdate } from './minigames.js';
 import { ovOpen } from './player.js';
 import { menuOpen } from './ui/menu.js';
 import { advance, dlg } from './dialog.js';
-import { setQuest } from './quest.js';
-import { renderMinigame, renderWalk } from './render/pipelines.js';
-import { RH, rhUpdate } from '../minigames/rhythm.js';
-import { update } from './update.js';
+import { RH } from '../minigames/rhythm.js';
+import { scenes } from './core/scenes.js';
 import { placeDlg, placePrompt, size } from './ui/layout.js';
 import { achTick } from './achievements.js';
-import { cur } from '../engine/tilemap.js';
-import { gardenBellTick } from '../scenes/garden/map.js';
 import { syncAudio } from './audio.js';
 import { hintTick } from './ui/hints.js';
 import { perfEvent, perfFrameBegin, perfFrameEnd, perfMark } from '../engine/perf.js';
@@ -44,15 +39,15 @@ function frame(now) {
     padTick();
     const dt = Math.max(0, Math.min(0.05, (now - prev) / 1000)); setPrev(now); // never negative: after an overlay closes, prev can lie after this frame's timestamp
     achTick(dt);
-    { const g = story.mg ? activeMinigame() : null, need = g ? (g.minVW || 0) + '/' + (g.maxVH || 0) : ''; if (need !== viewNeedNow) { viewNeedNow = need; size(); } } // a mini-game needs a wider or shorter view (upright): resize
+    { const g = story.mg ? scenes.active() : null, need = g ? g.minVW + '/' + g.maxVH : ''; if (need !== viewNeedNow) { viewNeedNow = need; size(); } } // a mini-game needs a wider or shorter view (upright): resize
     const away = false;
     document.body.classList.toggle('inmg', !!story.mg);
     document.body.classList.toggle('inrose', !!(story.mg && (story.mg.rw || story.mg.hj)));
     document.body.classList.toggle('inrace', !!(story.mg && story.mg.rc));
     if (story.mg && dlg.open && useEdge && !menuOpen && !ovOpen) { setUseEdge(false); advance(); } // ENTER goes on in speech bubbles inside mini-games too
-    if (story.mg) { if (!menuOpen && !ovOpen && !away) { minigameUpdate(dt); rhUpdate(dt); } perfMark('update'); setUseEdge(false); if (story.mg) { renderMinigame(); setQuest(); } placePrompt(); placeDlg(); perfMark('render'); }
-    else { if (!menuOpen && !ovOpen && !away) { update(dt); if (cur && cur.name === 'garden') gardenBellTick(); } perfMark('update'); // the garden's silver bells
-    renderWalk(); placePrompt(); placeDlg(); perfMark('render'); }
+    const scene = scenes.active(); // (Dec 16) the scene that runs this frame (game/core/scenes.js): a mini-game, or the place you walk in
+    if (scene) scene.frame(dt, menuOpen || ovOpen || away); // its update (unless paused) and its picture (engine/core/Scene.js)
+    placePrompt(); placeDlg(); perfMark('render');
     hintTick(ovOpen); // a level hint that is due pauses the game (game/ui/hints.js)
     syncAudio(away); // the audio scene, pause and the sound switch (game/audio.js)
     perfMark('audio');

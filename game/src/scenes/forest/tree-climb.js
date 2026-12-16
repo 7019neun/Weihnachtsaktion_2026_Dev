@@ -8,6 +8,7 @@ import { RM, tr } from '../../engine/i18n.js';
 import { gDisc } from '../../game/gear.js';
 import { bloom } from '../../game/bloom.js';
 import { Snowfall } from '../../engine/fx/Snowfall.js';
+import { fogSide } from '../../engine/fx/volume-fog.js';
 import { setQSig, story } from '../../game/state.js';
 import { registerMinigame, registerMission } from '../../game/minigames.js';
 import { toast } from '../../game/hud.js';
@@ -251,6 +252,22 @@ function hjSnowCap(p, x0, s, th, night, bg) {
     ctx.fillStyle = iceD; hjFr(ix, y, 2, 1); ctx.fillStyle = ice; hjFr(ix, y + 1, 1, len); if (len > 3) { ctx.fillStyle = iceD; hjFr(ix + 1, y + 1, 1, Math.floor(len / 2)); }
   }
 }
+/* (Dec 16) ground fog at the foot of the climb: a layer of mist lying on the forest floor (full up to HJ_FOG_FULL px above the
+   ground, gone by HJ_FOG_TOP px), tinted by the sky there; and the higher you are, the thinner it gets (gone when you are
+   HJ_FOG_CLEAR px up), so looking down from the branches the floor clears. On the graphics
+   card (engine/fx/volume-fog.js fogSide: 3D noise, oversampled, dithered like the garden's fog; Developer menu: Fog & smoke).
+   Without WebGL2: a few soft, dithered bands instead */
+const HJ_FOG_FULL = 26, HJ_FOG_TOP = 130, HJ_FOG_CLEAR = 520;
+function hjFog(m, ox, bgm) {
+  const col = hjMix(bgm, [214, 224, 242], 0.55).map(v => v / 255);
+  const k = 1 - Math.max(0, Math.min(1, m.y / HJ_FOG_CLEAR)); if (k <= 0) return;
+  if (fogSide({ cam: m.cam, full: HJ_FOG_FULL, top: HJ_FOG_TOP, col, k, still: RM })) return;
+  for (let s = 0; s < VH; s += 2) {                                        // the fallback
+    const a = m.cam + VH - 10 - s, kh = k * (1 - Math.max(0, Math.min(1, (a - HJ_FOG_FULL) / (HJ_FOG_TOP - HJ_FOG_FULL)))); if (kh <= 0) continue;
+    const w = 0.5 + 0.5 * Math.sin(a * 0.045 + story.t * 0.4); ctx.globalAlpha = 0.3 * kh * w; ctx.fillStyle = hjCss(col.map(v => v * 255)); hjFr(-ox, s, SW, 2);
+  }
+  ctx.globalAlpha = 1;
+}
 /* (Dec 16) the garden's snowfall (engine/fx/Snowfall.js), drifting across the climb; the climb's height runs upwards, the
    snow's world downwards, so its camera is at -(cam + VH - 10) */
 let HJ_SF = null, hjSfLast = 0, hjSfCam = null;
@@ -392,6 +409,7 @@ function hjRender() {
   // falling bits
   for (const q of m.parts) { const a2 = Math.max(0, Math.min(1, q.life * 2)); ctx.globalAlpha = a2; tgR(q.x, VH - 10 - (q.y - cam), 1, 1, q.c); if (q.c !== '#a89484') tgR(q.x - 1, VH - 10 - (q.y - cam), 3, 1, q.c); } ctx.globalAlpha = 1;
   // the bird
+  hjFog(m, ox, bgm); // (Dec 16) the forest's ground fog, in front of the tower and the branches, behind the bird and you
   const b = m.bird, bx = Math.round(b.x), by = sy(b.y), fl = Math.floor(story.t * 11) & 1, sing = m.phase === 'rec' ? 1 : 0;
   ctx.globalAlpha = 0.18 + 0.06 * Math.sin(story.t * 5) + sing * 0.1; hjDisc(bx, by, 10 + sing * 3, '#bfe8ff'); ctx.globalAlpha = 1;
   const dirb = (b.mode === 'guide' ? 1 : 0), face = b.mode === 'guide' ? 1 : (b.face || 1), perched = b.mode !== 'guide' && b.pose !== 'fly';

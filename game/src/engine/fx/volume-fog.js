@@ -140,6 +140,31 @@ void main() {
   o = vec4(C, 1. - T);
 }`;
 
+const SIDE = `#version 300 es
+precision highp float; precision highp sampler3D;
+uniform sampler3D uN; uniform vec2 uView; uniform float uCam, uT, uWind, uK, uFull, uTop; uniform vec3 uCol;
+out vec4 o;
+float N(vec3 p) { return texture(uN, p).r; }
+float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+void main() {
+  vec2 g = vec2(gl_FragCoord.x, uView.y * ${SS}. - gl_FragCoord.y) / ${SS}.;
+  float alt = uCam + uView.y - 10. - g.y;                                   // the height this row shows
+  float fall = 1. - smoothstep(uFull, uTop, alt);
+  if (fall <= 0.) { o = vec4(0.); return; }
+  float low = .7 + .6 * exp(-max(alt, 0.) / 30.);                          // densest right on the ground
+  float j = hash(gl_FragCoord.xy), T = 1.; vec3 C = vec3(0.);
+  for (int i = 0; i < 10; i++) {
+    float d = (float(i) + j) * 6.;
+    // banks: stretched sideways (wide, flat), with finer wisps in them
+    float n = N(vec3((g.x - uT * uWind) / 150., alt / 34., d / 46. + uT * .012)) * .7 + N(vec3((g.x - uT * uWind * 1.8) / 40., alt / 14., d / 16. + .4)) * .3;
+    float dens = smoothstep(.46, .72, n) * fall * low * uK * .05;
+    if (dens < 1e-4) continue;
+    float a = 1. - exp(-dens * 6.);
+    C += T * a * uCol * (.82 + .36 * n); T *= 1. - a;
+  }
+  o = vec4(C, 1. - T);
+}`;
+
 const DOWN = `#version 300 es
 precision highp float;
 uniform sampler2D uHi; uniform vec2 uCam, uView; uniform float uLv, uOp;
@@ -185,7 +210,7 @@ function fogInit() {
     gl = cv.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
     if (!gl) return (ok = false);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-    P = { march: prog(VS, MARCH), down: prog(VS, DOWN) };
+    P = { march: prog(VS, MARCH), down: prog(VS, DOWN), side: prog(VS, SIDE) };
     P.vao = gl.createVertexArray();
     P.noise = tex(gl.TEXTURE_3D, NZ, NZ, NZ, noiseVolume(NZ, 2026), true, true);
     P.sv = tex(gl.TEXTURE_3D, SX * NSLOT, SY, SZ, new Uint8Array(SX * NSLOT * SY * SZ), true, false);
@@ -260,13 +285,7 @@ function fogDraw(cx, cy, pl, still, m) {
   const pl0 = F.plume, plOn = pl0 && fogSet.smoke > 0 && pl0.x + 100 > cx && pl0.x - 20 < cx + VW && pl0.y - pl0.z - 90 < cy + VH && pl0.y - pl0.z + 8 > cy;
   const vols = F.vols.splice(0);
   if (!m.fog && !plOn && !vols.length) return;
-  if (cv.width !== VW || cv.height !== VH) { cv.width = VW; cv.height = VH; }
-  const hw = VW * SS, hh = VH * SS;
-  if (F.hw !== hw || F.hh !== hh) {
-    if (F.hi) { gl.deleteTexture(F.hi); gl.deleteFramebuffer(F.fbo); }
-    F.hi = tex(gl.TEXTURE_2D, hw, hh, 0, 'rgba', false, false); F.fbo = gl.createFramebuffer();
-    gl.bindFramebuffer(gl.FRAMEBUFFER, F.fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, F.hi, 0); F.hw = hw; F.hh = hh;
-  }
+  const { hw, hh } = bigPicture();
   if (m.fog) wakeStep(dt, pl, still);
   // the live smoke into its slots
   vols.forEach((v, k) => {
@@ -275,7 +294,7 @@ function fogDraw(cx, cy, pl, still, m) {
     gl.bindTexture(gl.TEXTURE_3D, P.sv); gl.texSubImage3D(gl.TEXTURE_3D, 0, k * SX, 0, 0, SX, SY, SZ, gl.RED, gl.UNSIGNED_BYTE, F.v8);
   });
   // 1. the air, 16 rays a pixel, into the big picture
-  gl.bindFramebuffer(gl.FRAMEBUFFER, F.fbo); gl.viewport(0, 0, hw, hh); gl.disable(gl.BLEND); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, HI.fbo); gl.viewport(0, 0, hw, hh); gl.disable(gl.BLEND); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
   const pr = P.march, u = pr.u; gl.useProgram(pr.p); gl.bindVertexArray(P.vao);
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_3D, P.noise); gl.uniform1i(u.uN, 0);
   gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, F.hTex); gl.uniform1i(u.uH, 1);
@@ -299,12 +318,53 @@ function fogDraw(cx, cy, pl, still, m) {
   gl.uniform1f(u.uVK, 1.6 * fogSet.smoke); gl.uniform3f(u.uAlb, ...(m.fog ? [1.45, 1.38, 1.26] : [0.66, 0.68, 0.74])); // smoke: a little lighter than the fog at night, a soft grey by day (it shows against the snow)
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   // 2. down to the game's pixels: averaged, cut into steps, dithered on the world
-  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, VW, VH); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-  const d = P.down; gl.useProgram(d.p); gl.bindVertexArray(P.vao);
-  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, F.hi); gl.uniform1i(d.u.uHi, 0);
-  gl.uniform2f(d.u.uCam, cx, cy); gl.uniform2f(d.u.uView, VW, VH); gl.uniform1f(d.u.uLv, F.levels); gl.uniform1f(d.u.uOp, fogSet.opacity);
-  gl.drawArrays(gl.TRIANGLES, 0, 3);
-  ctx.drawImage(cv, 0, 0);
+  downToGame(cx, cy, F.levels);
 }
 
-export { FOG_DEFAULT, SX as FOG_SX, SY as FOG_SY, SZ as FOG_SZ, fogBuild, fogDraw, fogInit, fogSet, fogState, fogVolume, saveFogSet, torch };
+/* (Dec 16) the big picture the rays draw into (SS x the game's pixels), shared by every kind of fog; made again when the view's
+   size changes */
+const HI = { fbo: null, tex: null, hw: 0, hh: 0 };
+function bigPicture() {
+  if (cv.width !== VW || cv.height !== VH) { cv.width = VW; cv.height = VH; }
+  const hw = VW * SS, hh = VH * SS;
+  if (HI.hw !== hw || HI.hh !== hh) {
+    if (HI.tex) { gl.deleteTexture(HI.tex); gl.deleteFramebuffer(HI.fbo); }
+    HI.tex = tex(gl.TEXTURE_2D, hw, hh, 0, 'rgba', false, false); HI.fbo = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, HI.fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, HI.tex, 0); HI.hw = hw; HI.hh = hh;
+  }
+  return HI;
+}
+/* the big picture down to the game's pixels (averaged, cut into steps, dithered: the dither sits on the world, cx/cy being where
+   the screen's top left is in it), then into the game's canvas, whatever transform it has */
+function downToGame(cx, cy, levels) {
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, VW, VH); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+  const d = P.down; gl.useProgram(d.p); gl.bindVertexArray(P.vao);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, HI.tex); gl.uniform1i(d.u.uHi, 0);
+  gl.uniform2f(d.u.uCam, cx, cy); gl.uniform2f(d.u.uView, VW, VH); gl.uniform1f(d.u.uLv, levels); gl.uniform1f(d.u.uOp, fogSet.opacity);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(cv, 0, 0); ctx.restore();
+}
+
+/* (Dec 16) ground fog seen from the side (the forest's tree climb): the screen's rows are heights (alt), and each pixel's rays go
+   into the picture (depth 0 … 60 px) through a layer of mist lying on the ground, drifting with the wind: full strength up to
+   `full` px above the ground, none from `top` px. col: the mist's colour (0..1 rgb: the climb's sky, lightened). The same
+   noise volume, oversampling, opacity steps, dither and developer-menu faders (Ground fog, Opacity) as the garden's fog.
+     fogSide({ cam, full, top, col, k, still })   cam: the height at the screen's bottom edge (+10 px); k: this frame's strength
+   False when there is no WebGL2 (the caller may draw something simpler). */
+let sideT = 0, sideLast = 0;
+function fogSide({ cam, full, top, col, k = 1, still = false }) {
+  if (!fogInit()) return false;
+  if (cam - 10 > top || k <= 0 || fogSet.ground <= 0) return true;        // nothing of it in view
+  const now = performance.now() / 1000, dt = sideLast ? Math.min(0.1, now - sideLast) : 0; sideLast = now; if (!still) sideT += dt;
+  const { hw, hh } = bigPicture();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, HI.fbo); gl.viewport(0, 0, hw, hh); gl.disable(gl.BLEND); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+  const pr = P.side, u = pr.u; gl.useProgram(pr.p); gl.bindVertexArray(P.vao);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_3D, P.noise); gl.uniform1i(u.uN, 0);
+  gl.uniform2f(u.uView, VW, VH); gl.uniform1f(u.uCam, cam); gl.uniform1f(u.uT, sideT); gl.uniform1f(u.uWind, 5);
+  gl.uniform1f(u.uK, k * fogSet.ground); gl.uniform1f(u.uFull, full); gl.uniform1f(u.uTop, top); gl.uniform3fv(u.uCol, col);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  downToGame(0, -Math.round(cam), 6);                                       // the dither moves up with the world as you climb
+  return true;
+}
+
+export { FOG_DEFAULT, SX as FOG_SX, SY as FOG_SY, SZ as FOG_SZ, fogBuild, fogDraw, fogInit, fogSet, fogSide, fogState, fogVolume, saveFogSet, torch };

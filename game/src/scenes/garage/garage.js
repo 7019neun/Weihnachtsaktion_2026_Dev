@@ -6,7 +6,7 @@ import { I, MH, MW, addEnt, beginMap, endMap, fill, ground, hs, interact, solid 
 import { NOTE_COL } from '../garden/sprites.js';
 import { tr } from '../../engine/i18n.js';
 import { PROMPT } from '../../data/texts.js';
-import { BUILD, story } from '../../game/state.js';
+import { story } from '../../game/state.js';
 import { thinkShow, toast } from '../../game/hud.js';
 import { tone } from '../../engine/audio/synth.js';
 import { p, parts } from '../../game/player.js';
@@ -101,7 +101,6 @@ function buildGarage() {
   interact.push({ id: 'garexit', x: 7 * T, y: 10 * T + 2, r: 24 });
   return endMap('garage', GAR_IN);
 }
-BUILD.garage = buildGarage;
 SPAWN.garage = GAR_IN;
 Object.assign(PROMPT, {
   garage: { en: 'Open garage', de: 'Garage öffnen' }, garageL: { en: 'Try the door', de: 'Tür probieren' },
@@ -141,4 +140,4 @@ function garageUse(it) {
 }
 function garagePromptId(near) { return near.id === 'garage' ? (story.garageKey ? 'garage' : 'garageL') : near.id; }
 
-export { garagePromptId, garageUse, hamKeyTick, invSync };
+export { buildGarage, garagePromptId, garageUse, hamKeyTick, invSync };

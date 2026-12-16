@@ -99,6 +99,8 @@ Stuttgart picture, the four places and the travel rules.
 
 1. touch buttons for the scene (`padTick`), achievements;
 2. a mini-game is running: `minigameUpdate` / `minigameRender` (the registry) and the rhythm strip;
+   (Dec 16: the loop runs the active scene, `game/core/scenes.js`: each place is a `WalkScene`, each mini-game a
+   `MinigameScene`, `engine/core/Scene.js`)
    otherwise the walking scene: `update` (`game/update.js`) and `renderWalk` (`game/render/pipelines.js`): the renderer
    (`engine/gfx/Renderer.js`) runs the 'walk' pipeline, an ordered list of render passes (`game/render/walk-passes.js`);
    a mini-game runs the 'minigame' pipeline (its own drawing, the rhythm strip, the phone);
