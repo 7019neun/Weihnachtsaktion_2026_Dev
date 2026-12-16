@@ -16,10 +16,6 @@
 <link rel="preload" href="assets/fonts/KE2026-Bold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/KE2026-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/Cantus%20Heureta%20Variable%20v.0.4.0.woff2" as="font" type="font/woff2" crossorigin>
-<script>
-/* Thema vor dem ersten Zeichnen setzen, damit nichts aufblitzt */
-(function () { try { var t = localStorage.getItem('kf-theme'); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) {} try { var a = localStorage.getItem('kf-acc-v3'); document.documentElement.setAttribute('data-acc', /^[0abcde]$/.test(a) ? a : 'a'); } catch (e) { document.documentElement.setAttribute('data-acc', 'a'); } })();
-</script>
 <style>
 @font-face{font-family:'KE2026';src:url(assets/fonts/KE2026-Regular.woff2) format('woff2');font-weight:400;font-style:normal;font-display:swap}
 @font-face{font-family:'KE2026';src:url(assets/fonts/KE2026-Bold.woff2) format('woff2');font-weight:700;font-style:normal;font-display:swap}
@@ -31,22 +27,22 @@
   --sans: 'Cantus Heureta', 'KE2026', Inter, Helvetica, Arial, sans-serif;
   --mono: 'Cantus Heureta', 'KE2026', Inter, Helvetica, Arial, sans-serif;
   --ease: cubic-bezier(.2,.7,.2,1);
-  /* Akzent (Entwurf, Standard "Spektrum"): k1..k4 = Töne auf Schwarz, w1..w4 = dunklere Töne auf Weiß (Kontrast),
-     acc-on-k / acc-on-w = einfarbiger Textton, card-g = Verlauf der Weihnachtskarte. Varianten stehen weiter unten ([data-acc]). */
+  /* Akzent: Grau. k1..k3 = Töne auf Schwarz, w1..w3 = dunklere Töne auf Weiß (Kontrast),
+     acc-on-k / acc-on-w = einfarbiger Textton, card-g = Verlauf der Weihnachtskarte */
   --acc-ink: #000;
   --acc-ink-inv: #fff;
-  --k1: #7DF3D4; --k2: #7F9BFF; --k3: #FFD08F; --acc-on-k: #7F9BFF;
-  --w1: #00A87F; --w2: #3D5BE8; --w3: #D07A0E; --acc-on-w: #3D5BE8;
-  --card-g: linear-gradient(in oklab 150deg, #7DF3D4, #7F9BFF 52%, #FFD08F);
+  --k1: #8F969E; --k2: #F1F3F5; --k3: #B7BDC4; --acc-on-k: #C9CED4;
+  --w1: #4B525A; --w2: #9AA1A9; --w3: #646B74; --acc-on-w: #5A6169;
+  --card-g: linear-gradient(in oklab 150deg, #8F969E, #F1F3F5 52%, #B7BDC4);
   /* Fläche 1 trägt Hero, Leistungen, Kontakt; Fläche 2 die Abschnitte dazwischen */
   --s1: #000; --s1-fg: #fff; --s1-mute: #fff; --s1-line: #3A3A38; --s1-acc: var(--acc-on-k);
   --s2: #fff; --s2-fg: #000; --s2-mute: #000; --s2-line: #D9D9D9; --s2-acc: var(--acc-on-w);
   --s1-c1: var(--k1); --s1-c2: var(--k2); --s1-c3: var(--k3); --s1-c4: var(--k4);
   --s2-c1: var(--w1); --s2-c2: var(--w2); --s2-c3: var(--w3); --s2-c4: var(--w4);
   --disp: var(--sans);
-  /* Cursor: der Klangerfinder-Pfeil im Akzent-Verlauf, Spitze unten rechts */
+  /* Cursor: der Klangerfinder-Pfeil, über Klickbarem im Akzent-Verlauf; Spitze unten rechts */
   --cur: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='20 22 602 602'%3E%3Cpath d='M434.5 494.2L60 119.7L118.4 62.1L492.2 436.5L581.9 346L581.9 584L344.7 584Z' fill='%23fff' stroke='%23000' stroke-width='44' stroke-linejoin='round' paint-order='stroke'/%3E%3C/svg%3E") 26 26;
-  --cur-on: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='20 22 602 602'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%237DF3D4'/%3E%3Cstop offset='.52' stop-color='%237F9BFF'/%3E%3Cstop offset='1' stop-color='%23FFD08F'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M434.5 494.2L60 119.7L118.4 62.1L492.2 436.5L581.9 346L581.9 584L344.7 584Z' fill='url(%23g)' stroke='%23000' stroke-width='44' stroke-linejoin='round' paint-order='stroke'/%3E%3C/svg%3E") 26 26;
+  --cur-on: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='20 22 602 602'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%238F969E'/%3E%3Cstop offset='.52' stop-color='%23F1F3F5'/%3E%3Cstop offset='1' stop-color='%23B7BDC4'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M434.5 494.2L60 119.7L118.4 62.1L492.2 436.5L581.9 346L581.9 584L344.7 584Z' fill='url(%23g)' stroke='%23000' stroke-width='44' stroke-linejoin='round' paint-order='stroke'/%3E%3C/svg%3E") 26 26;
 }
 :root[data-theme="light"]{
   --cur: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='20 22 602 602'%3E%3Cpath d='M434.5 494.2L60 119.7L118.4 62.1L492.2 436.5L581.9 346L581.9 584L344.7 584Z' fill='%23000' stroke='%23fff' stroke-width='44' stroke-linejoin='round' paint-order='stroke'/%3E%3C/svg%3E") 26 26;
@@ -149,8 +145,6 @@ h2{font-weight:700;font-size:clamp(40px,6.4vw,96px);line-height:1;letter-spacing
 .snd:hover rect{fill:var(--s1-acc)}
 @keyframes eq{to{transform:scaleY(.35)}}
 @media (min-width:760px){.snd .sl{display:block}}
-.theme{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;background:none}
-.theme span{display:block;width:20px;height:20px;border-radius:50%;border:2px solid currentColor;background:linear-gradient(90deg,currentColor 50%,transparent 50%);transform:rotate(calc(var(--p,0) * 180deg))}
 @media (min-width:1000px){.nav ul{display:flex}}
 
 /* Hero */
@@ -288,56 +282,50 @@ footer .in{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-
 footer .meta{font-size:15px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 24px}
 footer .meta a{display:inline-flex;align-items:center;min-height:44px;text-underline-offset:.2em}
 
-/* ---- Akzent-Stile (Entwurf). Ohne data-acc-Block gilt der Standard "Spektrum" (a). ---- */
-[data-acc="0"]{--k1:#7D84B2;--k2:#7D84B2;--k3:#7D84B2;--acc-on-k:#7D84B2;--w1:#6D739B;--w2:#6D739B;--w3:#6D739B;--acc-on-w:#6D739B;--card-g:#7D84B2;--cur-on:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='20 22 602 602'%3E%3Cpath d='M434.5 494.2L60 119.7L118.4 62.1L492.2 436.5L581.9 346L581.9 584L344.7 584Z' fill='%237D84B2' stroke='%23000' stroke-width='44' stroke-linejoin='round' paint-order='stroke'/%3E%3C/svg%3E") 26 26}
-[data-acc="b"]{--w1:var(--k1);--w2:var(--k2);--w3:var(--k3);--acc-on-w:var(--acc-on-k);--card-g:linear-gradient(135deg,#7DF3D4 0 33.34%,#7F9BFF 0 66.67%,#FFD08F 0);--cur-on:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='20 22 602 602'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%237DF3D4'/%3E%3Cstop offset='.3334' stop-color='%237DF3D4'/%3E%3Cstop offset='.3334' stop-color='%237F9BFF'/%3E%3Cstop offset='.6667' stop-color='%237F9BFF'/%3E%3Cstop offset='.6667' stop-color='%23FFD08F'/%3E%3Cstop offset='1' stop-color='%23FFD08F'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M434.5 494.2L60 119.7L118.4 62.1L492.2 436.5L581.9 346L581.9 584L344.7 584Z' fill='url(%23g)' stroke='%23000' stroke-width='44' stroke-linejoin='round' paint-order='stroke'/%3E%3C/svg%3E") 26 26}
-[data-acc="e"]{--k1:#E5383B;--k2:#F6F1E7;--k3:#E5383B;--acc-on-k:#E5383B;--w1:var(--k1);--w2:var(--k2);--w3:var(--k3);--acc-on-w:var(--acc-on-k);--card-g:linear-gradient(#F6F1E7,#F6F1E7) 0 100%/100% 56% no-repeat,repeating-linear-gradient(45deg,#E5383B 0 10px,#F6F1E7 10px 20px);--cur-on:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='20 22 602 602'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0.16' y2='0.16' spreadMethod='repeat'%3E%3Cstop offset='0' stop-color='%23E5383B'/%3E%3Cstop offset='.5' stop-color='%23E5383B'/%3E%3Cstop offset='.5' stop-color='%23F6F1E7'/%3E%3Cstop offset='1' stop-color='%23F6F1E7'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M434.5 494.2L60 119.7L118.4 62.1L492.2 436.5L581.9 346L581.9 584L344.7 584Z' fill='url(%23g)' stroke='%23000' stroke-width='44' stroke-linejoin='round' paint-order='stroke'/%3E%3C/svg%3E") 26 26}
-[data-acc="e"] .k,[data-acc="e"] .w{--acc-g:repeating-linear-gradient(45deg,#E5383B 0 10px,#F6F1E7 10px 20px);--hit-g:repeating-linear-gradient(45deg,#E5383B 0 10px,#F6F1E7 10px 20px)}
-[data-acc="c"],[data-acc="d"]{--k1:#E5383B;--k2:#EDE6D6;--k3:#2BA36B;--acc-on-k:#E5383B}
-[data-acc="c"]{--w1:#C62828;--w2:#DDD3BC;--w3:#1B7F4E;--acc-on-w:#C62828;--card-g:linear-gradient(in oklab 150deg,#E5383B,#EDE6D6 52%,#2BA36B);--cur-on:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='20 22 602 602'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23E5383B'/%3E%3Cstop offset='.52' stop-color='%23EDE6D6'/%3E%3Cstop offset='1' stop-color='%232BA36B'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M434.5 494.2L60 119.7L118.4 62.1L492.2 436.5L581.9 346L581.9 584L344.7 584Z' fill='url(%23g)' stroke='%23000' stroke-width='44' stroke-linejoin='round' paint-order='stroke'/%3E%3C/svg%3E") 26 26}
-[data-acc="d"]{--w1:var(--k1);--w2:var(--k2);--w3:var(--k3);--acc-on-w:var(--acc-on-k);--card-g:linear-gradient(135deg,#E5383B 0 33.34%,#EDE6D6 0 66.67%,#2BA36B 0);--cur-on:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='20 22 602 602'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23E5383B'/%3E%3Cstop offset='.3334' stop-color='%23E5383B'/%3E%3Cstop offset='.3334' stop-color='%23EDE6D6'/%3E%3Cstop offset='.6667' stop-color='%23EDE6D6'/%3E%3Cstop offset='.6667' stop-color='%232BA36B'/%3E%3Cstop offset='1' stop-color='%232BA36B'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M434.5 494.2L60 119.7L118.4 62.1L492.2 436.5L581.9 346L581.9 584L344.7 584Z' fill='url(%23g)' stroke='%23000' stroke-width='44' stroke-linejoin='round' paint-order='stroke'/%3E%3C/svg%3E") 26 26}
-[data-acc="b"] .k,[data-acc="b"] .w,[data-acc="d"] .k,[data-acc="d"] .w{--acc-g:linear-gradient(90deg,var(--c1) 0 33.34%,var(--c2) 0 66.67%,var(--c3) 0)}
-[data-acc="b"] .strokes span:nth-child(3n+1) i.hit,[data-acc="d"] .strokes span:nth-child(3n+1) i.hit{background:var(--c1)}
-[data-acc="b"] .strokes span:nth-child(3n+2) i.hit,[data-acc="d"] .strokes span:nth-child(3n+2) i.hit{background:var(--c2)}
-[data-acc="b"] .strokes span:nth-child(3n) i.hit,[data-acc="d"] .strokes span:nth-child(3n) i.hit{background:var(--c3)}
-[data-acc="b"] .cases button[aria-selected="true"]:nth-child(3n+1) i,[data-acc="d"] .cases button[aria-selected="true"]:nth-child(3n+1) i{background:var(--c1)}
-[data-acc="b"] .svc li:nth-child(3n+1) .ln i,[data-acc="d"] .svc li:nth-child(3n+1) .ln i{background:var(--c1)}
-[data-acc="b"] .svc li:nth-child(3n+1) .ar,[data-acc="d"] .svc li:nth-child(3n+1) .ar{color:var(--c1)}
-[data-acc="b"] .cases button[aria-selected="true"]:nth-child(3n+2) i,[data-acc="d"] .cases button[aria-selected="true"]:nth-child(3n+2) i{background:var(--c2)}
-[data-acc="b"] .svc li:nth-child(3n+2) .ln i,[data-acc="d"] .svc li:nth-child(3n+2) .ln i{background:var(--c2)}
-[data-acc="b"] .svc li:nth-child(3n+2) .ar,[data-acc="d"] .svc li:nth-child(3n+2) .ar{color:var(--c2)}
-[data-acc="b"] .cases button[aria-selected="true"]:nth-child(3n) i,[data-acc="d"] .cases button[aria-selected="true"]:nth-child(3n) i{background:var(--c3)}
-[data-acc="b"] .svc li:nth-child(3n) .ln i,[data-acc="d"] .svc li:nth-child(3n) .ln i{background:var(--c3)}
-[data-acc="b"] .svc li:nth-child(3n) .ar,[data-acc="d"] .svc li:nth-child(3n) .ar{color:var(--c3)}
 .contact h2{font-size:clamp(40px,8vw,128px);letter-spacing:-.015em}
 
 /* ---- Akzent-Menü im Kopf (Entwurf) ---- */
 .top{position:relative}
-.accbtn{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;background:none;color:inherit}
-.accbtn span{display:block;width:20px;height:20px;border-radius:50%;border:2px solid currentColor;background:var(--card-g)}
-.accbtn[aria-expanded="true"] span{outline:2px solid currentColor;outline-offset:3px}
-.accpanel{position:absolute;z-index:100;top:100%;right:0;width:min(400px,100%);margin-top:6px;padding:20px 20px 16px;background:var(--s2);color:var(--s2-fg);box-shadow:0 0 0 1px var(--s2-line);display:grid;gap:2px}
-.accpanel[hidden]{display:none}
-.accpanel .ah{display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-weight:700;font-size:20px;line-height:1.2;margin:0 0 6px}
-.accpanel .ah small{font-weight:400;font-size:13px}
-.accpanel .opt{display:grid;grid-template-columns:56px minmax(0,1fr);column-gap:14px;align-items:center;width:100%;min-height:56px;padding:8px 10px;border:0;background:none;color:inherit;text-align:left;box-shadow:inset 0 0 0 1px transparent}
-.accpanel .opt:hover{box-shadow:inset 0 0 0 1px var(--s2-fg)}
-.accpanel .opt[aria-checked="true"]{background:var(--s2-fg);color:var(--s2);box-shadow:none}
-.accpanel .sw{grid-row:1/3;display:block;width:56px;height:24px}
-.accpanel .opt b{font-weight:700;font-size:16px;line-height:1.2}
-.accpanel .opt small{font-size:13px;line-height:1.3}
-.accpanel .an{margin:10px 0 0;font-size:13px;line-height:1.4}
-.accpanel .an:empty{display:none}
-@media (max-width:520px){.accbtn,.theme{width:38px}.nav{gap:0}}
+@media (max-width:520px){.nav{gap:0}}
+
+/* Startbildschirm: einmal tippen schaltet den Ton frei, startet die Dominokette und den Brief */
+.top{z-index:60}
+.tap{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:max(96px,env(safe-area-inset-top)) var(--pad) max(40px,env(safe-area-inset-bottom));background:rgba(0,0,0,.8);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#fff;cursor:var(--cur-on),pointer;transition:opacity .5s;-webkit-tap-highlight-color:transparent}
+.tap.gone{opacity:0;pointer-events:none}
+.tap[hidden]{display:none}
+.tap:focus-visible{outline:none}
+.tapin{display:grid;justify-items:center;gap:18px;text-align:center;max-width:24em}
+.tapk{width:clamp(48px,7vw,80px);height:clamp(48px,7vw,80px);animation:tapk 1.4s ease-in-out infinite}
+.tapk svg{width:100%;height:100%;fill:#fff;transform:rotate(45deg)}
+@keyframes tapk{0%,100%{transform:none}50%{transform:translateY(12px)}}
+.tap .t1{font-weight:700;font-size:clamp(30px,5vw,64px);line-height:1.05}
+.tap .t2{font-size:clamp(17px,1.6vw,22px);line-height:1.4}
+/* "Spiel starten" leuchtet nach der Dominokette: Glanz über den Knopf, Schallwellen gehen von ihm aus */
+.xcard .go{position:relative}
+.xcard .go::before{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.55) 50%,transparent 65%) -150% 0/250% 100% no-repeat;opacity:0;pointer-events:none}
+.xcard.lit .go::before{opacity:1;animation:gosheen 2.6s ease-in-out infinite}
+.xcard .go::after{content:"";position:absolute;inset:0;border:2px solid #000;opacity:0;pointer-events:none}
+.xcard.lit .go::after{animation:ring 1.8s ease-out infinite}
+@keyframes gosheen{0%,30%{background-position:-150% 0}100%{background-position:250% 0}}
+@keyframes ring{0%{opacity:.7;transform:scale(1)}100%{opacity:0;transform:scale(1.06,1.6)}}
+@media (prefers-reduced-motion:reduce){.tapk{animation:none}.xcard.lit .go::before,.xcard.lit .go::after{animation:none!important}}
 
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
-  .arrow i,.xcard,.xcard .go i,.cases button,.cp,.sp,.svc .ln,.svc .ln i,.svc .ar,.theme span{transition-duration:.01ms!important;transition-delay:0s!important}
+  .arrow i,.xcard,.xcard .go i,.cases button,.cp,.sp,.svc .ln,.svc .ln i,.svc .ar{transition-duration:.01ms!important;transition-delay:0s!important}
   .xcard .photo{transition:none!important}
 }
 </style>
 </head>
 <body>
+
+<div class="tap" id="tap" role="button" tabindex="0">
+  <div class="tapin">
+    <span class="tapk"><svg viewBox="20 22 602 602" aria-hidden="true"><path d="M434.5 494.2L60 119.7L118.4 62.1L492.2 436.5L581.9 346L581.9 584L344.7 584Z"/></svg></span>
+    <p class="t1" data-t="tap1">Tippen oder klicken zum Starten</p>
+    <p class="t2" data-t="tap2">Mit Ton! Am Handy bitte den Lautlos-Modus ausschalten.</p>
+  </div>
+</div>
 
 <div class="sec k hero">
   <div class="in">
@@ -354,10 +342,7 @@ footer .meta a{display:inline-flex;align-items:center;min-height:44px;text-under
           <button type="button" data-lang="de" aria-pressed="true">DE</button><span aria-hidden="true">|</span><button type="button" data-lang="en" aria-pressed="false">EN</button>
         </div>
         <button class="snd" id="snd" type="button" aria-pressed="false"><span class="sl" id="sndl"></span><svg viewBox="0 0 24 24" aria-hidden="true"><rect class="b1" x="2" y="12" width="3" height="10"/><rect class="b2" x="8" y="6" width="3" height="16"/><rect class="b3" x="14" y="9" width="3" height="13"/><rect class="b4" x="20" y="3" width="3" height="19"/><path class="x" d="M2.5 2.5L21.5 21.5"/></svg></button>
-        <button class="accbtn" id="accbtn" type="button" aria-expanded="false" aria-controls="accpanel" aria-label="Akzent-Stil wählen" title="Akzent-Stil wählen"><span aria-hidden="true"></span></button>
-        <button class="theme" id="theme" type="button"><span aria-hidden="true"></span></button>
       </nav>
-      <div class="accpanel" id="accpanel" role="radiogroup" aria-label="Akzent-Stil" hidden><p class="ah"><span>Akzent-Stil</span><small>Entwurf</small></p><button type="button" class="opt" role="radio" aria-checked="false" data-v="0"><i class="sw" style="background:#7D84B2"></i><b>Lavendelblau</b><small>Einfarbig, wie bisher</small></button><button type="button" class="opt" role="radio" aria-checked="false" data-v="a"><i class="sw" style="background:linear-gradient(in oklab 90deg,#7DF3D4,#7F9BFF 52%,#FFD08F)"></i><b>Spektrum, weich</b><small>Mint, Blau, Sand</small></button><button type="button" class="opt" role="radio" aria-checked="false" data-v="b"><i class="sw" style="background:linear-gradient(90deg,#7DF3D4 0 33.34%,#7F9BFF 0 66.67%,#FFD08F 0)"></i><b>Spektrum, hart</b><small>Mint, Blau, Sand</small></button><button type="button" class="opt" role="radio" aria-checked="false" data-v="c"><i class="sw" style="background:linear-gradient(in oklab 90deg,#E5383B,#EDE6D6 52%,#2BA36B)"></i><b>Weihnachten, weich</b><small>Rot, Off-White, Grün</small></button><button type="button" class="opt" role="radio" aria-checked="false" data-v="d"><i class="sw" style="background:linear-gradient(90deg,#E5383B 0 33.34%,#EDE6D6 0 66.67%,#2BA36B 0)"></i><b>Weihnachten, hart</b><small>Rot, Off-White, Grün</small></button><button type="button" class="opt" role="radio" aria-checked="false" data-v="e"><i class="sw" style="background:repeating-linear-gradient(45deg,#E5383B 0 10px,#F6F1E7 10px 20px)"></i><b>Zuckerstange</b><small>Rot und Weiß, diagonal gestreift</small></button><p class="an" id="accnote"></p></div>
     </header>
 
     <main>
@@ -511,7 +496,7 @@ footer .meta a{display:inline-flex;align-items:center;min-height:44px;text-under
     navWork: 'Projects', navServ: 'Services', navCont: 'Contact',
     h1: '<span>Dear friends</span><span>and partners,</span>',
     lead: 'Sound branding, voices, spaces and media installations. Built as a system, made to last for years.',
-    heroA: 'See our projects',
+    heroA: 'See our projects', tap1: 'Tap or click to start', tap2: 'With sound! On your phone, please switch off silent mode.',
     xLbl: 'Christmas 2026 · Our game', xTtl: 'Santa needs help.',
     xTxt: 'Santa has lost his jingle. Explore, record sounds and build him a new one.',
     play: 'Start the game', xHint: 'Sound on · Hold your phone sideways',
@@ -925,21 +910,6 @@ footer .meta a{display:inline-flex;align-items:center;min-height:44px;text-under
   });
   for (var sj = 1; sj < sTabs.length; sj++) $('sp' + sj).setAttribute('aria-hidden', 'true');
 
-  /* ---------- Hell und Dunkel ---------- */
-  var themeSp = Spring($('theme').firstChild, '--p', 14, 0.35, root.getAttribute('data-theme') === 'light' ? 1 : 0);
-  function themeUi() {
-    var light = root.getAttribute('data-theme') === 'light';
-    $('theme').setAttribute('aria-label', lang === 'en' ? (light ? 'Switch to dark mode' : 'Switch to light mode') : (light ? 'Zum dunklen Modus wechseln' : 'Zum hellen Modus wechseln'));
-    $('theme').title = lang === 'en' ? (light ? 'Dark' : 'Light') : (light ? 'Dunkel' : 'Hell');
-    var m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = light ? '#ffffff' : '#000000';
-  }
-  $('theme').addEventListener('click', function () {
-    var next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
-    root.setAttribute('data-theme', next);
-    themeSp.to(next === 'light' ? 1 : 0);
-    try { localStorage.setItem('kf-theme', next); } catch (e) {}
-    themeUi();
-  });
 
   /* ---------- Klang: ein Sample pro Strich ----------
      assets/audio/sampler/Domino1.wav … Domino24.wav gehören zu Strich 0 … 23. Sie sind schon gestimmt und werden
@@ -1440,7 +1410,7 @@ footer .meta a{display:inline-flex;align-items:center;min-height:44px;text-under
     draw();
     if (mode === 1) {
       if (W.still() && !todo.length) quiet += dt; else quiet = 0;
-      if (quiet > 0.3) { mode = 2; backT = setTimeout(goBack, BACK_DELAY); return; }
+      if (quiet > 0.3) { mode = 2; backT = setTimeout(goBack, BACK_DELAY); if (onDone) { var fd = onDone; onDone = null; fd(); } return; }
     }
     if (mode === 3 && home()) { reset(); return; }
     raf = requestAnimationFrame(tick);
@@ -1514,21 +1484,17 @@ footer .meta a{display:inline-flex;align-items:center;min-height:44px;text-under
      Alle Abschnitte liegen übereinander im selben Grid-Feld: das Feld hat immer die Höhe des längsten, nichts springt.
      Die Striche darunter stehen für die Abschnitte (anklickbar). Screenreader lesen den ganzen Text
      aus #ltSr (die Animation ist aria-hidden). Bei "weniger Bewegung" blenden die Abschnitte nur ein und aus. */
-  var LETTER = { /* "\n" = Zeilenumbruch im Abschnitt; die Anrede ist die Überschrift (h1) */
+  var LETTER = { /* "\n" = Zeilenumbruch in der Folie; die Anrede ist die Überschrift (h1) */
     de: ['vielen Dank für ein geniales 2026!\nGemeinsam mit euch haben wir 176 spannende Projekte absolviert.',
-      'Mit Projekt #177 sind wir leider nicht ganz fertig geworden.\nDaher brauchen wir dringend deine Hilfe:',
-      'Santa wurde gehackt!',
-      'Hilf uns und entdecke unser durchgeknalltes Weihnachtsabenteuer!'],
+      'Mit Projekt #177 sind wir leider nicht ganz fertig geworden.\nDaher brauchen wir dringend deine Hilfe:\nSanta wurde gehackt!\nHilf uns und entdecke unser durchgeknalltes Weihnachtsabenteuer!'],
     en: ['thank you for an amazing 2026!\nTogether with you, we completed 176 exciting projects this year.',
-      'Unfortunately, we didn’t quite manage to finish project #177.\nThat’s why we urgently need your help:',
-      'Santa has been hacked!',
-      'Help us out and discover our wild Christmas adventure!']
+      'Unfortunately, we didn’t quite manage to finish project #177.\nThat’s why we urgently need your help:\nSanta has been hacked!\nHelp us out and discover our wild Christmas adventure!']
   };
   var LT_STEP = 17.6, LT_CHAR = 448, LT_OUT = 520, LT_GAP = 240, LT_START = 600; /* mit dem CSS (ltch, .seg.out) abgestimmt */
-  var lt = { box: $('letter'), stage: $('ltStage'), sr: $('ltSr'), ticks: $('ltTicks'), i: 0, t: 0, lang: null };
+  var lt = { box: $('letter'), stage: $('ltStage'), sr: $('ltSr'), ticks: $('ltTicks'), i: 0, t: 0, lang: null, on: false };
   function ltBuild() {
     if (!lt.stage || lt.lang === lang) return;
-    var first = lt.lang == null, segs = LETTER[lang] || LETTER.de;
+    var segs = LETTER[lang] || LETTER.de;
     lt.lang = lang;
     lt.stage.innerHTML = segs.map(function (s) {
       var k = 0;
@@ -1546,7 +1512,12 @@ footer .meta a{display:inline-flex;align-items:center;min-height:44px;text-under
       b.addEventListener('click', function () { ltShow(n); });
     });
     clearTimeout(lt.t);
-    if (first) lt.t = setTimeout(function () { ltShow(0); }, LT_START); else ltShow(lt.i);
+    if (lt.on) ltShow(lt.i);
+  }
+  /* der Startbildschirm ist weg: der Brief beginnt */
+  function ltStart() {
+    if (lt.on || !lt.stage) return; lt.on = true;
+    clearTimeout(lt.t); lt.t = setTimeout(function () { ltShow(0); }, LT_START);
   }
   function ltShow(n) {
     clearTimeout(lt.t);
@@ -1578,9 +1549,43 @@ footer .meta a{display:inline-flex;align-items:center;min-height:44px;text-under
   }
   /* Tab im Hintergrund: anhalten; wieder sichtbar: den Abschnitt neu beginnen */
   document.addEventListener('visibilitychange', function () {
-    if (!lt.stage || lt.lang == null) return;
+    if (!lt.stage || !lt.on) return;
     if (document.hidden) clearTimeout(lt.t); else ltShow(lt.i);
   });
+
+  /* ---------- Startbildschirm: ein Tippen (oder der Ton-Schalter oben) schaltet den Ton frei, startet die Dominokette einmal
+     und den Brief; ist die Kette durch, leuchtet "Spiel starten" ---------- */
+  var onDone = null;
+  (function () {
+    var card = document.querySelector('.xcard'), tap = $('tap'), lit = false, started = false;
+    if (!tap) return;
+    function light() {
+      if (lit) return; lit = true;
+      card.classList.add('lit');
+      if (!muted && AC && AC.state === 'running') [12, 14, 17].forEach(function (k, j) { setTimeout(function () { clack(k, 0.8, 0.6); }, j * 110); });
+    }
+    function begin() {
+      if (started) return; started = true;
+      muted = false; try { localStorage.setItem('fp-snd', '1'); } catch (x) {}
+      unlock(); sndUi(true);
+      tap.classList.add('gone'); setTimeout(function () { tap.hidden = true; }, 600);
+      ltStart();
+      if (RM.matches) { light(); return; }
+      /* liegen die Dominos außerhalb des Bildschirms (Handy), erst hinscrollen */
+      var rb = strip.getBoundingClientRect(), off = rb.bottom > innerHeight || rb.top < 0;
+      if (off) strip.scrollIntoView({ block: 'end', behavior: 'smooth' });
+      setTimeout(function () {
+        onDone = light;
+        if (mode === 0) knock(0, 1, 3.2, false);
+        setTimeout(light, 9000);   /* zur Sicherheit, falls die Kette gestört wird */
+      }, off ? 800 : 350);
+    }
+    tap.addEventListener('pointerdown', function (e) { e.preventDefault(); begin(); });
+    tap.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); begin(); } });
+    tap.focus({ preventScroll: true });
+    /* auch der Ton-Schalter oben startet, wenn er den Ton einschaltet (sein eigener Klick-Handler läuft vorher) */
+    $('snd').addEventListener('click', function () { if (!muted) begin(); });
+  })();
 
   function apply() {
     root.lang = lang;
@@ -1589,7 +1594,7 @@ footer .meta a{display:inline-flex;align-items:center;min-height:44px;text-under
     document.querySelectorAll('.lang button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.lang === lang ? 'true' : 'false'); });
     document.title = lang === 'en' ? 'Klangerfinder · Dear friends and partners,' : 'Klangerfinder · Liebe Freunde und Partner,';
     strip.setAttribute('aria-label', lang === 'en' ? '24 strokes that fall like dominoes' : '24 Striche, die wie Dominosteine umfallen');
-    hintText(); advText(); renderChips(); renderWork(); themeUi(); sndUi(false); ltBuild();
+    hintText(); advText(); renderChips(); renderWork(); sndUi(false); ltBuild();
   }
   document.querySelectorAll('.lang button').forEach(function (b) {
     b.addEventListener('click', function () {
@@ -1599,25 +1604,6 @@ footer .meta a{display:inline-flex;align-items:center;min-height:44px;text-under
     });
   });
   apply();
-})();
-</script>
-<script>
-(function () {
-  var h = document.documentElement, btn = document.getElementById('accbtn'), panel = document.getElementById('accpanel'),
-      opts = panel.querySelectorAll('.opt'), note = document.getElementById('accnote');
-  function choose(v, save) {
-    h.setAttribute('data-acc', v);
-    opts.forEach(function (o) { o.setAttribute('aria-checked', o.dataset.v === v ? 'true' : 'false'); });
-    if (save) { try { localStorage.setItem('kf-acc-v3', v); } catch (e) {} }
-  }
-  function toggle(open) { panel.hidden = !open; btn.setAttribute('aria-expanded', open ? 'true' : 'false'); }
-  btn.addEventListener('click', function () { toggle(panel.hidden); });
-  opts.forEach(function (o) { o.addEventListener('click', function () { choose(o.dataset.v, true); }); });
-  document.addEventListener('click', function (e) { if (!panel.hidden && !panel.contains(e.target) && !btn.contains(e.target)) toggle(false); });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !panel.hidden) { toggle(false); btn.focus(); } });
-  choose(h.getAttribute('data-acc') || 'a', false);
-  function warn() { note.textContent = 'Cantus Heureta wurde nicht geladen. Die Datei muss unter assets/fonts/Cantus Heureta Variable v.0.4.0.woff2 liegen.'; }
-  if (document.fonts && document.fonts.load) { document.fonts.load('16px "Cantus Heureta"').then(function (r) { if (!r || !r.length) warn(); }, warn); }
 })();
 </script>
 </body>
