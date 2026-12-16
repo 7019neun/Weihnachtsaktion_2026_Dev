@@ -18,6 +18,7 @@ import { setNear } from '../../game/interact.js';
 import { finishRecord, ringPhone, startCall, startRecord } from '../../game/recording.js';
 import { devUnlock } from '../../debug/dev-menu.js';
 import { travelMap } from '../../game/travel-map.js';
+import { naveBack, naveLayout, naveLight, naveRadius } from './nave.js';
 
 /* ---------- Church: the rose window puzzle ----------
    Three rings of coloured glass (Dec 9: without the saints, the team figures that were on the panes). Each ring has one clear pane. Turn the rings until all three clear panes
@@ -153,17 +154,12 @@ function rwBell(cx, fy, m, bright) {
 }
 function rwRender() {
   const m = story.mg; if (!m) return;
-  const R = Math.max(32, Math.min(72, Math.floor((VH - 56) / 2))), cx = Math.floor(VW / 2), cy = R + 9,  /* centred (Dec 8; was 26 px to the right on narrow screens) */ fy = cy + R + 12;
+  const R = naveRadius(Math.max(32, Math.min(72, Math.floor((VH - 56) / 2)))), cx = Math.floor(VW / 2), cy = R + 9,  /* centred (Dec 8; was 26 px to the right on narrow screens); (Dec 16) small enough for the tall windows beside it */ fy = cy + R + 12;
   m.geo = { cx, cy, R };
   const lit = m.phase !== 'play' && m.phase !== 'demo', beamK = m.phase === 'beam' ? Math.min(1, m.bt / 1.1) : (lit ? 1 : 0);
-  // wall
-  tgR(0, 0, VW, VH, '#2d2940');
-  for (let y = 0; y < fy; y += 12) { tgR(0, y, VW, 1, '#37324d'); for (let x = ((y / 12) & 1) * 12; x < VW; x += 24) tgR(x, y, 1, 12, '#37324d'); }
-  tgR(0, 0, 14, fy, '#413b5a'); tgR(VW - 14, 0, 14, fy, '#413b5a'); tgR(14, 0, 2, fy, '#2a2639'); tgR(VW - 16, 0, 2, fy, '#2a2639'); tgR(2, 0, 2, fy, '#544c70'); tgR(VW - 4, 0, 2, fy, '#544c70');
-  // floor
-  tgR(0, fy, VW, VH - fy, '#5b4f5f');
-  for (let y = fy; y < VH; y += 8) for (let x = ((((y - fy) / 8) | 0) & 1) * 16 - 16; x < VW; x += 32) tgR(x, y, 16, 8, '#675a68');
-  tgR(0, fy, VW, 1, '#2a2639'); tgR(cx - 14, fy + 1, 28, VH - fy - 1, '#8a3a4a'); tgR(cx - 14, fy + 1, 2, VH - fy - 1, '#c9606e'); tgR(cx + 12, fy + 1, 2, VH - fy - 1, '#c9606e');
+  // (Dec 16) the nave round the window, in perspective: walls, the tall windows, the floor, pews, candelabra (scenes/church/nave.js)
+  const by = fy + 6, NV = naveLayout(cx, cy, R, fy, by);
+  naveBack(NV);
   // the window
   const RR = R + 5, Wd = RR * 2 + 1;
   if (!m.oc || m.oc[0].width !== Wd) { m.oc = mk(Wd, Wd); m.img = m.oc[1].createImageData(Wd, Wd); }
@@ -192,6 +188,10 @@ function rwRender() {
   }
   m.oc[1].putImageData(m.img, 0, 0);
   ctx.drawImage(m.oc[0], cx - RR, cy - RR);
+  // altar and its candles (their flames and light: the nave's light, below)
+  tgR(cx - 31, by + 8, 62, 12, '#8a7d70'); tgR(cx - 33, by + 6, 66, 3, '#cbbba5'); tgR(cx - 33, by + 6, 66, 1, '#e6dac6'); tgR(cx - 31, by + 19, 62, 1, '#5a5048');
+  for (const sx of [-26, 26]) { tgR(cx + sx - 1, by - 3, 3, 9, '#f6ecd9'); tgR(cx + sx - 1, by - 3, 1, 9, '#d8cdb8'); }
+  naveLight(NV, story.t); // (Dec 16) the light: shafts from the tall windows, dust in them, the candles (scenes/church/nave.js)
   // the goal (Dec 9; was a small marker and two arrows at the sides, which looked like "turn the whole window"):
   // one arrow at the bottom of the window, pointing down at the bell, where the clear panes must line up
   if (m.phase === 'play' || m.phase === 'demo') {
@@ -201,10 +201,7 @@ function rwRender() {
     for (let i = 0; i < 6; i++) { const w = 11 - i * 2; tgR(cx - (w >> 1) - 1, ay + 6 + i, w + 2, 1, INK); if (w > 0) tgR(cx - (w >> 1), ay + 6 + i, w, 1, Y); } // the head
     tgR(cx, ay + 12, 1, 1, INK);
   }
-  // altar and bell
-  const by = fy + 6;
-  tgR(cx - 31, by + 8, 62, 12, '#8a7d70'); tgR(cx - 33, by + 6, 66, 3, '#cbbba5'); tgR(cx - 33, by + 6, 66, 1, '#e6dac6'); tgR(cx - 31, by + 19, 62, 1, '#5a5048');
-  for (const sx of [-26, 26]) { tgR(cx + sx - 1, by - 3, 3, 9, '#f6ecd9'); tgR(cx + sx - 1, by - 3, 1, 9, '#d8cdb8'); const fl = 1 + (Math.floor(story.t * 9 + sx) & 1); tgR(cx + sx, by - 5 - fl, 1, 2 + fl, '#ffd25a'); tgR(cx + sx, by - 4, 1, 1, '#fff6c8'); }
+
   // the beam
   if (beamK > 0) {
     const y0 = cy + R - 1, y1 = by - 2, L = (y1 - y0) * beamK;

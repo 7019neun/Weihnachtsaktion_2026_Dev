@@ -1,6 +1,7 @@
 /* (Dec 16) Dome (game/objects/NPC.js), smoking a joint (hasCigarette: game/objects/components/Smoking.js) next to the office door
    until the meeting; then he is gone from the garden (his tile is free again). He stands in front of a lit window but is not lit
-   by it: glowMask gives his shape for the window glow to leave out (game/effects.js). His line and the door: scenes/colleagues.js. */
+   by it: glowMask gives his shape for the window glow to leave out (game/effects.js). His line and the door: scenes/colleagues.js.
+   (Dec 16) While he stands outside, the joint's glowing tip is a small light in the garden's lights (Smoking.shine); gone, it is out. */
 import { ctx } from '../../engine/canvas.js';
 import { cur, hs } from '../../engine/tilemap.js';
 import { story } from '../../game/state.js';
@@ -17,6 +18,7 @@ class Dome extends NPC {
     super.update(dt);
     const gone = !domeHere();
     if (gone !== !!this.gone) { this.gone = gone; if (cur.name === 'garden') hs[this.tile] = gone ? this.hs0 : Infinity; } // his tile: blocked while he stands there
+    const s = this.get(Smoking); if (s) { if (!gone && cur.name === 'garden' && cur.lights) s.shine(cur.lights); else s.out(); } // the tip's light
     if (gone) return;
     this.t += dt;
   }

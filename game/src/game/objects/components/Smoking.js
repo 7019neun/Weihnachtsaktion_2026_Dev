@@ -5,7 +5,11 @@
      breathed out of the mouth, blown to the side; lit by the torch and the windows, hidden behind what stands in front of it;
    - without: single pixels (engine/fx/Emitter.js), a little puff from the tip every ~0.55 s.
    The layout is in pixels from the character's feet (x, y on the screen): paper, tip, mouth ([dx, height]). The defaults are
-   Dome's joint, in his right hand. mask(): the shape for a light that must leave it out (the house's window glow). */
+   Dome's joint, in his right hand. mask(): the shape for a light that must leave it out (the house's window glow).
+   (Dec 16) The tip is a small light too (ember: engine/gfx/LightSet.js, kind 'ember'), lit once shine(lights) puts it in a scene's
+   lights (Dome outside: scenes/garden/Dome.js): the night cuts a little pool out of the dark round it and a faint red glow sits
+   on it (game/effects.js), and the GPU's air (the fog, the smoke round the tip) is lit by it; it pulses with the tip and flares up
+   on a drag. out() (and taking the component off) puts it out. */
 import { ctx } from '../../../engine/canvas.js';
 import { RM } from '../../../engine/i18n.js';
 import { Component } from '../../../engine/world/Component.js';
@@ -13,7 +17,9 @@ import { Emitter } from '../../../engine/fx/Emitter.js';
 import { Smoke3D } from '../../../engine/fx/Smoke3D.js';
 import { SMOKE_RAMP } from '../../../engine/fx/pixels.js';
 import { fogState, fogVolume } from '../../../engine/fx/volume-fog.js';
+import { Light } from '../../../engine/gfx/LightSet.js';
 
+const EMBER = { z: 13.5, R: [8, 15], col: [1, 0.42, 0.16] }; // the tip's light: its height, its reach (glowing … drawing on it), its colour
 const JOINT = [[4, -12], [5, -12], [6, -12], [6, -13], [7, -12], [7, -13], [8, -12], [8, -13], [9, -12], [9, -13], [9, -14]];
 
 class Smoking extends Component {
@@ -22,6 +28,21 @@ class Smoking extends Component {
     super();
     this.paper = o.paper || JOINT; this.cycle = o.cycle || 5.2; this.mouth = o.mouth || [1, 18];
     this.e2 = null; this.e3 = null; this.acc = 0; this.puffT = 0;
+    /** the tip as a light; in a scene's lights only between shine() and out() */
+    this.ember = new Light({ kind: 'ember', x: 0, y: 0, z: EMBER.z, R: 0, col: [0, 0, 0], a: 0 }); this.lit = null;
+  }
+  /** lights the tip in a scene's lights (a LightSet), if it is not lit there already */
+  shine(lights) { if (this.lit === lights) return; this.out(); lights.add(this.ember); this.lit = lights; }
+  /** puts the tip's light out */
+  out() { if (this.lit) { this.lit.remove(this.ember); this.lit = null; } }
+  detach() { this.out(); }
+  /** the light follows the tip and pulses with it: dim, glowing, bright while drawing on it (as draw() paints the tip) */
+  update(dt, n) {
+    if (!this.lit) return;
+    const L = this.ember, a = this.inhaling(n) ? 1 : RM || Math.floor(n.t * 2.5) % 3 ? 0.55 : 0.75;
+    L.x = n.x + 10.5; L.y = n.y + 1; L.sx = L.x; L.sy = L.y - L.z;          // where the smoke's thin stream starts (smoke3D)
+    L.a = a; L.R = EMBER.R[0] + (EMBER.R[1] - EMBER.R[0]) * (a - 0.55) / 0.45;
+    L.col = EMBER.col.map(c => c * (0.15 + 0.35 * a));   // gentle: the smoke round the tip is lit by the windows already
   }
   /** drawing on it (the first 0.9 s of each cycle; the owner's clock t) */
   inhaling(n) { return !RM && n.t % this.cycle < 0.9; }

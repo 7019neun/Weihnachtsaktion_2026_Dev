@@ -214,6 +214,10 @@ function drawFlashlight(cx, cy) {
   for (const L of lightsOf().kind('lantern')) { const x = L.sx - cx, y = L.sy - cy; if (x < -LAMP_R || x > VW + LAMP_R || y < -LAMP_R || y > VH + LAMP_R) continue;
     const gr = flG.createRadialGradient(x, y, 0, x, y, LAMP_R); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(0.35, 'rgba(0,0,0,.75)'); gr.addColorStop(0.7, 'rgba(0,0,0,.3)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
     flG.fillStyle = gr; flG.fillRect(x - LAMP_R, y - LAMP_R, LAMP_R * 2, LAMP_R * 2); }
+  // (Dec 16) ...a little round a cigarette's glowing tip (Dome's joint: game/objects/components/Smoking.js)
+  for (const L of lightsOf().kind('ember')) { const x = L.sx - cx, y = L.sy - cy, R = L.R; if (!(R > 0) || x < -R || x > VW + R || y < -R || y > VH + R) continue;
+    const gr = flG.createRadialGradient(x, y, 0, x, y, R); gr.addColorStop(0, 'rgba(0,0,0,' + 0.6 * L.a + ')'); gr.addColorStop(0.4, 'rgba(0,0,0,' + 0.25 * L.a + ')'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    flG.fillStyle = gr; flG.fillRect(x - R, y - R, R * 2, R * 2); }
   // (Dec 15) ...and round the house's lit windows, in the windows' own shape (not on Dome in front of them: windowLight)
   { const wl = windowLight(cx, cy); if (wl) { flG.globalAlpha = 0.85; flG.drawImage(wl.glow, 0, 0); flG.globalAlpha = 1; } }
   flG.globalCompositeOperation = 'source-over'; flG.imageSmoothingEnabled = false;
@@ -225,6 +229,7 @@ function drawFlashlight(cx, cy) {
     ctx.save(); ctx.imageSmoothingEnabled = true; ctx.globalAlpha = 0.24; ctx.drawImage(flM, 0, 0, sw * S, sh * S); ctx.restore();
   }
   drawLampGlow(cx, cy, 1.3); // the lanterns' warm glow over their pools of light
+  emberGlow(cx, cy);         // (Dec 16) and a cigarette tip's faint red glow
   if (on && !(Math.sin(flA) < 0 && Math.abs(Math.cos(flA)) < 0.45)) { /* hidden only when the beam points (nearly) straight up: then the torch is behind the player */
     // the torch, pixel by pixel; (Dec 16) not where something in front of the player covers it (a tree, a fence, a hen...)
     const tx = Math.round(hx), ty = Math.round(hy), fr = torchFront(), dot = (x, y, col) => { if (!coveredAt(fr, x + cx, y + cy)) { ctx.fillStyle = col; ctx.fillRect(x, y, 1, 1); } };
@@ -267,6 +272,16 @@ function drawLampGlow(cx, cy, k) {
     ctx.globalAlpha = 0.55; ctx.drawImage(wl.panes, 0, 0); ctx.globalAlpha = 1;
   }
   lanternGlow(lightsOf().kind('lantern'), cx, cy, k);
+}
+/* (Dec 16) a faint red-orange glow round each glowing cigarette tip (lights of kind 'ember': game/objects/components/Smoking.js),
+   as strong as the tip glows (L.a) */
+function emberGlow(cx, cy) {
+  for (const L of lightsOf().kind('ember')) {
+    const x = L.sx - cx, y = L.sy - cy, R = Math.round(L.R * 0.7); if (!(R > 0) || x < -R || x > VW + R || y < -R || y > VH + R) continue;
+    const gr = ctx.createRadialGradient(x, y, 0, x, y, R);
+    gr.addColorStop(0, 'rgba(255,130,64,' + 0.7 * L.a + ')'); gr.addColorStop(0.45, 'rgba(255,96,48,' + 0.25 * L.a + ')'); gr.addColorStop(1, 'rgba(255,80,40,0)');
+    ctx.fillStyle = gr; ctx.fillRect(x - R, y - R, R * 2, R * 2);
+  }
 }
 /* a warm glow round each lantern's glass and the glass shining (the garden's stair lanterns; Dec 16: the market's too). list: lights
    (engine/gfx/LightSet.js: where they appear, sx/sy) or plain points where the glass is drawn (x, y: the market's jump and run) */

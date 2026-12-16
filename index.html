@@ -925,11 +925,79 @@ footer .meta a{display:inline-flex;align-items:center;min-height:44px;text-under
     themeUi();
   });
 
-  /* ---------- Klang: Sinus-Plucks mit Hall, bis die eigenen Sounds da sind ----------
-     Skala D# Pygmy (1, 2, b3, 5, b7), aufsteigend von D#2. Pro Ton ein reiner Sinus-Pluck plus die Oktave darüber,
-     leicht gesättigt, dann trocken plus Raumhall (selbst erzeugte Impulsantwort, etwa 1,5 s). */
+  /* ---------- Klang: ein Sample pro Strich ----------
+     assets/audio/sampler/Domino1.mp3 … Domino24.mp3 gehören zu Strich 0 … 23. Sie sind schon gestimmt und werden
+     unverändert abgespielt (keine Transposition), nur mit Pegel aus dem Aufprall und etwas Panorama, sauber
+     (ohne Sättigung und Hall des Sinus-Plucks) über einen eigenen Limiter.
+     Bewusst ein schlanker Buffer-Player statt des wage-Samplers aus dem Spiel (game/src/engine/wage): dessen Kern
+     (ein Sample pro Oktave, kubisch transponiert) braucht es hier nicht, er liest 16-Bit-WAVs, und die Quellen des
+     Spiels gehen nicht mit online (game/tools/site.mjs). Übernommen sind seine Spielregeln: 3 ms Einblenden,
+     derselbe Strich erneut = die alte Stimme blendet in 20 ms aus (höchstens eine Stimme pro Strich).
+     Geladen wird nach dem Seitenaufbau im Leerlauf (bei Ton aus oder Datensparmodus erst beim ersten Klick).
+     Fehlt ein Sample (noch nicht geladen, file://, 404), klingt für diesen Strich der Sinus-Pluck weiter unten. */
   var AC = null, bus = null, noise = null, pending = null, muted = false;
   try { muted = localStorage.getItem('fp-snd') === '0'; } catch (e) {}
+  var SMP_N = 24, smp = [], smpRaw = [], smpBus = null, smpOn = false, smpDec = null, voices = [];
+  function smpUrl(i) { return 'assets/audio/sampler/Domino' + (i + 1) + '.mp3'; }
+  function smpFetch() {
+    if (smpOn || muted || !window.fetch || location.protocol === 'file:') return;
+    smpOn = true;
+    for (var i = 0; i < SMP_N; i++) (function (i) {
+      fetch(smpUrl(i)).then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+        .then(function (ab) { smpRaw[i] = ab; smpDecode(); }, function () {});
+    })(i);
+  }
+  /* Dekodieren geht schon vor dem ersten Klick (OfflineAudioContext); AudioBuffer gelten in jedem Kontext */
+  function smpDecoder() {
+    if (AC) return AC;
+    if (!smpDec) {
+      var O = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+      if (O) try { smpDec = new O(2, 1, 48000); } catch (e) {}
+    }
+    return smpDec;
+  }
+  function smpDecode() {
+    var d = smpDecoder(); if (!d) return; /* ohne OfflineAudioContext: ctx() dekodiert, sobald es den Kontext gibt */
+    smpRaw.forEach(function (ab, i) {
+      if (!ab) return; smpRaw[i] = null;
+      var ok = function (buf) { smp[i] = { b: buf, o: onset(buf) }; };
+      try { var pr = d.decodeAudioData(ab, ok, function () {}); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {}
+    });
+  }
+  /* MP3s beginnen mit etwa 47 ms Stille (Encoder-Vorlauf): ab dem Einsatz abspielen, damit Klang und Fall synchron sind */
+  function onset(buf) {
+    var L = buf.getChannelData(0), R = buf.numberOfChannels > 1 ? buf.getChannelData(1) : L, pk = 0, k, n;
+    for (k = 0; k < L.length; k++) pk = Math.max(pk, Math.abs(L[k]), Math.abs(R[k]));
+    n = Math.min(L.length, Math.floor(buf.sampleRate * 0.12));
+    for (k = 0; k < n; k++) if (Math.abs(L[k]) > pk * 0.02 || Math.abs(R[k]) > pk * 0.02) break;
+    return k < n ? Math.max(0, k / buf.sampleRate - 0.002) : 0;
+  }
+  function playSmp(a, i, p, amp) {
+    var s = smp[i], t = a.currentTime + 0.005, vel = Math.min(1, (0.8 + 0.25 * p) * (amp == null ? 1 : amp));
+    var old = voices[i];
+    if (old) { /* Retrigger wie im wage-Sampler: alte Stimme in 20 ms aus */
+      old.g.gain.cancelScheduledValues(t); old.g.gain.setValueAtTime(old.g.gain.value, t);
+      old.g.gain.linearRampToValueAtTime(0, t + 0.02);
+      try { old.s.stop(t + 0.03); } catch (e) {}
+    }
+    var src = a.createBufferSource(), g = a.createGain(), pan = a.createStereoPanner ? a.createStereoPanner() : null;
+    src.buffer = s.b;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vel, t + 0.003);
+    src.connect(g);
+    if (pan) { pan.pan.value = ((i / 23) * 2 - 1) * 0.6; g.connect(pan); pan.connect(smpBus); } else g.connect(smpBus);
+    var v = voices[i] = { s: src, g: g };
+    src.onended = function () { if (voices[i] === v) voices[i] = null; try { (pan || g).disconnect(); } catch (e) {} };
+    src.start(t, s.o);
+  }
+  function smpSoon() {
+    var c = navigator.connection; if (c && c.saveData) return;
+    if (window.requestIdleCallback) requestIdleCallback(smpFetch, { timeout: 3000 }); else setTimeout(smpFetch, 600);
+  }
+  if (document.readyState === 'complete') smpSoon(); else window.addEventListener('load', smpSoon);
+
+  /* Ersatz, solange ein Sample fehlt: Sinus-Plucks mit Hall.
+     Skala D# Pygmy (1, 2, b3, 5, b7), aufsteigend von D#2. Pro Ton ein reiner Sinus-Pluck plus die Oktave darüber,
+     leicht gesättigt, dann trocken plus Raumhall (selbst erzeugte Impulsantwort, etwa 1,5 s). */
   var PYGMY = [0, 2, 3, 7, 10], ROOT = 77.78; /* D#2 */
   function hz(i) { return ROOT * Math.pow(2, (PYGMY[i % 5] + 12 * Math.floor(i / 5)) / 12); }
   /* Raum statt Fläche: frühe Reflexionen (links und rechts verschieden), dann ein exponentiell abklingender,
@@ -979,6 +1047,10 @@ footer .meta a{display:inline-flex;align-items:center;min-height:44px;text-under
       var len = Math.floor(AC.sampleRate * 0.09), nb = AC.createBuffer(1, len, AC.sampleRate), nd = nb.getChannelData(0);
       for (var j = 0; j < len; j++) nd[j] = (Math.random() * 2 - 1) * Math.pow(1 - j / len, 2);
       noise = nb;
+      /* Sample-Bus: Pegel, dann ein Limiter, damit sich überlappende Ausklänge der Kette nicht übersteuern */
+      var lim = AC.createDynamicsCompressor(); lim.threshold.value = -6; lim.knee.value = 4; lim.ratio.value = 12; lim.attack.value = 0.002; lim.release.value = 0.25;
+      smpBus = AC.createGain(); smpBus.gain.value = 0.8; smpBus.connect(lim); lim.connect(AC.destination);
+      smpDecode();
       AC.onstatechange = function () {
         hintText(); sndUi(true);
         if (AC.state === 'running' && pending && performance.now() - pending.t < 400) clack(pending.i, pending.p);
@@ -992,16 +1064,18 @@ footer .meta a{display:inline-flex;align-items:center;min-height:44px;text-under
     var a = ctx(); if (!a) return;
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
     if (a.state !== 'running') a.resume().catch(function () {});
+    smpFetch();
   }
   ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'].forEach(function (ev) {
     document.addEventListener(ev, unlock, { passive: true });
   });
-  /* i = Strich 0..23, p = Fortschritt der Kette 0..1 (öffnet den Filter) */
+  /* i = Strich 0..23 (= Domino1..24.mp3), p = Fortschritt der Kette 0..1, amp = Aufprallstärke 0,55..1 */
   function clack(i, p, amp) {
     if (muted) return;
     p = Math.max(0, Math.min(1, p || 0));
     var a = ctx(); if (!a) return;
     if (a.state !== 'running') { pending = { i: i, p: p, t: performance.now() }; a.resume().catch(function () {}); return; }
+    if (smp[i] && smpBus) return playSmp(a, i, p, amp);
     var t = a.currentTime + 0.005, f = hz(i), vel = (0.8 + 0.25 * p) * (amp == null ? 1 : amp);
     var pan = a.createStereoPanner ? a.createStereoPanner() : null;
     if (pan) { pan.pan.value = (i / 23) * 2 - 1; pan.connect(bus); }
