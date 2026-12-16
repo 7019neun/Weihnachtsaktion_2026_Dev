@@ -14,6 +14,8 @@ import { dlg } from './dialog.js';
 import { HOUSE_LIGHTS, STAIR_LAMPS, train } from '../scenes/garden/map.js';
 import { MARKET_LAMPS } from '../scenes/market/map.js';
 import { drawGift } from './gift.js';
+import { torch } from './fog-gl.js';
+import { Snowfall } from './pixfx.js';
 
 /* ---------- gloom, fog and the rainbow ---------- */
 let RBC = null;
@@ -43,11 +45,17 @@ function snowInit() {
 function snowKick(dx, dy) {
   for (const f of SNOW.f) { const r = 0.5 + Math.random() * 0.9; f.vx += dx * (16 + 14 * Math.random()) * f.z * r; f.vy += dy * (8 + 8 * Math.random()) * f.z + (Math.random() - 0.5) * 10 * f.z; }
 }
-function drawSnow() {
+/* (Dec 16) camX, camY: the minigame's camera, if it has one: the flakes then stay where they are in its world when it moves
+   (they are shifted back by how far it moved) instead of sliding along with the screen */
+function drawSnow(camX = null, camY = null) {
   const now = performance.now(), dt = Math.min(0.05, Math.max(0, (now - (SNOW.last || now)) / 1000)); SNOW.last = now;
   if (SNOW.w !== VW || SNOW.h !== VH) snowInit();
+  const cam = camX !== null;
+  if (cam) { const dx = SNOW.camX == null ? 0 : camX - SNOW.camX, dy = SNOW.camY == null ? 0 : (camY || 0) - SNOW.camY; SNOW.camX = camX; SNOW.camY = camY || 0;
+    if (Math.abs(dx) < 80 && Math.abs(dy) < 80) for (const f of SNOW.f) { f.x -= dx; f.y -= dy; } }
+  else SNOW.camX = SNOW.camY = null;
   SNOW.t += dt; SNOW.cd = Math.max(0, SNOW.cd - dt);
-  const live = !(menuOpen || ovOpen), mv = live && !RM && !!p.moving, vx = mv ? (p.vx || 0) : 0, vy = mv ? (p.vy || 0) : 0;
+  const live = !(menuOpen || ovOpen), mv = live && !RM && !!p.moving, vx = mv && !cam ? (p.vx || 0) : 0, vy = mv && !cam ? (p.vy || 0) : 0;
   const key = mv ? Math.sign(Math.round(vx)) + ',' + Math.sign(Math.round(vy)) : '';
   if (mv && (!SNOW.was || key !== SNOW.key) && SNOW.cd <= 0) { snowKick(vx ? -Math.sign(vx) : (Math.random() < 0.5 ? -0.5 : 0.5), vy ? -Math.sign(vy) * 0.6 : 0); SNOW.cd = 0.25; }
   SNOW.was = mv; SNOW.key = key;
@@ -64,6 +72,18 @@ function drawSnow() {
     ctx.fillRect(Math.round(f.x), Math.round(f.y), s, s);
   }
   ctx.globalAlpha = 1;
+}
+/* (Dec 16) the walking scenes' snow, in the world (game/pixfx.js Snowfall): each flake falls from a height to the ground, stays put
+   when the camera moves, and is hidden behind what stands in front of it where the map has a height map (the garden: heightAt) */
+let SNOWF = null, snowCam = null, snowLast = 0;
+function drawSnowWorld(cx, cy) {
+  const n = Math.max(30, Math.min(96, Math.round(VW * VH / (RM ? 1800 : 900))));
+  if (!SNOWF || SNOWF.N !== n) SNOWF = new Snowfall(n);
+  if (snowCam && (Math.abs(cx - snowCam[0]) > 160 || Math.abs(cy - snowCam[1]) > 160)) SNOWF.ready = false; // a new place: snow all over it at once
+  snowCam = [cx, cy];
+  const now = performance.now(), dt = Math.min(0.05, Math.max(0, (now - (snowLast || now)) / 1000)); snowLast = now;
+  SNOWF.step(menuOpen || ovOpen ? 0 : dt, cx, cy, VW, VH, p, RM);
+  SNOWF.draw(cx, cy, ctx, cur.heightAt || null);
 }
 /* Ari's call: a little smartphone next to the player's head is where her speech bubbles come from (Nov 10) */
 const callOn = () => dlg.open && dlg.lines === SCENES.phone;
@@ -164,7 +184,9 @@ function drawFlashlight(cx, cy) {
   // the beam follows where the player moves: the joystick's exact angle on phones, the movement direction (diagonals too) on keys
   const mv = Math.hypot(p.vx || 0, p.vy || 0) > 1, want = stickAng !== null && stk ? stickAng : mv ? Math.atan2(p.vy, p.vx) : (flA ?? FL_DIR[p.dir] ?? Math.PI / 2);
   if (flA === null) flA = want; else { let d = want - flA; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; flA += d * 0.25; }
-  const on = flBeamOn(), px0 = p.x - cx, py0 = p.y - (p.z || 0) - cy - 10, ca = Math.cos(flA), sa = Math.sin(flA), hx = px0 + ca * 5, hy = py0 + 1 + sa * 4, bx = hx + ca * 2, by = hy + sa * 2; // the cone comes out of the torch's lamp; it rises with the player when he jumps (p.z, Dec 3)
+  const on = flBeamOn();
+  torch.on = on ? 1 : 0; torch.a = flA; torch.x = p.x + Math.cos(flA) * 5; torch.y = p.y + Math.sin(flA) * 4; torch.z = 10 + (p.z || 0); // (Dec 16) for the fog (game/fog-gl.js)
+  const px0 = p.x - cx, py0 = p.y - (p.z || 0) - cy - 10, ca = Math.cos(flA), sa = Math.sin(flA), hx = px0 + ca * 5, hy = py0 + 1 + sa * 4, bx = hx + ca * 2, by = hy + sa * 2; // the cone comes out of the torch's lamp; it rises with the player when he jumps (p.z, Dec 3)
   /* (Dec 15) a soft, warm light instead of the crisp pixel beam: the beam (a cone ending in a round spot, a little spill
      round the torch) is drawn at 1/FL_SOFT of the size and scaled up smoothly, which blurs its edges; that soft shape
      takes the night away (a dimmer outer part, a brighter core) and tints what it lights a cosy yellow. The lanterns at
@@ -255,11 +277,13 @@ function lanternGlow(list, cx, cy, k) {
 function drawFX(cx, cy) {
   drawCallPhone(cx, cy);
   const gl = story.gloom, outdoor = cur.name === 'garden' || cur.name === 'market' || cur.name === 'station' || cur.name === 'forest';
-  if (darkStart()) drawFlashlight(cx, cy); else flA = null;
+  if (darkStart()) drawFlashlight(cx, cy); else { flA = null; torch.on = 0; }
+  // (Dec 16) a map's air over the night (the garden's opening: the volumetric fog, game/fog-gl.js); it replaces the old mist bands
+  const fogged = !!(cur.afterNight && cur.afterNight(cx, cy));
   if (outdoor && gl > 0.01) {
     if (!darkStart()) { ctx.globalAlpha = 0.32 * gl; ctx.fillStyle = '#2c2468'; ctx.fillRect(0, 0, VW, VH); }
     ctx.globalAlpha = 0.17 * gl; ctx.fillStyle = '#e8e4f6';
-    for (let i = 0; i < 9; i++) {
+    if (!fogged) for (let i = 0; i < 9; i++) {
       const w = 80 + (i * 37) % 70, h = 8 + (i * 13) % 7, sp = 3 + (i % 3) * 2, x = ((i * 83 + story.t * sp) % (VW + 2 * w)) - w, y = 10 + ((i * 47) % Math.max(20, VH - 24));
       for (let j = 0; j < h; j++) { const dy = (j - (h - 1) / 2) / (h / 2), hw = Math.round(Math.sqrt(Math.max(0, 1 - dy * dy)) * w / 2); ctx.fillRect(Math.round(x + w / 2 - hw), y + j, hw * 2, 1); }
     }
@@ -267,7 +291,7 @@ function drawFX(cx, cy) {
   }
   if (cur.name === 'market' && !story.mg) lanternGlow(MARKET_LAMPS, cx, cy, 1.8); // (Dec 16) the market's lanterns are lit, like the garden's
   if (lampsOn() && !darkStart()) drawLampGlow(cx, cy, 1.8); // the lanterns stay on in the dark garden after the night (game/effects.js)
-  if (outdoor) drawSnow();
+  if (outdoor) drawSnowWorld(cx, cy); // (Dec 16) in the world, no longer on the screen
   if (story.rainbow > 0.01 && cur.name === 'garden') { ctx.globalAlpha = 0.55 * story.rainbow; const rb = rainbowCanvas(); ctx.drawImage(rb, -cx, Math.round(RB_FOOT - rb.height - cy)); ctx.globalAlpha = 1; }
   drawGift(cx, cy); // Santa's bell at the ending (game/gift.js)
 }

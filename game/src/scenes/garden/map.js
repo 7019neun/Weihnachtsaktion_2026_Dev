@@ -1,5 +1,7 @@
 /* The garden map. */
-import { T, ctx } from '../../engine/canvas.js';
+import { T, VH, VW, ctx } from '../../engine/canvas.js';
+import { buildAtmos, drawAtmos, drawAtmosGL, gpu } from './atmos.js';
+import { Emitter, SMOKE_RAMP } from '../../game/pixfx.js';
 import { RM } from '../../engine/i18n.js';
 import { mk } from '../../engine/gfx.js';
 import { I, MH, MW, actors, addEnt, beginMap, endMap, ents, fill, ground, hs, interact, solid } from '../../engine/tilemap.js';
@@ -7,7 +9,7 @@ import { tree } from '../../sprites/objects.js';
 import { HOUSE_SIGN } from '../../sprites/house-data.js';
 import { BIG_PINE, GRASS, HAMMOCK_TREES, POTTED, UNDER, XMAS_HALF, placeBush, placePlant, placeXmas } from '../../sprites/trees.js';
 import { HOUSE_GLOWS, penFence, penFenceV, penGateOpen, penGateShut } from './sprites.js';
-import { BENCH, CAT_DARK, ENYAQ, GARAGE1, GARAGE2, GATE_C, GIFT1, GIFT2, CHIMNEY, GARDEN_DOOR, HOUSE_WALL_Y, smokePuff, snowPatch, HAMMOCK, HOUSE_TOP, HOUSE_X, HAMMOCK_CLOTH, HENHOUSE, LAMP, LIE, MOUNDS, OFFICE, PERCH_Y, REEDS, ROOST, ROOST_TOP, ROOST_X, SLOT_X, SNOWMAN, TRAIN_S, mkFence, mkFenceV } from './sprites.js';
+import { BENCH, CAT_DARK, ENYAQ, GARAGE1, GARAGE2, GATE_C, GIFT1, GIFT2, CHIMNEY, GARDEN_DOOR, HOUSE_WALL_Y, snowPatch, HAMMOCK, HOUSE_TOP, HOUSE_X, HAMMOCK_CLOTH, HENHOUSE, LAMP, LIE, MOUNDS, OFFICE, PERCH_Y, REEDS, ROOST, ROOST_TOP, ROOST_X, SLOT_X, SNOWMAN, TRAIN_S, mkFence, mkFenceV } from './sprites.js';
 import { p } from '../../game/player.js';
 import { buildFrames } from '../../sprites/player.js';
 import { DOME_PAL } from '../office/map.js';
@@ -15,19 +17,22 @@ import { drawRoostExtras } from './finale.js';
 import { story } from '../../game/state.js';
 import { sbCollect, sbDraw, sbGot, sbPoof, sbPrepare } from '../../game/silver-bells.js';
 
-/* (Dec 15) smoke from the house's chimney: a puff every 0.5 s, each rising and drifting right for 4.5 s while it grows and fades.
-   Worked out from the clock (no state); drawn right after the house. None with reduced motion. */
+/* (Dec 15/16) smoke from the house's chimney, made of single pixels (game/pixfx.js): a steady stream from the flue pipe plus a
+   puff now and then, rising and drifting right; the pixels start big and white and thin out small and grey as the smoke spreads.
+   Drawn right after the house. None with reduced motion. */
+const CHIMNEY_SMOKE = new Emitter({ max: 520, life: [3.2, 4.6], vx: [-2, 4], vy: [-16, -10], wind: 5, sway: 2.5, swayF: 1.1, drag: 0.12, diffuse: 9,
+  spread: 1.2, s0: [3, 4.4], s1: [0, 1.4], fadeIn: 0.06, fadeOut: 0.45, ramp: SMOKE_RAMP });
+let chimneyPuff = 0;
+function chimneyEmit(dt) {
+  CHIMNEY_SMOKE.stream(CHIMNEY.x + 2, CHIMNEY.y - 3, 70, dt);
+  chimneyPuff -= dt; if (chimneyPuff <= 0) { chimneyPuff = 0.5 + Math.random() * 0.4; CHIMNEY_SMOKE.puff(CHIMNEY.x + 2, CHIMNEY.y - 4, 26); }
+}
 function chimneySmoke(cx, cy) {
-  if (RM) return;
-  const now = performance.now() / 1000, EVERY = 0.5, LIFE = 4.5;
-  for (let k = Math.floor(now / EVERY), i = 0; i < LIFE / EVERY + 1; i++, k--) {
-    const a = now - k * EVERY, f = a / LIFE; if (f > 1) continue;
-    const wob = Math.sin(k * 1.7 + a * 1.3) * 2;
-    const x = CHIMNEY.x + 2 + a * 3 + a * a * 0.7 + wob, y = CHIMNEY.y - 3 - a * 7;
-    const s = smokePuff(2 + Math.floor(f * 5)); ctx.globalAlpha = Math.max(0, Math.min(1, 1.5 * (1 - f)) * Math.min(1, a * 8));
-    ctx.drawImage(s, Math.round(x - cx - s.width / 2), Math.round(y - cy - s.height / 2));
-  }
-  ctx.globalAlpha = 1;
+  if (gpu()) return;   // (Dec 16) with WebGL2 the chimney's smoke is a baked 3D plume in the GPU's air (game/fog-gl.js)
+  const dt = CHIMNEY_SMOKE.tick();
+  if (!RM) chimneyEmit(dt);
+  CHIMNEY_SMOKE.step(dt);
+  CHIMNEY_SMOKE.draw(cx, cy);
 }
 
 /* ---------- the garden ---------- */
@@ -118,6 +123,7 @@ function buildGarden() {
   // (Dec 15) Nico's new house (2x): in the middle, its walls ending on the grass right behind the pavement (y 138), the chimney above the
   // map's top edge. Sorted from row 9 on, so you stand in front of it on terrace row 9; rows 2..8 under its walls (tiles 5..16) are solid
   const house = addEnt(OFFICE, HOUSE_X, HOUSE_TOP, 9 * T, 'house', HOUSE_X + Math.round(OFFICE.width / 2)); solid(5, 2, 12, 7, Infinity);
+  house.hBase = HOUSE_WALL_Y; // (Dec 16) its walls stand on 138 (the fog's height map); 9 * T is only where it sorts
   house.after = chimneySmoke;
   HOUSE_LIGHTS.length = 0; HOUSE_GLOWS.forEach(L => HOUSE_LIGHTS.push({ ...L, x: HOUSE_X + L.x, y: HOUSE_TOP + L.y }));
   // (Dec 15) snow blown onto the pavers around the house: [x, y (its middle, px), w, h]
@@ -172,6 +178,14 @@ function buildGarden() {
   const m = endMap('garden', { x: 11 * T, y: 40 * T + 13, dir: 'u' });
   // (Dec 15) the forest floor above the map's top edge (48 px), for when the camera pans up to the chimney: the top rows' ground, repeated
   { const [c, g] = mk(m.world.width, 48); for (let y = 48 - 32; y > -32; y -= 32) g.drawImage(m.world, 0, 0, m.world.width, 32, 0, y, m.world.width, 32); m.above = c; }
+  // (Dec 16) the opening scene's mist: clouds and haze made now, ground fog live (scenes/garden/atmos.js)
+  // (Dec 16) the air: the lights that light the fog, on the ground (x, y) at their height (z): the lanterns' glass, the windows
+  const fogLights = [
+    ...STAIR_LAMPS.map(L => ({ x: L.x, y: L.y + 20.5, z: 20.5, R: 44, col: [0.95, 0.68, 0.30] })),
+    ...HOUSE_LIGHTS.map(W => ({ x: W.x + W.w / 2, y: HOUSE_WALL_Y + 3, z: HOUSE_WALL_Y - (W.y + W.h / 2), R: Math.max(W.w, W.h) * 0.6 + 26, col: [0.62, 0.45, 0.20] }))];
+  const HM = buildAtmos(MW * T, MH * T, m.ents, fogLights, { x: CHIMNEY.x + 2, y: HOUSE_WALL_Y, z: HOUSE_WALL_Y - (CHIMNEY.y - 3) });
+  m.onAir = (cx, cy) => drawAtmos(cx, cy, VW, VH); m.afterNight = drawAtmosGL; m.heightAt = HM.at; // (the snow: game/effects.js)
+  if (!gpu() && !RM && !CHIMNEY_SMOKE.n) CHIMNEY_SMOKE.prewarm(4, chimneyEmit); // (Dec 16) without WebGL2: the pixel smoke, already going when you arrive
   return m;
 }
 

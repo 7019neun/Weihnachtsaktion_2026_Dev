@@ -39,6 +39,7 @@ function render() {
     if (q.spr) { ctx.globalAlpha = Math.min(1, q.life / q.max * 2); ctx.drawImage(q.spr, Math.round(q.x - cx) - 3, Math.round(q.y - cy)); ctx.globalAlpha = 1; }
     else { ctx.fillStyle = q.life > q.max * 0.5 ? '#ffffff' : '#dfe8f4'; const s = q.life > 0.2 ? 2 : 1; ctx.fillRect(Math.round(q.x - cx), Math.round(q.y - cy), s, s); }
   }
+  if (cur.onAir) cur.onAir(cx, cy); // (Dec 16) a map's air over everyone, under the night (the garden's opening: mist, scenes/garden/atmos.js)
   drawFX(cx, cy);
   drawGear();
   if (showHB) drawDebug(cx, cy);

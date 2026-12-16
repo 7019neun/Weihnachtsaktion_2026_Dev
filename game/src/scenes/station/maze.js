@@ -536,7 +536,7 @@ function mzRender() {
   if (cy > 0 && m.phase !== 'win') { const ax = ox + mz_GOAL.x * MZ_TS + 8 - 4, lab = tr({ en: 'Ladder', de: 'Leiter' }), lw = arcTextW(lab, 1), b2 = RM ? 0 : Math.round(Math.sin(m.t * 5) * 1.5);
     ctx.globalAlpha = 0.75 + 0.25 * Math.sin(m.t * 4); for (let i = 0; i < 5; i++) { mzR(ctx, ax + i, 3 + (4 - i) + b2, 2, 2, '#ffe14d'); mzR(ctx, ax + 8 - i, 3 + (4 - i) + b2, 2, 2, '#ffe14d'); }
     ctx.globalAlpha = 1; ctx.fillStyle = 'rgba(13,12,24,.75)'; ctx.fillRect(ax + 5 - Math.round(lw / 2) - 3, 11, lw + 6, 9); arcText(ctx, lab, ax + 5 - Math.round(lw / 2), 13, '#ffe14d', 1); }
-  drawSnow();
+  drawSnow(-ox, cy); // (Dec 16) the snow stays in the world when the camera moves
   if (story.fade > 0) { ctx.globalAlpha = Math.min(1, story.fade); ctx.fillStyle = INK; ctx.fillRect(0, 0, VW, VH); ctx.globalAlpha = 1; }
 }
 /* ==========================================================================================

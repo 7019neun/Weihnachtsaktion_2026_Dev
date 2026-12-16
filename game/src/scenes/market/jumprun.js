@@ -376,7 +376,7 @@ function mgRender() {
   // hearts and bells
   { const hx = Math.round(VW / 2) - 8; ctx.drawImage(S.heartOn, hx, 4); mgNum(m.hp, hx + 13, 6, '#f6ecd9'); } // lives (Dec 10: the silver bells have no counter on screen)
   p.x = px0; p.y = py0; p.z = 0; p.vx = m.vx; p.vy = 0; p.moving = Math.abs(m.vx) > 3 && m.phase === 'play'; p.dir = m.dir; view.cx = 0; view.cy = 0;
-  drawSnow();
+  drawSnow(cx, -Math.round(m.cy || 0)); // (Dec 16) the snow stays in the world when the camera moves
   if (story.fade > 0) { ctx.globalAlpha = Math.min(1, story.fade); ctx.fillStyle = INK; ctx.fillRect(0, 0, VW, VH); ctx.globalAlpha = 1; }
 }
 let mgTrumpetFlip = null;

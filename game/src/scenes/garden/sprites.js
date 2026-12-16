@@ -247,16 +247,6 @@ function moundSpr(w, h) {
   });
 }
 const MOUNDS = [moundSpr(16, 11), moundSpr(15, 10), moundSpr(16, 12)];
-/* (Dec 15) chimney smoke: soft round puffs, sizes 3..11 px, a cool grey that reads against the snowy forest (drawn with fading alpha by the house) */
-const SMOKE = [3, 4, 5, 7, 8, 9, 11].map(d => {
-  const [c, g] = mk(d, d), m = (d - 1) / 2;
-  for (let y = 0; y < d; y++) for (let x = 0; x < d; x++) {
-    const q = ((x - m) ** 2 + (y - m) ** 2) / ((d / 2) ** 2); if (q > 1) continue;
-    px(g, x, y, q > 0.72 ? '#565d70' : y > m + d * 0.15 && q > 0.3 ? '#6e7588' : (x < m && y < m && q > 0.3) ? '#b4bac7' : '#8c93a5');
-  }
-  return c;
-});
-const smokePuff = k => SMOKE[Math.max(0, Math.min(SMOKE.length - 1, k))];
 /* (Dec 15) a flat patch of snow lying on the pavers (kind 'decal': baked into the ground), a ragged blob with a soft blue shade along its lower edge */
 function snowPatch(w, h, seed) {
   const [c, g] = mk(w, h), cx = (w - 1) / 2, cy = (h - 1) / 2;
@@ -335,4 +325,4 @@ const CAT_DARK = tint(R.catDark, () => catSet({ c: K2, a: K4, e: K10 })), CAT_LI
 const ZSPR = sprite(5, 5, g => { r(g, 0, 0, 4, 1, K10); px(g, 3, 1, K10); px(g, 2, 2, K10); px(g, 1, 3, K10); r(g, 0, 4, 4, 1, K10); });
 const BED = tint(R.bed, () => sprite(28, 14, g => { r(g, 2, 4, 24, 9, K4); r(g, 4, 2, 20, 3, K4); r(g, 4, 4, 20, 7, K7); r(g, 2, 11, 24, 2, K3); r(g, 4, 2, 20, 1, K8); px(g, 6, 7, K6); px(g, 12, 8, K6); px(g, 18, 7, K6); }));
 
-export { HOUSE_GLOWS, penFence, penFenceV, penGateOpen, penGateShut, CHIMNEY, HOUSE_WALL_Y, smokePuff, snowPatch, GARDEN_DOOR, HOUSE_BASE_Y, HOUSE_TOP, HOUSE_X, BED, BENCH, BOARD, CAT_DARK, CAT_LIGHT, CHAIR, DESK, ENYAQ, GARAGE1, GARAGE2, GATE_C, GATE_O, GIFT1, GIFT2, GIFT3, HAMMOCK, HAMMOCK_CLOTH, HENHOUSE, LAMP, LIE, MOUNDS, NOTES, NOTE_COL, OFFICE, PERCH_Y, PLANT, REEDS, ROOST, ROOST_TOP, ROOST_X, SHELF, SLOT_X, SNOWMAN, TABLE, TRAIN_S, TRAIN_W, TRAIN_X, WIN, ZSPR, ZZ, mkFence, mkFenceV };
+export { HOUSE_GLOWS, penFence, penFenceV, penGateOpen, penGateShut, CHIMNEY, HOUSE_WALL_Y, snowPatch, GARDEN_DOOR, HOUSE_BASE_Y, HOUSE_TOP, HOUSE_X, BED, BENCH, BOARD, CAT_DARK, CAT_LIGHT, CHAIR, DESK, ENYAQ, GARAGE1, GARAGE2, GATE_C, GATE_O, GIFT1, GIFT2, GIFT3, HAMMOCK, HAMMOCK_CLOTH, HENHOUSE, LAMP, LIE, MOUNDS, NOTES, NOTE_COL, OFFICE, PERCH_Y, PLANT, REEDS, ROOST, ROOST_TOP, ROOST_X, SHELF, SLOT_X, SNOWMAN, TABLE, TRAIN_S, TRAIN_W, TRAIN_X, WIN, ZSPR, ZZ, mkFence, mkFenceV };
