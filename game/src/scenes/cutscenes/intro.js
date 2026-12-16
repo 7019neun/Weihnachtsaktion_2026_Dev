@@ -25,6 +25,7 @@ import { onGameStart } from '../../game/ui/overlays.js';
 import { prepareDialog, recordedLength } from '../../game/dialog-audio.js';
 import { gameAudio } from '../../engine/audio/audio.js';
 import { DIALOG } from '../../AudioSettings.js';
+import { DESK_LAMP, PhoneLight } from './phone-light.js';
 
 /* ---------- the stage: a close-up of 104 x 60 pixels, scaled up to fill the view (3x on the usual 320 x 180) ---------- */
 const SW = 104, SH = 60;
@@ -35,6 +36,10 @@ const CAL = { x: 80, y: 0 };       // the tear-off calendar (sprite 22 x 30), hi
 const WIN = { x: 1, y: 2, w: 20, h: 22 }; // high enough that the mug stands below its sill
 const MUG = { x: 6, y: 27 };      // the mug: left, in front of the window sill (sprite 13 x 13)
 const FLOAT = { x: 74, y: 17 };   // the receiver, picked up: upright in the air between the phone and the calendar (its centre)
+const LAMP = { x: 89, y: 24 };    // (Dec 16) the desk lamp (sprite 14 x 16), on the desk under the calendar, clear of the floating receiver
+/* (Dec 16) the window's view and the room's light: scenes/cutscenes/phone-light.js (the garland's bulbs: drawWindow) */
+const PL = new PhoneLight({ win: WIN, lamp: LAMP, garland: [0, 1, 2, 3, 4].map(i => [WIN.x + i * 5, WIN.y - 1, i]) });
+let lastT = 0;
 
 /* ---------- sprites (greyscale, recoloured with the game's ramps, ink outline) ---------- */
 const PHONE = tint(R.house, () => sprite(40, 22, g => {
@@ -213,8 +218,10 @@ function introRender() {
   F(0, Y(DESK_Y + 4), OW, OH - Y(DESK_Y + 4), '#8a6150'); F(0, Y(DESK_Y + 4), OW, 1, '#6a4a40');
   for (let x = (OX % 52) - 52; x < OW; x += 52) { F(x + 4, Y(DESK_Y + 9), 44, 12, '#7a5446'); F(x + 4, Y(DESK_Y + 9), 44, 1, '#6a4a40'); F(x + 24, Y(DESK_Y + 14), 4, 2, '#d3ac90'); }
 
-  drawWindow(m, R_);
+  const now = performance.now() / 1000, dt = lastT ? Math.min(0.05, now - lastT) : 0; lastT = now;
+  drawWindow(m, R_, OX, OY, dt);
   spr(lang === 'de' ? CAL_SPR.de : CAL_SPR.en, CAL.x, CAL.y);
+  spr(DESK_LAMP, LAMP.x, LAMP.y);
 
   // the mug and its steam
   spr(MUG_SPR, MUG.x, MUG.y);
@@ -229,6 +236,7 @@ function introRender() {
   if (m.ph === 'dial') drawDial(R_, dialTurn(m));
   drawReceiver(hp, jig, hop, X, Y, spr);
   if (ring && Math.floor(m.all / 0.16) % 2 === 0) drawRingMarks(R_);
+  PL.drawLight(G, OX, OY, OW, OH, m.all, dt); // (Dec 16) the night room's light: the moon through the window, the desk lamp, the garland
 
   // onto the screen, scaled up (whole pixels of the stage land on the stage's place)
   const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
@@ -237,25 +245,15 @@ function introRender() {
   if (story.fade > 0) { ctx.globalAlpha = Math.min(1, story.fade); tgR(0, 0, VW, VH, INK); ctx.globalAlpha = 1; }
 }
 
-/* the window: night, a moon, roofs with lit windows, falling snow, a fir garland with little lights */
-function drawWindow(m, R_) {
+/* the window: (Dec 16) the night forest behind the house with its snow and mist (PL: scenes/cutscenes/phone-light.js), the frame,
+   the window cross, the sill, a fir garland with little lights (they glow: PL's light) */
+function drawWindow(m, R_, OX, OY, dt) {
   const { x, y, w, h } = WIN, iw = w - 4, ih = h - 4;
   R_(x - 1, y - 1, w + 2, h + 2, INK);
-  R_(x, y, w, h, '#8a6150');
-  R_(x + 2, y + 2, iw, ih, '#1d2140'); R_(x + 2, y + 11, iw, ih - 9, '#262c52');
-  R_(x + 14, y + 4, 2, 2, '#f6e7b4'); R_(x + 15, y + 4, 1, 1, '#fff8d8');
-  // roofs with lit windows
-  R_(x + 2, y + 15, 6, 5, '#141729'); R_(x + 3, y + 14, 4, 1, '#141729'); R_(x + 8, y + 13, 5, 7, '#171a2e'); R_(x + 13, y + 16, 5, 4, '#141729');
-  const lit = n => RM || Math.floor(m.all * 0.7 + n) % 5 !== 0;
-  if (lit(0)) R_(x + 4, y + 17, 1, 1, '#f7dd8c'); if (lit(2)) R_(x + 10, y + 15, 1, 1, '#f7dd8c'); if (lit(4)) R_(x + 15, y + 17, 1, 1, '#f7dd8c');
-  // snow (inside the panes)
-  for (let i = 0; i < 9; i++) {
-    const sp = 4 + (i % 3) * 2, fx = i * 7 + Math.sin(m.all * 1.3 + i) * 1.5 + (RM ? 0 : m.all * 1.5), fy = i * 5 + (RM ? 0 : m.all * sp);
-    const sx = x + 2 + Math.floor(((fx % iw) + iw) % iw), sy = y + 2 + Math.floor(fy % ih);
-    R_(sx, sy, 1, 1, '#e3ebf6');
-  }
+  R_(x, y, w, h, '#8a6150'); R_(x, y, w, 1, '#a8795f');
+  PL.drawWindow(G, OX, OY, dt);
   // the window cross and the sill
-  R_(x + w / 2 - 1, y + 2, 2, ih, '#8a6150'); R_(x + 2, y + h / 2 - 1, iw, 2, '#8a6150');
+  R_(x + w / 2 - 1, y + 2, 2, ih, '#8a6150'); R_(x + 2, y + h / 2 - 1, iw, 2, '#8a6150'); R_(x + w / 2 - 1, y + 2, 1, ih, '#a8795f');
   R_(x - 2, y + h, w + 4, 1, INK); R_(x - 2, y + h + 1, w + 4, 1, '#c19478'); R_(x - 2, y + h + 2, w + 4, 1, '#6a4a40');
   // the garland with little lights
   R_(x - 2, y - 2, w + 4, 2, '#2f4d45'); for (let i = 0; i < w + 4; i += 2) R_(x - 2 + i, y - 2 + (i % 4 ? 1 : 0), 1, 1, '#3e6e58');

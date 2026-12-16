@@ -1,5 +1,6 @@
 /* Race: cars, traffic and roadside sprites. */
 import { mk } from '../../engine/gfx.js';
+import { BIG_PINE, XMAS_FULL } from '../../sprites/trees.js';
 import { rcFill, rcH, rcShade } from './common.js';
 import { RC_KINDS, rcBuildTrack, setRCT } from './track.js';
 
@@ -67,17 +68,6 @@ function rcLampSpr(side) {
   return c;
 }
 function rcPillarSpr() { const [c, g] = mk(8, 40); rcFill(g, 0, 0, 8, 40, '#3c4259'); rcFill(g, 0, 0, 2, 40, '#555d78'); rcFill(g, 6, 0, 2, 40, '#2a2f42'); rcFill(g, 0, 0, 8, 2, '#6b7390'); for (let y = 6; y < 40; y += 8) rcFill(g, 0, y, 8, 1, '#2a2f42'); rcFill(g, 2, 30, 4, 6, '#d6a93a'); return c; }
-function rcTreeSpr() {
-  const [c, g] = mk(26, 44);
-  rcFill(g, 12, 38, 3, 6, '#4a3322');
-  const tiers = [[3, 11, 18], [10, 7, 24], [19, 3, 22]];
-  tiers.forEach(([y, hw, _], i) => { for (let r = 0; r < 14; r++) { const w = Math.round(hw * 0 + 2 + (r / 13) * (hw + 2 + i * 2)); rcFill(g, 13 - w, y + r + 6, w * 2, 1, r % 3 === 0 ? '#2f7a4a' : '#1f5a3a'); } });
-  rcFill(g, 12, 3, 3, 3, '#ffe27a'); rcFill(g, 11, 4, 5, 1, '#fff2b0'); rcFill(g, 13, 1, 1, 6, '#ffe27a');
-  const cols = ['#ffd25a', '#ff5a6a', '#ffffff', '#7ad0ff'];
-  for (let i = 0; i < 26; i++) { const y = 12 + Math.floor(rcH(i * 3 + 1) * 24), w = Math.max(1, Math.round((y - 6) / 36 * 24)), x = 13 + Math.round((rcH(i * 5 + 2) - 0.5) * w * 1.6); rcFill(g, x, y, 1, 1, cols[i % 4]); }
-  rcFill(g, 8, 22, 5, 1, '#e8eefa'); rcFill(g, 15, 30, 6, 1, '#e8eefa');
-  return c;
-}
 function rcFlipSpr(src) { const [c, g] = mk(src.width, src.height); g.translate(src.width, 0); g.scale(-1, 1); g.drawImage(src, 0, 0); return c; } // pre-flipped so it reads right in the mirrored view
 function rcSignSpr() {
   const [c, g] = mk(34, 38);
@@ -133,7 +123,8 @@ function rcBgLayers() {
 }
 function rcInit() {
   if (RCS) return;
-  RCS = { car: {}, bld: [], lampL: rcLampSpr('L'), lampR: rcLampSpr('R'), lampM: rcLampSpr('M'), pil: rcPillarSpr(), tree: rcTreeSpr(), sign: rcFlipSpr(rcSignSpr()), me: rcEnyaqSpr(), bg: rcBgLayers() };
+  RCS = { car: {}, bld: [], lampL: rcLampSpr('L'), lampR: rcLampSpr('R'), lampM: rcLampSpr('M'), pil: rcPillarSpr(), tree: XMAS_FULL, pine: BIG_PINE, // (Dec 16) Nico's trees (sprites/trees.js): his big decorated tree and his big snowy pine
+     sign: rcFlipSpr(rcSignSpr()), me: rcEnyaqSpr(), bg: rcBgLayers() };
   for (let v = 0; v < 5; v++) { RCS.bld[v] = []; for (let r = 0; r < 3; r++) RCS.bld[v][r] = rcBldSpr(v, r); }
   setRCT(rcBuildTrack());
 }

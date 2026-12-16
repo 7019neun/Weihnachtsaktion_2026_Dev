@@ -253,6 +253,12 @@ function fogBuild(heights, lights, plume, o = {}) {
   return true;
 }
 
+/* (Dec 16) the fog's scene (what fogBuild made: its height map, lights, chimney, live smoke slots): fogScene() gives the current one,
+   fogUse(s) makes s current (null: none, so that fogBuild makes a new one without deleting the current one's textures). A second
+   scene (the group photo, scenes/photo/group-photo.js) keeps its own height map and lights this way, the garden's stays as it is. */
+function fogScene() { return F; }
+function fogUse(s) { F = s; }
+
 /* live smoke (an engine/fx/Smoke3D.js) into this frame's picture, in a box whose corner is at (ox, oy, oz) (SX x SY x SZ px):
    false when the GPU does not draw this frame (then the caller draws its own fallback) */
 function fogVolume(sim, ox, oy, oz) {
@@ -367,4 +373,4 @@ function fogSide({ cam, full, top, col, k = 1, still = false }) {
   return true;
 }
 
-export { FOG_DEFAULT, SX as FOG_SX, SY as FOG_SY, SZ as FOG_SZ, fogBuild, fogDraw, fogInit, fogSet, fogSide, fogState, fogVolume, saveFogSet, torch };
+export { FOG_DEFAULT, SX as FOG_SX, SY as FOG_SY, SZ as FOG_SZ, fogBuild, fogDraw, fogInit, fogScene, fogSet, fogSide, fogState, fogUse, fogVolume, saveFogSet, torch };

@@ -4,7 +4,15 @@
    with a white border. ENTER (or a tap) ends it: back to the garden (onDone).
    The stage is 320 x 180 game pixels, centred in the view; the people are the game's own characters (game/objects/NPC.js) with
    their sprite sets (sprites/team.js: the drawn ones, Valentin from his palette), all facing the
-   camera, Alec with his trumpet. */
+   camera, Alec with his trumpet.
+   (Dec 16) At dusk, lit like the garden: a blue-hour sky, the house's windows glowing (the garden's HOUSE_GLOWS: their glow and
+   their panes), and the garden's air: with WebGL2 the volumetric fog of the GPU (engine/fx/volume-fog.js) in a fog scene of the
+   photo's own (its height map from the house, the sky, the trees and the people; the windows and the joint's tip as its lights),
+   and Dome a little apart smoking his joint (game/objects/components/Smoking.js, as in front of the house: its 3D smoke in the same
+   air); without WebGL2 their pixel versions (a GroundFog, engine/fx/GroundFog.js, and the joint's pixel smoke). A light
+   map (as in the office, game/render/indoor-light.js) is multiplied over the picture: the dim evening, warm pools from the windows
+   on the snow, the trees' little lights, a soft warm light on the group's faces, the tip of Dome's joint; then the windows, the
+   trees' lights and the tip glow. */
 import { VH, VW, ctx } from '../../engine/canvas.js';
 import { INK } from '../../engine/palette.js';
 import { RM, lang } from '../../engine/i18n.js';
@@ -18,7 +26,14 @@ import { mkPal } from '../../sprites/player.js';
 import { teamFrames, teamHolds } from '../../sprites/team.js';
 import { XMAS_HALF } from '../../sprites/trees.js';
 import { HEN } from '../../sprites/story.js';
-import { CAT_DARK, CAT_LIGHT, GIFT1, GIFT2, GIFT3, HOUSE_BASE_Y, OFFICE, SNOWMAN } from '../garden/sprites.js';
+import { CAT_DARK, CAT_LIGHT, GIFT1, GIFT2, GIFT3, HOUSE_BASE_Y, HOUSE_GLOWS, OFFICE, SNOWMAN } from '../garden/sprites.js';
+import { mk } from '../../engine/gfx.js';
+import { Emitter } from '../../engine/fx/Emitter.js';
+import { GroundFog } from '../../engine/fx/GroundFog.js';
+import { Smoking } from '../../game/objects/components/Smoking.js';
+import { fogBuild, fogDraw, fogScene, fogState, fogUse } from '../../engine/fx/volume-fog.js';
+import { GridHeightMap } from '../../engine/world/HeightMap.js';
+import { Light, LightSet } from '../../engine/gfx/LightSet.js';
 import { BIRD } from '../forest/sprites.js';
 import { TEAM } from '../office/map.js';
 import { clack, tick } from '../../engine/audio/sounds.js';
@@ -33,7 +48,7 @@ const FLASH_AT = 0.45;                                      // when the camera g
 const PLAIN = mkPal({});                                    // for the drawn ones: their palette only fills views nobody drew
 const pal = name => { const t = TEAM.find(o => o.name === name); return t ? t.pal : PLAIN; };
 const ROWS = [
-  { y: 106, gap: 14, who: ['florian', 'valentin', 'dome', 'swobi', 'joel', 'jonathan'] },
+  { y: 106, gap: 14, who: ['florian', 'valentin', 'swobi', 'joel', 'jonathan'] },
   { y: 118, gap: 15, who: ['alec', 'marion', 'ari', 'nico', 'fabio'] }
 ];
 const MID = PIC.w / 2;
@@ -45,6 +60,8 @@ function cast() {
     const x = Math.round(MID + (i - (R.who.length - 1) / 2) * R.gap), y = R.y;
     CAST.push(new NPC({ team: who, x, y, dir: 'd', sit: false, set: teamFrames(who, pal(who)), holds: teamHolds(who) }));
   });
+  // (Dec 16) Dome a little apart on the right, smoking his joint (its tip and smoke: game/objects/components/Smoking.js)
+  CAST.push(new NPC({ team: 'dome', x: Math.round(MID + 52), y: 114, dir: 'd', sit: false, set: teamFrames('dome', pal('dome')), holds: teamHolds('dome'), t: 1.3, hasCigarette: true }));
   return CAST;
 }
 /* the animals and the things round the group: [sprite, picture x, y of its foot] (the hens peck now and then) */
@@ -64,7 +81,7 @@ function photoUpdate(dt) {
   if (story.fadeDir > 0) { story.fade = Math.min(1, story.fade + dt * 4.5); if (story.fade >= 1) { const cb = story.fadeCb; story.fadeCb = null; story.fadeDir = -1; if (cb) cb(); } }
   else if (story.fadeDir < 0) { story.fade = Math.max(0, story.fade - dt * 4.5); if (story.fade <= 0) story.fadeDir = 0; }
   if (!m.flashed && m.t >= FLASH_AT) { m.flashed = true; clack(0, 0.09); tick(0.07, 0.05); } // the shutter
-  for (const n of cast()) n.update(dt);
+  for (const n of cast()) { n.t += dt; n.update(dt); }
   if (useEdge) { setUseEdge(false); if (m.t > FLASH_AT + 0.4 && !m.out) endGroupPhoto(); }
 }
 function endGroupPhoto() {
@@ -85,27 +102,28 @@ function photoRender() {
   box(ox + FRAME.x, oy + FRAME.y + FRAME.h - 1, FRAME.w, 1, '#ddd6c6');
 
   ctx.save(); ctx.beginPath(); ctx.rect(px0, py0, PIC.w, PIC.h); ctx.clip();
-  // the sky, the house, the snow
-  const sky = ctx.createLinearGradient(0, py0, 0, py0 + GROUND); sky.addColorStop(0, '#9fbfe0'); sky.addColorStop(1, '#dce8f4');
+  const dt = DUSK.tick();
+  // the sky at dusk with its first stars, the house, the snow
+  const sky = ctx.createLinearGradient(0, py0, 0, py0 + GROUND); sky.addColorStop(0, '#1e2350'); sky.addColorStop(0.6, '#45427a'); sky.addColorStop(1, '#9a7c9c');
   ctx.fillStyle = sky; ctx.fillRect(px0, py0, PIC.w, GROUND);
+  for (let i = 0; i < 22; i++) { if (!RM && Math.floor(m.t * 1.3 + i) % 7 === 0) continue; box(px0 + (i * 89) % PIC.w, py0 + (i * 37) % 40, 1, 1, i % 4 ? '#c9cff0' : '#fff6dc'); }
   const hx = px0 + Math.round(MID - 132), hy = py0 + GROUND - HOUSE_BASE_Y;       // the door (x 132 in the house) behind the middle
   ctx.drawImage(OFFICE, hx - (OFFICE.pad || 0), hy - (OFFICE.pad || 0));
   box(px0, py0 + GROUND, PIC.w, PIC.h - GROUND, '#eef3f9');
   for (let i = 0; i < 7; i++) box(px0 + ((i * 53) % PIC.w) - 10, py0 + GROUND + 6 + ((i * 17) % 34), 34 + (i % 3) * 10, 1, '#dbe5f1'); // drifts
   box(px0, py0 + GROUND, PIC.w, 1, '#d2dcea');
-  // two decorated trees, the snowman with the bird on his head, presents in the snow
-  const tree = (x, base, flip) => { const t = XMAS_HALF, s = flip ? t.flip : t.spr; ctx.drawImage(s, px0 + x - Math.round(t.w / 2), py0 + base - t.h); };
-  tree(26, 112, false); tree(PIC.w - 26, 112, true);
-  const at = (s, x, base) => ctx.drawImage(s, px0 + x - Math.round(s.width / 2), py0 + base - s.height + (s.pad || 0));
-  at(SNOWMAN, PIC.w - 60, 114);
-  { const b = BIRD.l[Math.floor(m.t * 1.3) % 5 === 0 ? 'sing' : 'stand']; at(b, PIC.w - 59, 114 - SNOWMAN.height + 3); }
-  // the people, back to front, all looking into the camera
-  const people = cast().slice().sort((a, b) => a.y - b.y);
-  for (const n of people) n.draw(-px0, -py0);
-  // in front of them: the cats, the hens, the presents
-  at(CAT_LIGHT.r.sit[Math.floor(m.t * 0.7) % 2], 60, 131); at(CAT_DARK.l.sit[Math.floor(m.t * 0.6 + 1) % 2], PIC.w - 62, 131);
-  for (const h of HENS) at(HEN[h.d][!RM && (m.t + h.ph) % 3.2 > 2.8 ? 1 : 0], h.x, h.y);
-  at(GIFT2, MID - 30, 130); at(GIFT1, MID - 19, 132); at(GIFT3, MID + 31, 131);
+  // (Dec 16) the garden's air: with WebGL2 the GPU's (engine/fx/volume-fog.js) in two fog scenes of the photo's own: the fog, in the
+  // background only (drawn before everyone who stands in the picture, so nobody is fogged), then Dome's smoke (its 3D puffs go into the
+  // second scene while he is drawn, which is drawn right after him); without WebGL2 the pixel fog behind the group (and the joint's
+  // pixel smoke)
+  const air = photoAir(), garden = fogScene(), wasActive = fogState.active;
+  if (air) { fogUse(air.bg); fogState.active = () => true; } else fog(dt, px0, py0);
+  try {
+    if (air) { fogDraw(-px0, -py0, NOBODY, RM, { fog: true, amb: AIR_AMB }); fogUse(air.fx); } // the fog; then the smoke's scene (Dome's smoke goes into it)
+    front(m, ctx, px0, py0);                                                       // everyone and everything in front of the house
+    if (air) fogDraw(-px0, -py0, NOBODY, RM, { fog: true, amb: AIR_AMB });         // Dome's smoke, in front of him, lit by the windows and its tip as in the garden
+  } finally { if (air) { fogUse(garden); fogState.active = wasActive; } }
+  dusk(m, px0, py0, hx, hy);                                                       // (Dec 16) the evening's light
   snow(m, px0, py0);
   ctx.restore();
 
@@ -119,6 +137,91 @@ function photoRender() {
   if (m.t >= FLASH_AT && !RM) { const k = 1 - (m.t - FLASH_AT) / 0.6; if (k > 0) { ctx.globalAlpha = Math.min(1, k * 1.2); box(0, 0, VW, VH, '#ffffff'); ctx.globalAlpha = 1; } }
   if (story.fade > 0) { ctx.globalAlpha = Math.min(1, story.fade); box(0, 0, VW, VH, INK); ctx.globalAlpha = 1; }
 }
+/* (Dec 16) what stands in front of the house, back to front, into g at (ox, oy): the trees, the snowman with the bird on his head, the
+   people looking into the camera (Dome with his joint: its tip and smoke, Smoking), the cats, the hens, the presents. mask: their
+   silhouettes only (in black, for the windows' light to leave them out: nobody turns see-through in front of a lit window) */
+function front(m, g, ox, oy, mask = false) {
+  const at = (s, x, base) => g.drawImage(s, ox + x - Math.round(s.width / 2), oy + base - s.height + (s.pad || 0));
+  const tree = (x, base, flip) => { const t = XMAS_HALF, s = flip ? t.flip : t.spr; g.drawImage(s, ox + x - Math.round(t.w / 2), oy + base - t.h); };
+  tree(26, 112, false); tree(PIC.w - 26, 112, true);
+  at(SNOWMAN, PIC.w - 60, 114);
+  { const b = BIRD.l[Math.floor(m.t * 1.3) % 5 === 0 ? 'sing' : 'stand']; at(b, PIC.w - 59, 114 - SNOWMAN.height + 3); }
+  for (const n of cast().slice().sort((a, b) => a.y - b.y)) {
+    if (mask) { const P = n.pose(); g.drawImage(P.spr, ox + P.x, oy + P.y); const sm = n.get(Smoking); if (sm) sm.mask(g, n, Math.round(ox + n.x), Math.round(oy + n.y)); continue; }
+    n.draw(-ox, -oy); if (n.hasCigarette) n.drawComponents(Math.round(n.x + ox), Math.round(n.y + oy));
+  }
+  at(CAT_LIGHT.r.sit[Math.floor(m.t * 0.7) % 2], 60, 131); at(CAT_DARK.l.sit[Math.floor(m.t * 0.6 + 1) % 2], PIC.w - 62, 131);
+  for (const h of HENS) at(HEN[h.d][!RM && (m.t + h.ph) % 3.2 > 2.8 ? 1 : 0], h.x, h.y);
+  at(GIFT2, MID - 30, 130); at(GIFT1, MID - 19, 132); at(GIFT3, MID + 31, 131);
+}
+
+/* ---------- (Dec 16) the evening: the fog, the light ---------- */
+const DUSK = new Emitter({ max: 1 });                                               // only its clock (tick)
+// the fog: pixels drifting round the picture, thick in a band along the house's foot, in soft patches (GroundFog's patch)
+const FOG = new GroundFog({ n: 900, wind: 2.5, push: 0, patch: (x, y) => { const p = FOGP; if (!p) return 0; const d = (y - p.y0 - (GROUND + 3)) / 11;
+  return Math.exp(-d * d) * (0.55 + 0.45 * Math.sin(x * 0.045 + p.t * 0.2) * Math.sin(x * 0.017 - 1.3)); } });
+let FOGP = null; const NOBODY = { x: -1e5, y: -1e5, vx: 0, vy: 0 };
+function fog(dt, px0, py0) {
+  FOGP = { y0: py0, t: (FOGP ? FOGP.t : 0) + dt };
+  FOG.step(dt, px0, py0, PIC.w, PIC.h, NOBODY, RM); ctx.globalAlpha = 0.85; FOG.drawAt(0, 0, ctx); ctx.globalAlpha = 1;
+}
+// (Dec 16) the GPU's air for the photo (engine/fx/volume-fog.js), made once: two fog scenes of its own (bg: a little fog in the background;
+// fx: only Dome's smoke), their height maps from what stands behind the group (the sky as a backdrop where the snow ends, the house as
+// high as it is above the snow; for the fog the foreground too, as high as can be: no fog there) and their lights (the house's windows as in the garden, scenes/garden/map.js; the tip of Dome's joint). false: no
+// WebGL2 (the pixel versions draw instead)
+let AIR = null;
+const AIR_AMB = [0.5, 0.5, 0.68];
+function photoAir() {
+  if (AIR !== null) return AIR;
+  const hx = Math.round(MID - 132), hy = GROUND - HOUSE_BASE_Y, ents = [];
+  { const [c, g] = mk(PIC.w, GROUND); g.fillStyle = '#000'; g.fillRect(0, 0, PIC.w, GROUND); ents.push({ spr: c, x: 0, top: 0, base: GROUND, kind: 'sky' }); } // the sky: a backdrop standing where the snow ends
+  ents.push({ spr: OFFICE, x: hx, top: hy, base: GROUND, kind: 'house' });
+  { const y0 = GROUND + 12, [c, g] = mk(PIC.w, PIC.h - y0); g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height); ents.push({ spr: c, x: 0, top: y0, base: PIC.h + 400 }); } // no fog in the foreground
+  const lights = new LightSet();
+  for (const W of HOUSE_GLOWS) lights.add(new Light({ kind: 'window', x: hx + W.x + W.w / 2, y: GROUND + 3, z: GROUND - (hy + W.y + W.h / 2), R: Math.max(W.w, W.h) * 0.6 + 26, col: [0.62, 0.45, 0.20], rect: W }));
+  const garden = fogScene(), opt = { mapW: PIC.w, mapH: PIC.h, wind: 3, dens: [0.15, 0.05] }; // the fog: a little, lighter than the garden's
+  const build = (list, o) => { fogUse(null); return fogBuild(GridHeightMap.fromEntities(PIC.w, PIC.h, list), lights, null, o) ? fogScene() : null; }; // (fogBuild would delete the current scene's textures)
+  const bg = build(ents, opt), fx = bg && build(ents.slice(0, 2), { ...opt, dens: [0, 0] }); // the smoke's scene: no fog, no foreground block; lit as at night
+  AIR = bg && fx ? { bg, fx, lights } : false;
+  fogUse(garden);
+  if (AIR) { const d = cast().find(n => n.hasCigarette), sm = d && d.get(Smoking); if (sm) sm.shine(lights); } // the tip lights the air round it
+  return AIR;
+}
+
+// the light map (white by default: the picture as it is), multiplied over the picture; then the glows
+let LM = null;
+function dusk(m, px0, py0, hx, hy) {
+  if (!LM || LM[0].width !== PIC.w) LM = [mk(PIC.w, PIC.h), mk(PIC.w, PIC.h), mk(PIC.w, PIC.h), mk(PIC.w, PIC.h)];
+  const [[L, g], [FG, fg], [WW, wg], [WT, tg]] = LM, X = x => x - px0, Y = y => y - py0, tw = k => (RM ? 1 : 0.55 + 0.45 * Math.max(0, Math.sin(m.t * 2.3 + k)));
+  const pool = (x, y, R, c, a, sy = 1) => { g.save(); g.translate(x, y); g.scale(1, sy); const q = g.createRadialGradient(0, 0, 0, 0, 0, R); q.addColorStop(0, `rgba(${c},${a})`); q.addColorStop(0.45, `rgba(${c},${a * 0.5})`); q.addColorStop(1, `rgba(${c},0)`); g.fillStyle = q; g.fillRect(-R, -R, 2 * R, 2 * R); g.restore(); };
+  // the windows' light on their own layers (white: for the light map; warm with the panes: their glow), with everyone in front of the
+  // house cut out of it, as the garden leaves Dome out of its windows' glow (game/effects.js windowLight)
+  fg.globalCompositeOperation = 'source-over'; fg.clearRect(0, 0, PIC.w, PIC.h); front(m, fg, 0, 0, true);
+  wg.globalCompositeOperation = 'source-over'; wg.clearRect(0, 0, PIC.w, PIC.h); tg.globalCompositeOperation = 'source-over'; tg.clearRect(0, 0, PIC.w, PIC.h);
+  for (const W of HOUSE_GLOWS) {
+    const gx = X(hx + W.x - W.R), gy = Y(hy + W.y - W.R), qx = X(hx + W.x), qy = Y(hy + W.y);
+    wg.globalAlpha = 0.7; wg.drawImage(W.glow, gx, gy); wg.globalAlpha = 1; wg.drawImage(W.panes, qx, qy); // (the panes: white in the light map, as bright as they are)
+    tg.globalAlpha = 0.42; tg.drawImage(tinted(W.glow), gx, gy); tg.globalAlpha = 0.6; tg.drawImage(W.panes, qx, qy); tg.globalAlpha = 1;
+  }
+  for (const c of [wg, tg]) { c.globalCompositeOperation = 'destination-out'; c.drawImage(FG, 0, 0); c.globalCompositeOperation = 'source-over'; }
+  // the light map: the dim evening, plus the windows (not on who stands in front of them), a pool below each, the faces, the trees, the tip
+  g.globalCompositeOperation = 'source-over'; g.fillStyle = '#857eae'; g.fillRect(0, 0, PIC.w, PIC.h);
+  g.globalCompositeOperation = 'lighter';
+  g.drawImage(WW, 0, 0);
+  for (const W of HOUSE_GLOWS) pool(X(hx + W.x + W.w / 2), GROUND + 8, W.w * 0.9 + 14, '255,190,110', 0.45, 0.35);
+  pool(MID, PIC.h + 20, 150, '255,214,160', 0.3, 0.6);                              // a soft warm light on the group's faces
+  for (const tx of [26, PIC.w - 26]) for (let i = 0; i < 5; i++) pool(tx - 8 + (i * 7) % 17, 70 + i * 8, 7, ['255,120,120', '255,220,120', '140,200,255'][i % 3], 0.4 * tw(i + tx)); // the trees' lights
+  const dome = cast().find(n => n.hasCigarette); if (dome) pool(dome.x + 10.5, dome.y - 13, 9, '255,110,40', 0.35);  // the joint's tip
+  g.globalCompositeOperation = 'source-over';
+  ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.drawImage(L, px0, py0); ctx.restore();
+  // the glows: the windows warm and their panes shining (as the garden's at night, game/effects.js), not over who stands in front
+  ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.drawImage(WT, px0, py0); ctx.restore();
+  for (const tx of [26, PIC.w - 26]) for (let i = 0; i < 5; i++) { const k = tw(i + tx); ctx.globalAlpha = 0.5 * k; ctx.fillStyle = ['#ff9a9a', '#ffe8a0', '#bfe2ff'][i % 3]; ctx.fillRect(px0 + tx - 8 + (i * 7) % 17, py0 + 70 + i * 8, 1, 1); }
+  ctx.globalAlpha = 1;
+}
+const TINT = new WeakMap();
+function tinted(glow) { let c = TINT.get(glow); if (c) return c; const [cv, g] = mk(glow.width, glow.height); g.drawImage(glow, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = 'rgb(255,192,74)'; g.fillRect(0, 0, cv.width, cv.height); TINT.set(glow, cv); return cv; }
+
 /* snow falling over the picture, slowly (not with reduced motion: then it lies still) */
 function snow(m, x0, y0) {
   if (!m.flakes) m.flakes = Array.from({ length: 46 }, (_, i) => ({ x: (i * 97) % PIC.w, y: (i * 61) % PIC.h, v: 6 + (i % 5) * 2, s: i % 7 === 0 ? 2 : 1, w: (i % 3) * 0.7 }));

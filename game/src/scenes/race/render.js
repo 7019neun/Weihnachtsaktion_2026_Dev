@@ -139,7 +139,9 @@ function rcSeg(m, n, abs) {
   for (const o of L) {
     const x = sxA + o.x * wA;
     if (o.t === 'bld') { const img = RCS.bld[o.v][o.vr], ws = o.w / 84; rcSpr(img, x, rcSG[a], img.width * ws * sA, img.height * ws * sA, fi); }
-    else if (o.t === 'tree') rcSpr(RCS.tree, x, rcSG[a], 26 * 42 * sA, 44 * 42 * sA, fi);
+    else if (o.t === 'tree') { // (Dec 16) Nico's trees: his decorated one, every third a snowy pine (sprites/trees.js)
+      const t = abs % 3 === 1 ? RCS.pine : RCS.tree, hh = (t === RCS.pine ? 46 : 50) * 42 * sA, img = abs % 2 ? t.flip : t.spr;
+      rcSpr(img, x, rcSG[a] + (img.pad || 0) * hh / img.height, hh * img.width / img.height, hh, fi); }
     else if (o.t === 'sign') rcSpr(RCS.sign, x, rcSG[a], 34 * 38 * sA, 38 * 38 * sA, fi);
     else if (o.t === 'pil') rcSpr(RCS.pil, x, rcSY[a], 8 * 70 * sA, 40 * 40 * sA, fi);
     else {
