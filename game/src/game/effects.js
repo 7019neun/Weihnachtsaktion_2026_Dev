@@ -7,7 +7,7 @@ import { NOTE_COL, ROOST_TOP, TRAIN_W } from '../scenes/garden/sprites.js';
 import { RM } from '../engine/i18n.js';
 import { SCENES } from '../data/dialogue.js';
 import { story } from './state.js';
-import { ovOpen, p } from './player.js';
+import { lowAt, ovOpen, p } from './player.js';
 import { menuOpen } from './ui/menu.js';
 import { actorPose } from './draw.js';
 import { dlg } from './dialog.js';
@@ -225,7 +225,12 @@ function drawFlashlight(cx, cy) {
     ctx.save(); ctx.imageSmoothingEnabled = true; ctx.globalAlpha = 0.24; ctx.drawImage(flM, 0, 0, sw * S, sh * S); ctx.restore();
   }
   drawLampGlow(cx, cy, 1.3); // the lanterns' warm glow over their pools of light
-  if (on && !(Math.sin(flA) < 0 && Math.abs(Math.cos(flA)) < 0.45)) { /* hidden only when the beam points (nearly) straight up: then the torch is behind the player */ const tx = Math.round(hx), ty = Math.round(hy); ctx.fillStyle = '#3a3a48'; ctx.fillRect(tx - 1, ty - 1, 3, 3); ctx.fillStyle = '#fff6c0'; ctx.fillRect(Math.round(tx + ca * 2), Math.round(ty + sa * 2), 1, 1); } // the torch (behind the player when facing up)
+  if (on && !(Math.sin(flA) < 0 && Math.abs(Math.cos(flA)) < 0.45)) { /* hidden only when the beam points (nearly) straight up: then the torch is behind the player */
+    // the torch, pixel by pixel; (Dec 16) not where something in front of the player covers it (a tree, a fence, a hen...)
+    const tx = Math.round(hx), ty = Math.round(hy), fr = torchFront(), dot = (x, y, col) => { if (!coveredAt(fr, x + cx, y + cy)) { ctx.fillStyle = col; ctx.fillRect(x, y, 1, 1); } };
+    for (let yy = -1; yy <= 1; yy++) for (let xx = -1; xx <= 1; xx++) dot(tx + xx, ty + yy, '#3a3a48');
+    dot(Math.round(tx + ca * 2), Math.round(ty + sa * 2), '#fff6c0');
+  }
 }
 /* (Dec 15) the lanterns at the stairs are on whenever the garden is dark (until the rainbow): a warm glow round each and the
    glass shining. In the night with the flashlight they also cut a pool of light out of the dark (drawFlashlight); later,
@@ -273,6 +278,28 @@ function lanternGlow(list, cx, cy, k) {
     ctx.globalAlpha = 0.7; ctx.fillStyle = '#ffe08a'; ctx.fillRect(gx - 2, gy - 2, 4, 5); ctx.fillStyle = '#ffffff'; ctx.fillRect(gx - 1, gy - 1, 2, 2);
     ctx.globalAlpha = 1;
   }
+}
+/* (Dec 16) what is drawn in front of the player this frame (game/render.js sorts by the feet: the entities whose base is below the
+   player's, the actors standing lower on the screen), so the torch, which is drawn over the night, does not show through them */
+const ALPHA = new WeakMap();
+function alphaOf(spr) {
+  let a = ALPHA.get(spr); if (a !== undefined) return a;
+  a = null; try { a = spr.getContext('2d').getImageData(0, 0, spr.width, spr.height).data; } catch (e) {}
+  ALPHA.set(spr, a); return a;
+}
+function torchFront() {
+  const key = p.y + (lowAt(p.x, p.y) > 0 ? 16 : 0), out = [];
+  const wind = RM ? -1 : performance.now() / 1000 * 3; // the trees' wind frame, as game/render.js picks it (WIND_FPS = 3)
+  for (const e of ents) { if (e.hidden || e.base <= key) continue; const spr = e.frames && wind >= 0 ? e.frames[Math.floor(wind + (e.ph || 0)) % e.frames.length] : e.spr; out.push({ spr, x: e.x - (spr.pad || 0), y: e.top - (spr.pad || 0) }); }
+  for (const n of actors) { if (n.y + (n.keyAdd || 0) <= key) continue; const q = actorPose(n); if (q && q.spr) out.push({ spr: q.spr, x: q.x, y: q.y }); }
+  return out;
+}
+function coveredAt(list, x, y) {   // x, y: a point in the map
+  for (const o of list) {
+    const ix = x - o.x, iy = y - o.y; if (ix < 0 || iy < 0 || ix >= o.spr.width || iy >= o.spr.height) continue;
+    const a = alphaOf(o.spr); if (a && a[(iy * o.spr.width + ix) * 4 + 3] > 40) return true;
+  }
+  return false;
 }
 function drawFX(cx, cy) {
   drawCallPhone(cx, cy);
