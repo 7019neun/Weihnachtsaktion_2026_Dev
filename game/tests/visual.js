@@ -33,7 +33,8 @@ function fixedWorld(noGL) {
 
 async function shoot(browser, k, gpu) {
   const errs = [], p = await browser.newPage({ viewport: { width: 1280, height: 720 } });
-  p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
+  const err = t => { t = String(t).split('\n')[0].slice(0, 160); if (!errs.includes(t) && errs.length < 5) errs.push(t); }; // each error once, the first few
+  p.on('pageerror', e => err(e.message)); p.on('console', m => { if (m.type() === 'error') err(m.text()); });
   await p.addInitScript(fixedWorld, !gpu);
   await p.goto(gameUrl('#dev'));
   const run = n => p.evaluate(([n, ms]) => window.__vt.run(n, ms), [n, FRAME]);

@@ -102,6 +102,8 @@ Stuttgart picture, the four places and the travel rules.
    otherwise the walking scene: `update` (`game/update.js`) and `renderWalk` (`game/render/pipelines.js`): the renderer
    (`engine/gfx/Renderer.js`) runs the 'walk' pipeline, an ordered list of render passes (`game/render/walk-passes.js`);
    a mini-game runs the 'minigame' pipeline (its own drawing, the rhythm strip, the phone);
+   a map's lights (`map.lights`, `engine/gfx/LightSet.js`), height map (`map.heights`, `engine/world/HeightMap.js`) and
+   particle effects (`map.effects`, `engine/fx/`) reach every pass through the frame;
 3. the audio scene, pause and the sound switch go to the audio interface (`syncAudio`).
 
 Errors never stop the game: each frame is caught, the last error shows in the developer menu.

@@ -11,10 +11,11 @@ import { lowAt, ovOpen, p } from './player.js';
 import { menuOpen } from './ui/menu.js';
 import { actorPose } from './draw.js';
 import { dlg } from './dialog.js';
-import { HOUSE_LIGHTS, STAIR_LAMPS, train } from '../scenes/garden/map.js';
-import { MARKET_LAMPS } from '../scenes/market/map.js';
-import { torch } from './fog-gl.js';
-import { Snowfall } from './pixfx.js';
+import { train } from '../scenes/garden/map.js';
+import { torch } from '../engine/fx/volume-fog.js';
+import { Snowfall } from '../engine/fx/Snowfall.js';
+import { FLAT } from '../engine/world/HeightMap.js';
+import { NO_LIGHTS } from '../engine/gfx/LightSet.js';
 
 /* ---------- gloom, fog and the rainbow ---------- */
 let RBC = null;
@@ -72,8 +73,8 @@ function drawSnow(camX = null, camY = null) {
   }
   ctx.globalAlpha = 1;
 }
-/* (Dec 16) the walking scenes' snow, in the world (game/pixfx.js Snowfall): each flake falls from a height to the ground, stays put
-   when the camera moves, and is hidden behind what stands in front of it where the map has a height map (the garden: heightAt) */
+/* (Dec 16) the walking scenes' snow, in the world (engine/fx/Snowfall.js): each flake falls from a height to the ground, stays put
+   when the camera moves, and is hidden behind what stands in front of it where the map has a height map (the garden: map.heights) */
 let SNOWF = null, snowCam = null, snowLast = 0;
 function drawSnowWorld(cx, cy) {
   const n = Math.max(30, Math.min(96, Math.round(VW * VH / (RM ? 1800 : 900))));
@@ -82,7 +83,7 @@ function drawSnowWorld(cx, cy) {
   snowCam = [cx, cy];
   const now = performance.now(), dt = Math.min(0.05, Math.max(0, (now - (snowLast || now)) / 1000)); snowLast = now;
   SNOWF.step(menuOpen || ovOpen ? 0 : dt, cx, cy, VW, VH, p, RM);
-  SNOWF.draw(cx, cy, ctx, cur.heightAt || null);
+  SNOWF.drawAt(cx, cy, ctx, cur.heights && cur.heights !== FLAT ? (x, y) => cur.heights.at(x, y) : null);
 }
 /* Ari's call: a little smartphone next to the player's head is where her speech bubbles come from (Nov 10) */
 const callOn = () => dlg.open && dlg.lines === SCENES.phone;
@@ -184,7 +185,7 @@ function drawFlashlight(cx, cy) {
   const mv = Math.hypot(p.vx || 0, p.vy || 0) > 1, want = stickAng !== null && stk ? stickAng : mv ? Math.atan2(p.vy, p.vx) : (flA ?? FL_DIR[p.dir] ?? Math.PI / 2);
   if (flA === null) flA = want; else { let d = want - flA; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; flA += d * 0.25; }
   const on = flBeamOn();
-  torch.on = on ? 1 : 0; torch.a = flA; torch.x = p.x + Math.cos(flA) * 5; torch.y = p.y + Math.sin(flA) * 4; torch.z = 10 + (p.z || 0); // (Dec 16) for the fog (game/fog-gl.js)
+  torch.on = on ? 1 : 0; torch.a = flA; torch.x = p.x + Math.cos(flA) * 5; torch.y = p.y + Math.sin(flA) * 4; torch.z = 10 + (p.z || 0); // (Dec 16) for the fog (engine/fx/volume-fog.js)
   const px0 = p.x - cx, py0 = p.y - (p.z || 0) - cy - 10, ca = Math.cos(flA), sa = Math.sin(flA), hx = px0 + ca * 5, hy = py0 + 1 + sa * 4, bx = hx + ca * 2, by = hy + sa * 2; // the cone comes out of the torch's lamp; it rises with the player when he jumps (p.z, Dec 3)
   /* (Dec 15) a soft, warm light instead of the crisp pixel beam: the beam (a cone ending in a round spot, a little spill
      round the torch) is drawn at 1/FL_SOFT of the size and scaled up smoothly, which blurs its edges; that soft shape
@@ -210,7 +211,7 @@ function drawFlashlight(cx, cy) {
   flG.globalAlpha = 0.7; flG.drawImage(flM, 0, 0, sw * S, sh * S);
   flG.globalAlpha = 1; flG.drawImage(flM2, 0, 0, sw * S, sh * S);
   // the lanterns at the stairs: the night fades out softly round their glass
-  for (const L of STAIR_LAMPS) { const x = L.x - cx, y = L.y - cy; if (x < -LAMP_R || x > VW + LAMP_R || y < -LAMP_R || y > VH + LAMP_R) continue;
+  for (const L of lightsOf().kind('lantern')) { const x = L.sx - cx, y = L.sy - cy; if (x < -LAMP_R || x > VW + LAMP_R || y < -LAMP_R || y > VH + LAMP_R) continue;
     const gr = flG.createRadialGradient(x, y, 0, x, y, LAMP_R); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(0.35, 'rgba(0,0,0,.75)'); gr.addColorStop(0.7, 'rgba(0,0,0,.3)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
     flG.fillStyle = gr; flG.fillRect(x - LAMP_R, y - LAMP_R, LAMP_R * 2, LAMP_R * 2); }
   // (Dec 15) ...and round the house's lit windows, in the windows' own shape (not on Dome in front of them: windowLight)
@@ -235,18 +236,20 @@ function drawFlashlight(cx, cy) {
    glass shining. In the night with the flashlight they also cut a pool of light out of the dark (drawFlashlight); later,
    under the lighter gloom, the glow is a little stronger so they still read as lit. k: the glow's strength */
 const lampsOn = () => cur.name === 'garden' && story.stage < 11 && !story.mg;
+// (Dec 16) the current map's lights (engine/gfx/LightSet.js: its lanterns, its windows); none where it has none
+const lightsOf = () => (cur && cur.lights) || NO_LIGHTS;
 const LAMP_R = 34; // how far a lantern's light reaches (px), centred on its glass, fading out to nothing
 /* (Dec 15) the light of the house's windows on screen, for this frame: their glows (white, by alpha) and their panes, each on a layer
    of its own, with the silhouettes of the actors that stand in front of a window cut out of both (Dome: actors with a glowMask), so
    the windows' light leaves them as they are. null when no window is on screen */
 let WL = null;
 function windowLight(cx, cy) {
-  if (cur.name !== 'garden' || !HOUSE_LIGHTS.length) return null;
+  if (cur.name !== 'garden' || !lightsOf().kind('window').length) return null;
   if (!WL || WL.glow.width !== VW || WL.glow.height !== VH) { const [a, ag] = mk(VW, VH), [b, bg] = mk(VW, VH), [c, cg] = mk(VW, VH); WL = { glow: a, gg: ag, panes: b, pg: bg, warm: c, wg: cg }; }
   if (WL.t === story.t && WL.cx === cx && WL.cy === cy) return WL.on ? WL : null;
   WL.t = story.t; WL.cx = cx; WL.cy = cy; WL.on = false;
   WL.gg.clearRect(0, 0, VW, VH); WL.pg.clearRect(0, 0, VW, VH);
-  for (const W of HOUSE_LIGHTS) {
+  for (const { rect: W } of lightsOf().kind('window')) {
     const x = Math.round(W.x - cx), y = Math.round(W.y - cy); if (x - W.R > VW || y - W.R > VH || x + W.w + W.R < 0 || y + W.h + W.R < 0) continue;
     WL.gg.drawImage(W.glow, x - W.R, y - W.R); WL.pg.drawImage(W.panes, x, y); WL.on = true;
   }
@@ -263,12 +266,13 @@ function drawLampGlow(cx, cy, k) {
     ctx.globalAlpha = Math.min(1, (0.3 + (RM ? 0 : 0.03 * Math.sin(story.t * 3))) * k); ctx.drawImage(wl.warm, 0, 0);
     ctx.globalAlpha = 0.55; ctx.drawImage(wl.panes, 0, 0); ctx.globalAlpha = 1;
   }
-  lanternGlow(STAIR_LAMPS, cx, cy, k);
+  lanternGlow(lightsOf().kind('lantern'), cx, cy, k);
 }
-/* a warm glow round each lantern's glass and the glass shining (the garden's stair lanterns; Dec 16: the market's too) */
+/* a warm glow round each lantern's glass and the glass shining (the garden's stair lanterns; Dec 16: the market's too). list: lights
+   (engine/gfx/LightSet.js: where they appear, sx/sy) or plain points where the glass is drawn (x, y: the market's jump and run) */
 function lanternGlow(list, cx, cy, k) {
   for (const L of list) {
-    const x = L.x - cx, y = L.y - cy; if (x < -LAMP_R || x > VW + LAMP_R || y < -LAMP_R || y > VH + LAMP_R) continue;
+    const x = (L.sx ?? L.x) - cx, y = (L.sy ?? L.y) - cy; if (x < -LAMP_R || x > VW + LAMP_R || y < -LAMP_R || y > VH + LAMP_R) continue;
     const a = Math.min(1, (0.3 + (RM ? 0 : 0.03 * Math.sin(story.t * 3 + L.x))) * k);
     const gr = ctx.createRadialGradient(x, y, 0, x, y, LAMP_R);   // a soft warm glow round the glass
     gr.addColorStop(0, 'rgba(255,200,82,' + a + ')'); gr.addColorStop(0.3, 'rgba(255,186,68,' + a * 0.55 + ')'); gr.addColorStop(0.65, 'rgba(255,172,56,' + a * 0.18 + ')'); gr.addColorStop(1, 'rgba(255,172,56,0)'); // a cosy yellow
@@ -320,7 +324,7 @@ function drawGloom(cx, cy, fogged) {
 }
 // lanterns that glow on their own (in the dark beginning the night draws them itself)
 function drawLateGlow(cx, cy) {
-  if (cur.name === 'market' && !story.mg) lanternGlow(MARKET_LAMPS, cx, cy, 1.8); // (Dec 16) the market's lanterns are lit, like the garden's
+  if (cur.name === 'market' && !story.mg) lanternGlow(lightsOf().kind('lantern'), cx, cy, 1.8); // (Dec 16) the market's lanterns are lit, like the garden's
   if (lampsOn() && !darkStart()) drawLampGlow(cx, cy, 1.8);                     // the garden's lanterns stay on after the night
 }
 function drawWeather(cx, cy) { if (outdoorScene()) drawSnowWorld(cx, cy); }     // (Dec 16) snow in the world, no longer on the screen

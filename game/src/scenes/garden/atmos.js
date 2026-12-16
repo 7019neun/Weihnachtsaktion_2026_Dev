@@ -1,7 +1,7 @@
-/* (Dec 16) the opening scene's air. With WebGL2 (nearly everywhere): the volumetric fog on the graphics card (game/fog-gl.js),
+/* (Dec 16) the opening scene's air. With WebGL2 (nearly everywhere): the volumetric fog on the graphics card (engine/fx/volume-fog.js),
    drawn over the night (the map's afterNight), lit by the moon, the torch, the lanterns and the windows. Without it, this fallback:
    the opening scene's air (the garden at night, until the hens are home: stage < 7): clouds of mist drifting over the
-   garden, a fine haze, and a low ground fog that moves out of your way. All made of single pixels (game/pixfx.js):
+   garden, a fine haze, and a low ground fog that moves out of your way. All made of single pixels (engine/fx/):
    - the clouds and the haze are pre-rendered here, once, when the garden is built, and only moved as whole sprites;
    - the ground fog is live: a fixed pool of pixels round the camera, pushed aside by the player.
    Drawn after everyone and before the night (the AirFallback pass, game/render/walk-passes.js: map.onAir), so the darkness covers them and the torch lights them up.
@@ -11,18 +11,20 @@ import { RM } from '../../engine/i18n.js';
 import { vnoise } from '../../engine/tilemap.js';
 import { story } from '../../game/state.js';
 import { p } from '../../game/player.js';
-import { GroundFog, cloudStamp, hazeSheet, rng } from '../../game/pixfx.js';
-import { fogBuild, fogDraw, fogState, heightMap } from '../../game/fog-gl.js';
+import { GroundFog } from '../../engine/fx/GroundFog.js';
+import { cloudStamp, hazeSheet, rng } from '../../engine/fx/pixels.js';
+import { fogBuild, fogDraw, fogState } from '../../engine/fx/volume-fog.js';
+import { GridHeightMap } from '../../engine/world/HeightMap.js';
 
 const WIND = 4;                                            // px per second, to the right
 let A = null;
 
 let GL = false;
-/* ents: the map's sprites (for the height map); lights: [{x, y, z, R, col}] on the ground (x, y) at a height z; plume: where the
-   chimney's smoke comes out ({x, y, z}). Returns the height map (the snow uses it too) */
-function buildAtmos(mapW, mapH, ents = [], lights = [], plume = null) {
-  const HM = heightMap(mapW, mapH, ents);
-  GL = fogBuild(HM, lights, plume, { wind: WIND });
+/* ents: the map's sprites (for the height map); lights: the map's LightSet (engine/gfx/LightSet.js); plume: where the chimney's
+   smoke comes out ({x, y, z}). Returns the height map (engine/world/HeightMap.js: the snow uses it too) */
+function buildAtmos(mapW, mapH, ents, lights, plume = null) {
+  const HM = GridHeightMap.fromEntities(mapW, mapH, ents);
+  GL = fogBuild(HM, lights, plume, { wind: WIND, mapW, mapH });
   fogState.active = () => GL && !story.mg;
   const r = rng(2026);
   // the cloud stamps: a few shapes and sizes, each in three variants (their rims shimmer when swapped)
@@ -54,7 +56,7 @@ function drawAtmos(cx, cy, VW, VH) {
   if (!RM) A.t += dt;
   // the ground fog: low, under the haze and the clouds
   A.fog.step(dt, cx, cy, VW, VH, p, RM);
-  A.fog.draw(cx, cy);
+  A.fog.drawAt(cx, cy);
   // the haze: two layers of the sheet, drifting at different speeds, faint
   const H = A.haze;
   [[0.85, 0.55, 1], [1.1, 0.4, 1.7]].forEach(([par, a, sp], k) => {

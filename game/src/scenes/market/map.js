@@ -6,6 +6,7 @@ import { tree } from '../../sprites/objects.js';
 import { LAMP } from '../garden/sprites.js';
 import { BARREL, FACADES, PODIUM, STALLS, TRUMPET } from './sprites.js';
 import { XMAS_FULL, placeXmas } from '../../sprites/trees.js';
+import { Light, LightSet } from '../../engine/gfx/LightSet.js';
 import { VISITORS, addWalker } from '../../game/visitors.js';
 
 function buildMarket() {
@@ -29,10 +30,13 @@ function buildMarket() {
   interact.push({ id: 'leave', x: 12 * T, y: 17 * T, r: 24 });
   const L = { x0: 2 * T, y0: 9 * T + 4, x1: 22 * T, y1: 16 * T };
   VISITORS.forEach((set, i) => addWalker(set, (4 + i * 3.4) * T, (10 + (i % 3) * 2) * T, L));
-  return endMap('market', { x: 12 * T, y: 15 * T + 8, dir: 'u' });
+  const m = endMap('market', { x: 12 * T, y: 15 * T + 8, dir: 'u' });
+  // (Dec 16) its lights (engine/gfx/LightSet.js): the lanterns' glass, 20.5 px above where they stand
+  m.lights = new LightSet();
+  LAMP_TILES.forEach(([x, y]) => m.lights.add(new Light({ kind: 'lantern', x: x * T + 5 + 3.5, y: (y + 1) * T - 26 + 5.5 + 20.5, z: 20.5, R: 44, col: [0.95, 0.68, 0.30] })));
+  return m;
 }
 
 /* the lanterns (tiles), and (Dec 16) the centres of their glass: they glow like the garden's stair lanterns (game/effects.js) */
 const LAMP_TILES = [[1, 6], [22, 6], [9, 10], [14, 10], [10, 16], [13, 16]];
-const MARKET_LAMPS = LAMP_TILES.map(([x, y]) => ({ x: x * T + 5 + 3.5, y: (y + 1) * T - 26 + 5.5 }));
-export { MARKET_LAMPS, buildMarket };
+export { buildMarket };

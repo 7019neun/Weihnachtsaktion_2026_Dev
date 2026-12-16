@@ -7,19 +7,18 @@
    - fog (only at night): a noise volume (64^3, tiling, made once) the fog drifts through: low ground fog and higher mist banks;
    - smoke that stays put (the chimney): baked, a plume of fixed shape (bent by the wind, widening as it rises) that the same
      noise volume scrolls up through in puffs; nothing is simulated for it, it loops for ever;
-   - smoke that moves with someone (Dome's joint and his breath): live 3D puffs (game/pixfx.js Smoke3D), splatted each frame into
+   - smoke that moves with someone (Dome's joint and his breath): live 3D puffs (engine/fx/Smoke3D.js), splatted each frame into
      a small density volume (a slot of SX x SY x SZ voxels, 1 px each) that is sent to the card;
    - a height map of the scene (made once from the map's sprites) says how high the thing seen at each pixel is: fog and smoke
      only count in front of it (low fog round a tree's trunk, nothing over the roof, smoke behind a tree hidden by it);
    - a small wake map (the CPU, each frame) thins the low fog round the player; it closes again slowly.
    Drawn after the night (the Air pass, game/render/walk-passes.js: the map's afterNight), on its own small WebGL canvas that is then copied into the
-   game's 2D canvas (it stays on the card). Without WebGL2 nothing happens here: the callers fall back to game/pixfx.js.
+   game's 2D canvas (it stays on the card). Without WebGL2 nothing happens here: the callers fall back to the pixel versions (engine/fx/).
    The strength of each part can be set in the developer menu (debug/fx-dev.js): fogSet, kept in this browser. */
-import { VH, VW, ctx } from '../engine/canvas.js';
+import { VH, VW, ctx } from '../canvas.js';
 
 const SS = 4;           // oversampling per axis: 16 samples per game pixel
 const NZ = 64;          // the noise volume's side (voxels)
-const Y_OFF = 128;      // the height and wake maps reach this far above the map's top edge (the forest the camera pans up to)
 const WC = 4;           // the wake map's cell (px)
 const MAX_L = 16;       // lights in the shader at once (the nearest to the view)
 const SX = 48, SY = 32, SZ = 64, NSLOT = 3; // a live smoke volume (voxels = px), and how many there can be at once
@@ -216,37 +215,20 @@ function noiseVolume(n, seed) {
   return out;
 }
 
-/* the height map of a scene (drawing space, from Y_OFF above its top edge): how high the thing seen at each pixel is. Made on the
-   CPU, also without WebGL2 (the snow uses it: scenes/garden/atmos.js) */
-function heightMap(mapW, mapH, ents) {
-  const W = mapW, H = mapH + Y_OFF, hm = new Uint8Array(W * H), cache = new Map();
-  for (const e of ents) {                                   // in drawing order: what is drawn later is in front
-    if (e.kind === 'train' || e.kind === 'decal') continue;
-    const spr = e.spr; let px = cache.get(spr);
-    if (!px) { px = spr.getContext('2d').getImageData(0, 0, spr.width, spr.height).data; cache.set(spr, px); }
-    const x0 = Math.round(e.x) - (spr.pad || 0), y0 = Math.round(e.top) - (spr.pad || 0) + Y_OFF;
-    const base = e.hBase ?? e.base;                         // where it stands (hBase: where its front really is, if not its sort line)
-    for (let j = 0; j < spr.height; j++) { const Y = y0 + j; if (Y < 0 || Y >= H) continue; const hgt = Math.max(0, Math.min(255, Math.round(base - (Y - Y_OFF))));
-      for (let i = 0; i < spr.width; i++) { const X = x0 + i; if (X < 0 || X >= W || px[(j * spr.width + i) * 4 + 3] < 128) continue; hm[Y * W + X] = hgt; } }
-  }
-  const at = (x, y) => { const X = x | 0, Y = (y | 0) + Y_OFF; return X < 0 || X >= W || Y < 0 || Y >= H ? 0 : hm[Y * W + X]; };
-  return { W, H, hm, at };
-}
-
-/* the scene: its height map (heightMap()), its lights ([{x, y, z, R, col: [r, g, b]}], on the ground: x, y; z up), the chimney
+/* the scene: its height map (engine/world/HeightMap.js, any kind: made a grid), its lights (engine/gfx/LightSet.js), the chimney
    (plume: {x, y, z} where its smoke comes out, or null). o: { dens: [ground, mist], amb, wind, levels } */
-function fogBuild(HM, lights, plume, o = {}) {
+function fogBuild(heights, lights, plume, o = {}) {
   if (!fogInit()) return false;
   if (F) { gl.deleteTexture(F.hTex); gl.deleteTexture(F.wTex); }
-  const gw = Math.ceil(HM.W / WC), gh = Math.ceil(HM.H / WC);
-  F = { W: HM.W, H: HM.H, hTex: tex(gl.TEXTURE_2D, HM.W, HM.H, 0, HM.hm, false, false), gw, gh, wake: new Float32Array(gw * gh), wake8: new Uint8Array(gw * gh),
+  const HM = heights.toGrid(o.mapW || 0, o.mapH || 0, 128), gw = Math.ceil(HM.W / WC), gh = Math.ceil(HM.H / WC);
+  F = { W: HM.W, H: HM.H, yOff: HM.yOff, hTex: tex(gl.TEXTURE_2D, HM.W, HM.H, 0, HM.data, false, false), gw, gh, wake: new Float32Array(gw * gh), wake8: new Uint8Array(gw * gh),
     lights, plume, vols: [], vbuf: new Float32Array(SX * SY * SZ), v8: new Uint8Array(SX * SY * SZ), t: 0, last: 0, fbo: null, hi: null, hw: 0, hh: 0,
     dens: o.dens || [0.26, 0.11], amb: o.amb || [0.44, 0.50, 0.64], wind: o.wind ?? 4, levels: o.levels ?? 6 };
   F.wTex = tex(gl.TEXTURE_2D, gw, gh, 0, F.wake8, true, false);
   return true;
 }
 
-/* live smoke (a pixfx Smoke3D) into this frame's picture, in a box whose corner is at (ox, oy, oz) (SX x SY x SZ px):
+/* live smoke (an engine/fx/Smoke3D.js) into this frame's picture, in a box whose corner is at (ox, oy, oz) (SX x SY x SZ px):
    false when the GPU does not draw this frame (then the caller draws its own fallback) */
 function fogVolume(sim, ox, oy, oz) {
   if (!F || !ok || !fogState.active()) return false;
@@ -259,9 +241,9 @@ function wakeStep(dt, pl, still) {
   for (let i = 0; i < w.length; i++) w[i] *= k;
   if (pl) {
     const mv = Math.hypot(pl.vx || 0, pl.vy || 0) > 1, R = mv ? 14 : 12, A = mv ? 0.92 : 0.7;          // a clear bubble round the player, a wider wake when walking
-    const gx0 = Math.floor((pl.x - R) / WC), gx1 = Math.ceil((pl.x + R) / WC), gy0 = Math.floor((pl.y + Y_OFF - R) / WC), gy1 = Math.ceil((pl.y + Y_OFF + R) / WC);
+    const gx0 = Math.floor((pl.x - R) / WC), gx1 = Math.ceil((pl.x + R) / WC), gy0 = Math.floor((pl.y + F.yOff - R) / WC), gy1 = Math.ceil((pl.y + F.yOff + R) / WC);
     for (let gy = Math.max(0, gy0); gy <= Math.min(F.gh - 1, gy1); gy++) for (let gx = Math.max(0, gx0); gx <= Math.min(F.gw - 1, gx1); gx++) {
-      const d = Math.hypot(gx * WC + WC / 2 - pl.x, gy * WC + WC / 2 - Y_OFF - pl.y), v = A * Math.max(0, 1 - d / R);
+      const d = Math.hypot(gx * WC + WC / 2 - pl.x, gy * WC + WC / 2 - F.yOff - pl.y), v = A * Math.max(0, 1 - d / R);
       const i = gy * F.gw + gx; if (v > w[i]) w[i] = still ? v : w[i] + (v - w[i]) * Math.min(1, dt * 8);
     }
   }
@@ -299,12 +281,13 @@ function fogDraw(cx, cy, pl, still, m) {
   gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, F.hTex); gl.uniform1i(u.uH, 1);
   gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, F.wTex); gl.uniform1i(u.uW, 2);
   gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_3D, P.sv); gl.uniform1i(u.uSV, 3);
-  gl.uniform2f(u.uCam, cx, cy); gl.uniform2f(u.uView, VW, VH); gl.uniform2f(u.uOrg, 0, -Y_OFF);
+  gl.uniform2f(u.uCam, cx, cy); gl.uniform2f(u.uView, VW, VH); gl.uniform2f(u.uOrg, 0, -F.yOff);
   gl.uniform2f(u.uHSize, F.W, F.H); gl.uniform2f(u.uWSize, F.gw * WC, F.gh * WC);
   gl.uniform1f(u.uT, F.t); gl.uniform1f(u.uWind, F.wind);
-  gl.uniform2f(u.uDens, m.fog ? F.dens[0] * fogSet.ground : 0, m.fog ? F.dens[1] * fogSet.mist : 0);
+  const k = m.k ?? 1; // this frame's fog strength (1: as built; a scene may thin it out, e.g. the higher you climb)
+  gl.uniform2f(u.uDens, m.fog ? F.dens[0] * fogSet.ground * k : 0, m.fog ? F.dens[1] * fogSet.mist * k : 0);
   // lights: the torch, the lanterns and the windows only at night
-  const near = m.fog ? F.lights.filter(L => L.x + L.R > cx && L.x - L.R < cx + VW && L.y - L.z + L.R > cy && L.y - L.z - L.R < cy + VH).slice(0, MAX_L) : [];
+  const near = m.fog ? F.lights.near(cx, cy, VW, VH).slice(0, MAX_L) : [];
   const la = new Float32Array(MAX_L * 4), lc = new Float32Array(MAX_L * 3); near.forEach((L, i) => { la.set([L.x, L.y, L.z, L.R], i * 4); lc.set(L.col, i * 3); });
   gl.uniform4fv(u.uL, la); gl.uniform3fv(u.uLC, lc); gl.uniform1i(u.uNL, near.length);
   const td = [Math.cos(torch.a), Math.sin(torch.a), -0.1], tl = Math.hypot(...td);
@@ -324,4 +307,4 @@ function fogDraw(cx, cy, pl, still, m) {
   ctx.drawImage(cv, 0, 0);
 }
 
-export { FOG_DEFAULT, SX as FOG_SX, SY as FOG_SY, SZ as FOG_SZ, fogBuild, fogDraw, fogInit, fogSet, fogState, fogVolume, heightMap, saveFogSet, torch };
+export { FOG_DEFAULT, SX as FOG_SX, SY as FOG_SY, SZ as FOG_SZ, fogBuild, fogDraw, fogInit, fogSet, fogState, fogVolume, saveFogSet, torch };

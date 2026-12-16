@@ -15,13 +15,14 @@
      Gloom        the violet gloom and its mist bands (not where the GPU fog is)
      Glow         lanterns glowing on their own (the market; the garden after the night)
      Weather      snow, in the world
+     Particles    the map's own particle effects (map.effects: engine/fx/ParticleEffect.js), moved and drawn
      Rainbow      the rainbow (story.rainbow)
      Gift         Santa's bell at the ending
      Gear         the gear notice
      Debug        hit boxes (developer menu)
      Fade         the black fade between places
 
-   The frame f (game/render/pipelines.js walkFrame): ctx, cx, cy (the camera, rounded), map (the current map), fogged. */
+   The frame f (game/render/pipelines.js frameFor): ctx, cx, cy, map, lights, heights, player, still, dt, fogged. */
 import { T, VH, VW } from '../../engine/canvas.js';
 import { INK, K10, K3 } from '../../engine/palette.js';
 import { I, MH, MW, actors, cur, ents, hs, interact, world } from '../../engine/tilemap.js';
@@ -85,6 +86,12 @@ class Air extends RenderPass {
   static id = 'Air';
   draw(f) { f.fogged = !!(f.map.afterNight && f.map.afterNight(f.cx, f.cy)); }
 }
+/* the map's particle effects (falling leaves, sparks, …): each moved by the frame's dt, then drawn */
+class Particles extends RenderPass {
+  static id = 'Particles';
+  enabled(f) { return !!(f.map.effects && f.map.effects.length); }
+  draw(f) { for (const e of f.map.effects) { e.update(f.dt, f); e.draw(f); } }
+}
 class Fade extends RenderPass {
   static id = 'Fade';
   enabled() { return story.fade > 0; }
@@ -107,6 +114,7 @@ function walkPasses() {
     new FnPass('Gloom', f => drawGloom(f.cx, f.cy, f.fogged)),
     new FnPass('Glow', f => drawLateGlow(f.cx, f.cy)),
     new FnPass('Weather', f => drawWeather(f.cx, f.cy)),
+    new Particles(),
     new FnPass('Rainbow', f => drawRainbow(f.cx, f.cy)),
     new FnPass('Gift', f => drawGift(f.cx, f.cy)),
     new FnPass('Gear', () => drawGear()),

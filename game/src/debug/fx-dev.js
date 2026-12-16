@@ -1,16 +1,16 @@
-/* (Dec 16) Developer menu, "Fog & smoke" section: how strong the garden's GPU air is (game/fog-gl.js fogSet): the opacity of all of
+/* (Dec 16) Developer menu, "Fog & smoke" section: how strong the garden's GPU air is (engine/fx/volume-fog.js fogSet): the opacity of all of
    it, and how thick the ground fog, the mist banks and the smoke are. Changes show at once and are kept in this browser; "Copy
-   values" gives the line to paste into game/fog-gl.js (FOG_DEFAULT) to make them the game's own. */
+   values" gives the line to paste into engine/fx/volume-fog.js (FOG_DEFAULT) to make them the game's own. */
 import { $ } from '../engine/canvas.js';
 import { tr } from '../engine/i18n.js';
-import { FOG_DEFAULT, fogInit, fogSet, saveFogSet } from '../game/fog-gl.js';
+import { FOG_DEFAULT, fogInit, fogSet, saveFogSet } from '../engine/fx/volume-fog.js';
 
 const L = {
   head: { en: 'Fog & smoke', de: 'Nebel & Rauch' },
   opacity: { en: 'Opacity', de: 'Deckkraft' }, ground: { en: 'Ground fog', de: 'Bodennebel' },
   mist: { en: 'Mist banks', de: 'Nebelbänke' }, smoke: { en: 'Smoke', de: 'Rauch' },
   reset: { en: 'Reset fog', de: 'Nebel zurücksetzen' }, copy: { en: 'Copy values', de: 'Werte kopieren' },
-  copied: { en: 'Copied: paste into game/fog-gl.js (FOG_DEFAULT)', de: 'Kopiert: in game/fog-gl.js einfügen (FOG_DEFAULT)' },
+  copied: { en: 'Copied: paste into engine/fx/volume-fog.js (FOG_DEFAULT)', de: 'Kopiert: in engine/fx/volume-fog.js einfügen (FOG_DEFAULT)' },
   noGL: { en: 'No WebGL2 here: the simple pixel fog is used.', de: 'Kein WebGL2 hier: der einfache Pixelnebel wird benutzt.' },
 };
 const KEYS = [['opacity', 1], ['ground', 2], ['mist', 2], ['smoke', 2]]; // [setting, the fader's top]

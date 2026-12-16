@@ -7,7 +7,7 @@ import { down, setUseEdge, useEdge } from '../../engine/input.js';
 import { RM, tr } from '../../engine/i18n.js';
 import { gDisc } from '../../game/gear.js';
 import { bloom } from '../../game/bloom.js';
-import { Snowfall } from '../../game/pixfx.js';
+import { Snowfall } from '../../engine/fx/Snowfall.js';
 import { setQSig, story } from '../../game/state.js';
 import { registerMinigame, registerMission } from '../../game/minigames.js';
 import { toast } from '../../game/hud.js';
@@ -251,7 +251,7 @@ function hjSnowCap(p, x0, s, th, night, bg) {
     ctx.fillStyle = iceD; hjFr(ix, y, 2, 1); ctx.fillStyle = ice; hjFr(ix, y + 1, 1, len); if (len > 3) { ctx.fillStyle = iceD; hjFr(ix + 1, y + 1, 1, Math.floor(len / 2)); }
   }
 }
-/* (Dec 16) the garden's snowfall (game/pixfx.js Snowfall), drifting across the climb; the climb's height runs upwards, the
+/* (Dec 16) the garden's snowfall (engine/fx/Snowfall.js), drifting across the climb; the climb's height runs upwards, the
    snow's world downwards, so its camera is at -(cam + VH - 10) */
 let HJ_SF = null, hjSfLast = 0, hjSfCam = null;
 function hjSnow(m, ox) {
@@ -261,7 +261,7 @@ function hjSnow(m, ox) {
   hjSfCam = cy;
   const now = performance.now(), dt = Math.min(0.05, Math.max(0, (now - (hjSfLast || now)) / 1000)); hjSfLast = now;
   HJ_SF.step(dt, cx, cy, SW, VH, { x: m.x, y: -m.y, vx: m.vx, vy: -m.vy }, RM);
-  HJ_SF.draw(cx, cy, ctx);
+  HJ_SF.drawAt(cx, cy, ctx);
 }
 function hjRender() {
   const m = story.mg; if (!m) return;

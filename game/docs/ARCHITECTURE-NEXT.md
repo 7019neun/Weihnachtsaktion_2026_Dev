@@ -34,9 +34,10 @@ src/
                 RenderPass.js the base class of every render step
                 Camera.js, canvas.js, gfx.js, palette.js, fonts
                 passes/       generic passes (Ground, Objects, Night, Air, Bloom, Weather, Fade, …)
-                lights.js     LightSet: the lights of a scene, shared by every pass that needs them
-    fx/         pixfx.js      particles: Emitter, Smoke3D, Snowfall
-                fog-gl.js     VolumeRenderer: fog and smoke on the GPU
+                LightSet.js   the lights of a scene, shared by every pass that needs them
+    fx/         ParticleEffect.js   the contract of a particle effect; Emitter, Snowfall, SpriteParticles follow it
+                Smoke3D.js, GroundFog.js, pixels.js (shades, stamps, drawPix)
+                volume-fog.js       fog and smoke on the GPU
     world/      TileMap.js    solid tiles, ground, the baked ground image
                 HeightMap.js  how high what is seen at each pixel is (fog, snow, shadows)
                 Pathfinder.js A* on the tile grid
@@ -221,6 +222,26 @@ Mini-games keep drawing themselves (one `SceneDraw` pass), followed by the share
   component. Today the same lanterns are listed three times (effects, bloom, fog).
 - `HeightMap`: built from the scene's props when it loads. Fog, smoke, snow and torch shadows all use it.
 
+## Extension points (step 2)
+
+Each map carries its own resources; the frame (`game/render/pipelines.js frameFor`) hands them to every pass:
+
+| On the map | Type | What it is for |
+|---|---|---|
+| `map.lights` | `LightSet` (`engine/gfx/LightSet.js`) | lanterns, windows, …: the night, the glow, the GPU fog read them by kind |
+| `map.heights` | any `HeightMap` (`engine/world/HeightMap.js`) | fog and smoke only in front of things; snow and leaves hidden behind them |
+| `map.effects` | `ParticleEffect[]` (`engine/fx/ParticleEffect.js`) | moved and drawn by the `Particles` pass, after the snow |
+
+- **A new kind of height map**: subclass `HeightMap` and implement `at(x, y)`. `GridHeightMap.fromEntities` builds one
+  from a map's sprites; `FnHeightMap` takes a function (a side view, a slope, anything computed); `toGrid()` turns any
+  kind into the grid the GPU fog needs.
+- **A new particle effect**: subclass `ParticleEffect` (`update(dt, f)`, `draw(f)`) and push it to `map.effects`.
+  `SpriteParticles` already spawns sprites as particles (frames, gravity with a top speed, sway, wind, landing, resting,
+  fading, hidden behind the height map): falling leaves are `new SpriteParticles({ frames: LEAVES }).fall({ rate: 3 })`.
+- **Fog strength per frame**: `fogDraw(…, { fog, amb, k })`: `k` scales the fog's density this frame, so a scene can thin
+  it out as the player climbs (the forest: `k = 1 - height / top`). The forest's side view needs its own fog layer shape
+  in the shader (a later step); the lights, height map and strength plumbing are in place.
+
 ## Story
 
 `story.stage` is a number today (`3.2`, `10.5`, 56 places compare it). `Story` gets named stages
@@ -236,7 +257,7 @@ compared pixel by pixel (`npm test -- visual`), and the frame time is measured.
 |---|---|---|
 | 0 | Safety net: screenshot comparison of every dev entry, with and without WebGL2 | goldens recorded |
 | 1 | `Renderer` + `RenderPass`; today's drawing moved into passes, same order | **done Dec 16**: identical screenshots |
-| 2 | `LightSet` and `HeightMap` shared by Night, Air, Glow, Weather | identical |
+| 2 | `LightSet` and `HeightMap` shared by Night, Air, Glow, Weather | **done Dec 16**: identical |
 | 3 | `Scene` base, `SceneManager`; scenes and mini-games as subclasses (garden first) | identical |
 | 4 | `GameObject` tree and components; hens, cats, bird, team, Dome, player | identical except particles |
 | 5 | Character attributes; `Breath`, `Smoking`, `Pathfind` | new behaviour, reviewed |

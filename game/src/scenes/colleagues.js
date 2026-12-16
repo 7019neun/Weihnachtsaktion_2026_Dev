@@ -5,8 +5,10 @@
    Swobi sits on the second chair at the studio's mixing desk; when you first come into the studio to make the jingle,
    once your own thought has gone, he says his line (SCENES.swobi); talk to him for it again (NPC_TALK.swobi). */
 import { ctx } from '../engine/canvas.js';
-import { Emitter, SMOKE_RAMP, Smoke3D } from '../game/pixfx.js';
-import { fogState, fogVolume } from '../game/fog-gl.js';
+import { Emitter } from '../engine/fx/Emitter.js';
+import { Smoke3D } from '../engine/fx/Smoke3D.js';
+import { SMOKE_RAMP } from '../engine/fx/pixels.js';
+import { fogState, fogVolume } from '../engine/fx/volume-fog.js';
 import { actors, cur, hs } from '../engine/tilemap.js';
 import { RM } from '../engine/i18n.js';
 import { SCENES } from '../data/dialogue.js';
@@ -29,20 +31,20 @@ function updateDome(n, dt) {
 /* (Dec 15) his joint: a fat cone of paper in his hand, thin at the roach (left) and thick at the glowing tip (right), as pixels
    [dx, dy] from his feet; and the smoke: small soft clouds puffing up from the tip, drifting right as they grow and fade */
 const JOINT = [[4, -12], [5, -12], [6, -12], [6, -13], [7, -12], [7, -13], [8, -12], [8, -13], [9, -12], [9, -13], [9, -14]];
-// (Dec 16) the smoke as single pixels (game/pixfx.js): a little puff from the tip every ~0.55 s, spreading as it rises and drifts
+// (Dec 16) the smoke as single pixels (engine/fx/Emitter.js): a little puff from the tip every ~0.55 s, spreading as it rises and drifts
 // right, white at first and thinning out grey. Drawn on g (the screen, or the window light's mask to leave it out of it: domeShape)
 function jointSmoke(n, x, y, g = ctx, mask = false) {
   if (!n.smokeE) n.smokeE = new Emitter({ max: 160, life: [1.8, 2.8], vx: [0, 4], vy: [-10, -6], wind: 2.5, sway: 1.6, swayF: 1.6, drag: 0.25, diffuse: 6,
     spread: 0.7, s0: [3, 4.2], s1: [0, 1.4], fadeIn: 0.05, fadeOut: 0.5, ramp: SMOKE_RAMP });
   const E = n.smokeE, cx = n.x - x, cy = n.y - y;                 // back to the map: the emitter works in the map's coordinates
-  if (mask) { E.draw(cx, cy, g, true); return; }
+  if (mask) { E.drawAt(cx, cy, g, true); return; }
   const dt = E.tick();
   if (!RM) { n.puffT = (n.puffT || 0) - dt; if (n.puffT <= 0) { n.puffT = 0.45 + Math.random() * 0.25; E.puff(n.x + 11, n.y - 15, 14); } }
-  E.step(dt); E.draw(cx, cy, g);
+  E.step(dt); E.drawAt(cx, cy, g);
 }
 /* (Dec 16) his smoke in 3D, live (he may walk about later): puffs from the joint's tip, and every few seconds he draws on it (the tip
    glows) and breathes the smoke out towards you, a bigger cloud from his mouth. Splatted into a small volume round him that the
-   GPU's air marches through (game/fog-gl.js): lit by the torch and the windows, hidden behind what stands in front of it. Without
+   GPU's air marches through (engine/fx/volume-fog.js): lit by the torch and the windows, hidden behind what stands in front of it. Without
    WebGL2 the pixel smoke above (jointSmoke). BREATH: the cycle (s); MOUTH: [dx, z] from his feet */
 const BREATH = 5.2, MOUTH = [1, 18];
 const inhaling = n => !RM && n.t % BREATH < 0.9;
