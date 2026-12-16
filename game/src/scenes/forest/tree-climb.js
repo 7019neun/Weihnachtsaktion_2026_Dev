@@ -7,6 +7,7 @@ import { down, setUseEdge, useEdge } from '../../engine/input.js';
 import { RM, tr } from '../../engine/i18n.js';
 import { gDisc } from '../../game/gear.js';
 import { bloom } from '../../game/bloom.js';
+import { Snowfall } from '../../game/pixfx.js';
 import { setQSig, story } from '../../game/state.js';
 import { registerMinigame, registerMission } from '../../game/minigames.js';
 import { toast } from '../../game/hud.js';
@@ -235,6 +236,33 @@ function hjUpdate(dt) {
   }
   if (Math.random() < dt * 14) hjSpark(m, bird.x, bird.y - 1, 1, Math.random() < 0.5 ? '#ffe27a' : '#bfe8ff');
 }
+/* (Dec 16) winter on the branches: a snow cap along the top (bumpy, a little overhang at the ends) and icicles under it, the same
+   for each branch every frame (from its id); tinted by the sky's colour like the tower (night: a little by day … more at dusk) */
+const HJ_SNOW = [238, 243, 251], HJ_SNOW_S = [196, 210, 230], HJ_ICE = [214, 234, 252], HJ_ICE_D = [150, 190, 228];
+function hjSnowCap(p, x0, s, th, night, bg) {
+  const sn = hjCss(hjMix(HJ_SNOW, bg, night * 0.3)), sh = hjCss(hjMix(HJ_SNOW_S, bg, night * 0.4));
+  const ice = hjCss(hjMix(HJ_ICE, bg, night * 0.3)), iceD = hjCss(hjMix(HJ_ICE_D, bg, night * 0.4)), w = p.w;
+  ctx.fillStyle = sh; hjFr(x0 + 1, s - 1, w - 2, 1);                      // (Dec 16: lighter) a thin cap with its shaded underside
+  ctx.fillStyle = sn; hjFr(x0 + 2, s - 2, w - 4, 1);
+  for (let k = 0; k < Math.max(1, Math.floor(w / 24)); k++) { const bx = x0 + 3 + Math.floor(hjH(p.id * 7.1 + k * 1.9) * (w - 10)), bw = 3 + ((hjH(p.id * 2.3 + k) * 3) | 0); hjFr(bx, s - 3, bw, 1); } // a few small bumps
+  const n = Math.max(1, Math.floor(w / 26));                             // icicles: a few under the branch
+  for (let k = 0; k < n; k++) {
+    const ix = x0 + 2 + Math.floor((k + 0.25 + hjH(p.id * 5.7 + k) * 0.5) * (w - 4) / n), len = 1 + ((hjH(p.id * 3.9 + k * 2.7) * 3) | 0), y = s + th - 1;
+    ctx.fillStyle = iceD; hjFr(ix, y, 2, 1); ctx.fillStyle = ice; hjFr(ix, y + 1, 1, len); if (len > 3) { ctx.fillStyle = iceD; hjFr(ix + 1, y + 1, 1, Math.floor(len / 2)); }
+  }
+}
+/* (Dec 16) the garden's snowfall (game/pixfx.js Snowfall), drifting across the climb; the climb's height runs upwards, the
+   snow's world downwards, so its camera is at -(cam + VH - 10) */
+let HJ_SF = null, hjSfLast = 0, hjSfCam = null;
+function hjSnow(m, ox) {
+  if (!HJ_SF) HJ_SF = new Snowfall(Math.max(18, Math.min(48, Math.round(SW * VH / (RM ? 3600 : 1800))))); // (Dec 16: half the garden's)
+  const cx = -ox, cy = -(m.cam + VH - 10);
+  if (hjSfCam !== null && Math.abs(cy - hjSfCam) > 200) HJ_SF.ready = false; // a jump back to a checkpoint: snow all over the new view
+  hjSfCam = cy;
+  const now = performance.now(), dt = Math.min(0.05, Math.max(0, (now - (hjSfLast || now)) / 1000)); hjSfLast = now;
+  HJ_SF.step(dt, cx, cy, SW, VH, { x: m.x, y: -m.y, vx: m.vx, vy: -m.vy }, RM);
+  HJ_SF.draw(cx, cy, ctx);
+}
 function hjRender() {
   const m = story.mg; if (!m) return;
   const ox = Math.floor((SW - HJ_W) / 2); ctx.save(); ctx.translate(ox, 0); // the field, centred (x = 0 … HJ_W); -ox … SW - ox is the whole screen
@@ -252,8 +280,11 @@ function hjRender() {
   // ground below the start
   const g0 = sy(0);
   if (g0 < VH + 40) {
-    ctx.fillStyle = '#2a2024'; hjFr(-ox, g0 + 2, SW, VH - g0); ctx.fillStyle = '#3a2c30'; hjFr(-ox, g0 + 2, SW, 3); ctx.fillStyle = '#4a7a4a'; hjFr(-ox, g0 - 1, SW, 3);
-    for (let i = 0; i < 18; i++) { const x = -ox + hjH(i * 5.3) * SW, h = 3 + ((hjH(i * 2.1) * 6) | 0); tgR(x, g0 - 1 - h, 1, h, '#5fa05a'); tgR(x + 1, g0 - h, 1, h - 1, '#4a8a4a'); }
+    ctx.fillStyle = '#2a2024'; hjFr(-ox, g0 + 2, SW, VH - g0); ctx.fillStyle = '#3a2c30'; hjFr(-ox, g0 + 2, SW, 3);
+    // (Dec 16) winter: snow on the ground, a few dry stalks sticking out of it
+    for (let i = 0; i < 18; i += 2) { const x = -ox + hjH(i * 5.3) * SW, h = 2 + ((hjH(i * 2.1) * 4) | 0); tgR(x, g0 - 2 - h, 1, h, '#8a8068'); tgR(x + 1, g0 - 1 - h, 1, h - 1, '#6e6654'); }
+    ctx.fillStyle = '#c9d4e6'; hjFr(-ox, g0 - 1, SW, 3); ctx.fillStyle = '#eef3fb'; hjFr(-ox, g0 - 2, SW, 2);
+    for (let i = 0; i < 12; i++) { const x = Math.round(-ox + hjH(i * 7.7 + 1) * SW); tgR(x, g0 - 3, 3 + ((hjH(i * 3.3) * 4) | 0), 1, '#eef3fb'); } // soft drifts
     for (let i = 0; i < 7; i++) { const x = -ox + hjH(i * 11.3 + 2) * SW; if (Math.abs(x - cxT) < 46) continue; ctx.globalAlpha = 0.25 + 0.15 * Math.sin(story.t * 2 + i); hjDisc(x, g0 - 4, 6, '#ff9ad5'); ctx.globalAlpha = 1; bloom(x, g0 - 4, 14, 0.28 * hjDark(0), '255,154,213'); tgR(x - 2, g0 - 5, 5, 2, '#ff9ad5'); tgR(x, g0 - 3, 1, 3, '#f0e6d8'); }
     ctx.fillStyle = '#8f8a82'; hjFr(cxT - 46, g0 - 2, 92, 8); ctx.fillStyle = '#b8b2a8'; hjFr(cxT - 46, g0 - 2, 92, 1); ctx.fillStyle = '#6e6a64'; hjFr(cxT - 46, g0 + 5, 92, 1); // the tower's concrete foundation
   }
@@ -338,7 +369,8 @@ function hjRender() {
     ctx.fillStyle = lo; hjFr(x0 + shake, s + 1, p.w, th - 1); ctx.fillStyle = base; hjFr(x0 + shake, s, p.w, th - 1); ctx.fillStyle = hi; hjFr(x0 + 1 + shake, s, p.w - 2, 1);
     ctx.fillStyle = lo; hjFr(x0 + shake, s, 1, 1); hjFr(x0 + p.w - 1 + shake, s, 1, 1); hjFr(x0 + 3 + shake, s + 2, 4, 1); hjFr(x0 + p.w - 9 + shake, s + 3, 5, 1);
     if (p.type === 'crumb') { ctx.fillStyle = '#3a2f28'; hjFr(x0 + (p.w >> 1) + shake - 1, s, 1, th); hjFr(x0 + (p.w >> 1) + shake, s + 2, 2, 1); }
-    for (let k = 0; k < 3; k++) { const lx = x0 + 3 + Math.floor(hjH(p.id * 3 + k) * (p.w - 8)); ctx.fillStyle = leaf; hjFr(lx + shake, s - 2, 3, 2); hjFr(lx + 1 + shake, s - 3, 2, 1); }
+    if (p.type === 'goal') { for (let k = 0; k < 3; k++) { const lx = x0 + 3 + Math.floor(hjH(p.id * 3 + k) * (p.w - 8)); ctx.fillStyle = leaf; hjFr(lx + shake, s - 2, 3, 2); hjFr(lx + 1 + shake, s - 3, 2, 1); } }
+    else hjSnowCap(p, x0 + shake, s, th, night, bgm); // (Dec 16) winter: snow on the branch and icicles under it, instead of the leaves
     if (p.type === 'move') { ctx.globalAlpha = 0.6 + 0.4 * Math.sin(story.t * 4 + p.id); tgR(x0 + 2, s + 1, 1, 1, '#e8ffb0'); tgR(x0 + p.w - 3, s + 1, 1, 1, '#e8ffb0'); ctx.globalAlpha = 1; }
     if (p.type === 'cp') {
       const lx = x0 + p.w - 6, lit = p.lit || m.cp === p;
@@ -385,6 +417,7 @@ function hjRender() {
   }
   // wrap ghost at the screen edge
   if (px0 < 9) ctx.drawImage(FR[m.dir][pose], px0 - 9 + VW + 14, py0 - 25); else if (px0 > VW - 9) ctx.drawImage(FR[m.dir][pose], px0 - 9 - VW - 14, py0 - 25);
+  hjSnow(m, ox);
   // outside the field (wide screens): dimmed, so its edges (where you wrap round) are clear
   if (ox > 0) { ctx.fillStyle = 'rgba(8,6,20,.45)'; hjFr(-ox, 0, ox, VH); hjFr(HJ_W, 0, SW - ox - HJ_W, VH); }
   // progress strip (at the screen's right edge)
