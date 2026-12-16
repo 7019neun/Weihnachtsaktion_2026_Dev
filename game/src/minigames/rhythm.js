@@ -6,9 +6,9 @@ import { story } from '../game/state.js';
 import { toast } from '../game/hud.js';
 import { tone } from '../engine/audio/synth.js';
 import { gameAudio } from '../engine/audio/audio.js';
-import { bigBell, clack, noiseHit, sweep, thump } from '../engine/audio/sounds.js';
+import { beep, bigBell, clack, noiseHit, sweep, thump, tick } from '../engine/audio/sounds.js';
 import { arcText, arcTextW } from '../engine/font3x5.js';
-import { melodyNotes, noteOf, playMelodyNote } from '../game/melodies.js';
+import { melodyLoaded, melodyNotes, noteOf, playMelodyDrum, playMelodyNote } from '../game/melodies.js';
 import { SAMPLER_DUCK } from '../AudioSettings.js';
 
 const MG_SLOW = 1.7, MG_SPD = 100, MG_ZX = 96, MG_COL = { left: '#7ec8ff', up: '#9be37d', down: '#ffb05c', right: '#ff7e9a' };
@@ -34,10 +34,11 @@ const RH_SONGS = {
     melody: { scene: 'forest', shift: -31 },
     sampler: { ref: 1568, root: 60, velocity: 110 },
     play: (f, d) => { sweep(f, f * 1.25, Math.min(0.16, d * 0.7), 'sine', 0.05, 0); sweep(f * 1.25, f, 0.06, 'sine', 0.03, Math.min(0.16, d * 0.7)); }, miss: () => sweep(900, 600, 0.12, 'triangle', 0.03, 0) },
-  // the station roof: We Wish You a Merry Christmas on the station gong, then the departure board flapping and a drill
-  // the melody: audio/midi/ke_midi_station.midi, the gong on the bell sampler; flap and drill (channel 10) stay synth
-  hbf: { melody: { scene: 'station', shift: 0 }, notes: [[233.08, 0.47, 'left', 'gong'], [311.13, 0.47, 'right', 'gong'], [311.13, 0.22, 'right', 'gong'], [349.23, 0.22, 'up', 'gong'], [311.13, 0.22, 'right', 'gong'], [293.66, 0.22, 'down', 'gong'], [261.63, 0.47, 'left', 'gong'], [261.63, 0.57, 'left', 'gong'], [0, .27, 'up', 'flap'], [0, .57, 'down', 'drill']],
-    play: (f, d, kind) => { if (kind === 'flap') { for (let i = 0; i < 5; i++) clack(i * 0.04, 0.07); } else if (kind === 'drill') { for (let i = 0; i < 3; i++) { thump(i * 0.07, 0.12); noiseHit(0.05, 0.05, 1800, 1, i * 0.07); } } else { tone(f, 0.9, 'triangle', 0.07); tone(f * 2, 0.5, 'sine', 0.02); } },
+  // the station roof (Dec 16): the KE Studio's machines pattern (ke_midi_studio.midi, channel 10) on the percussion samplers,
+  // kick and hat on percmetal, snare on percsaw (MELODIES.station in AudioSettings.js); no bells. The notes here are the
+  // synth's fallback, the same pattern (the studio's synth machine sounds).
+  hbf: { melody: { scene: 'station', shift: 0 }, notes: [[0, .27, 'down', 'kick'], [0, .27, 'left', 'hat'], [0, .27, 'up', 'snare'], [0, .27, 'right', 'hat'], [0, .27, 'down', 'kick'], [0, .27, 'left', 'hat'], [0, .27, 'up', 'snare'], [0, .27, 'right', 'hat']],
+    play: (f, d, kind) => { if (kind === 'kick') thump(0, 0.14); else if (kind === 'snare') { clack(0, 0.12); beep(0, 0.025); } else if (kind === 'hat') tick(0, 0.08); else if (kind === 'flap') { for (let i = 0; i < 5; i++) clack(i * 0.04, 0.07); } else if (kind === 'drill') { for (let i = 0; i < 3; i++) { thump(i * 0.07, 0.12); noiseHit(0.05, 0.05, 1800, 1, i * 0.07); } } },
     miss: () => tone(196, 0.12, 'sawtooth', 0.03) }
 };
 let RH = null; // { id, song, st, kp, flash, tries, retry, done }
@@ -50,7 +51,7 @@ function rhStart(id) {
   // its instrument, or the scene sampler), so the soundtrack ducks (SAMPLER_DUCK in src/AudioSettings.js) until the
   // song ends. Dec 9: the church bells did not duck: only songs with a scene sampler did.
   const smp = !!(S.sampler && gameAudio.hasSampler());
-  const duck = smp || !!(S.melody && gameAudio.midi(S.melody.scene));
+  const duck = smp || !!(S.melody && melodyLoaded(S.melody.scene));
   RH = { id, S, tries: 0, kp: {}, smp, duck };
   if (duck) gameAudio.duckMusic(SAMPLER_DUCK.level, SAMPLER_DUCK.fadeDown);
   rhReset(); return true;
@@ -60,6 +61,7 @@ function rhStop() { if (RH && RH.duck) gameAudio.duckMusic(1, SAMPLER_DUCK.fadeU
 function rhPlay(n) {
   const mel = RH.S.melody;
   if (mel && n.f > 0 && playMelodyNote(mel.scene, n.note != null ? n.note : noteOf(n.f) + mel.shift, n.velocity, n.d, n.channel)) return;
+  if (mel && n.kind && playMelodyDrum(mel.scene, n.kind)) return;   // a drum hit on the melody's kit (the station: percmetal / percsaw)
   const sm = RH.S.sampler;
   if (RH.smp && n.f > 0 && gameAudio.noteOn(sm.root + Math.round(12 * Math.log2(n.f / sm.ref)), sm.velocity)) return;
   RH.S.play(n.f, n.d, n.kind);

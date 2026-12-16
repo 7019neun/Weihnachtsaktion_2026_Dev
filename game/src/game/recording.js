@@ -24,6 +24,7 @@ function playSrc(id) {
   else if (id === 'ticket') { beep(0, 0.05); beep(0.32, 0.05); noiseHit(0.12, 0.05, 900, 1, 1.0); }
   else if (id === 'flap') { let t = 0; for (let i = 0; i < 28; i++) { clack(t, 0.07); t += 0.11 - i * 0.0028; } }
   else if (id === 'drill') for (let i = 0; i < 16; i++) { thump(i * 0.17, 0.12); noiseHit(0.06, 0.05, 1800, 1, i * 0.17); }
+  else if (id === 'hbf' && playMelody('station')) ducked();   // the studio's machines pattern on percmetal / percsaw (Dec 16)
   else if (id === 'hbf') { playSrc('ticket'); setTimeout(() => { if (story.recording && story.recording.id === 'hbf') playSrc('flap'); }, 1000); setTimeout(() => { if (story.recording && story.recording.id === 'hbf') playSrc('drill'); }, 2500); }
   else if (id === 'bird') { // the bird sampler in the forest, else the synth
     let sampled = playMelody('forest');                       // the MIDI song (ke_midi_forest.midi) on the bird sampler

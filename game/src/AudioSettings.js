@@ -156,7 +156,9 @@ const MELODIES = {
   church: { instrument: 'bell', opts: { range: 24 }, velocity: 100 },            // Joy to the World (Eb3..Eb4)
   market: { instrument: 'trumpet', velocity: 105, release: true },              // Jingle Bells on the trumpet (Eb4..Bb4)
   forest: { instrument: 'bird', velocity: 110 },                                // Deck the Halls (Eb4..Bb4 on the sampler)
-  station: { instrument: 'bell', opts: { range: 24 }, velocity: 100 },           // We Wish You a Merry Christmas on the gong (Bb3..F4)
+  // Hauptbahnhof (Dec 16): the KE Studio's file (midi), only its machines track (channel 10), played by the percussion
+  // samplers as in the studio (kit: DAW.machines: kick and hat percmetal, snare percsaw). No bells.
+  station: { midi: 'studio', channels: [9], kit: 'machines' },
   studio: { tracks: { 0: { instrument: 'bell', opts: { range: 24 }, shift: -24 }, 1: { instrument: 'trumpet', release: true }, 3: { instrument: 'bird' } } },
 };
 /* a little randomness per note of a sampler, so repeated notes never sound mechanical (every playNote: melodies,

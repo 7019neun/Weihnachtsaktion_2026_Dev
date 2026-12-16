@@ -6,23 +6,43 @@
      church   bell rope rhythm game + its playback          bell sampler
      market   trumpet rhythm game in the jump and run       trumpet sampler
      forest   bird rhythm game at the top of the tree       bird sampler (C4 = the recordings' own pitch)
-     station  gong / board / drill rhythm game on the roof  bell sampler for the gong; channel 10 = noises (synth)
+     station  the roof's rhythm game: the studio file's      percmetal and percsaw (the studio's machines), no bells
+              machines track (ke_midi_studio.midi, ch 10)
      studio   the KE Studio DAW: the note of every step     channels 1 bells, 2 trumpet, 4 bird, 10 machines
 
-   Channel 10 (MIDI drums) never goes to a sampler: its notes name a noise the synth makes (DRUMS). */
+   Channel 10 (MIDI drums): its notes name a noise (DRUMS); the synth makes it, or a kit's sampler (kit: 'machines'). */
 import { gameAudio } from '../engine/audio/audio.js';
-import { DRUMS, MELODIES } from '../AudioSettings.js';   // which sampler plays which melody, the drum notes
+import { DAW, DRUMS, MELODIES } from '../AudioSettings.js';   // which sampler plays which melody, the drum notes, the studio's kits
 
 const DRUM_CH = 9;                                                    // MIDI channel 10, counted from 0
 const freq = n => 440 * Math.pow(2, (n - 69) / 12);
 const noteOf = f => Math.round(69 + 12 * Math.log2(f / 440));
 const instruments = m => (m.tracks ? Object.values(m.tracks) : [m]);
 const instrumentFor = (m, channel) => (m.tracks ? m.tracks[channel] : m) || null;
+/* a melody may use another scene's file (midi: 'studio'), only some of its channels (channels: [9]) and play its drum notes on
+   samplers (kit: a DAW kit name, e.g. 'machines': kind -> { instrument, note, velocity }) */
+const fileOf = scene => (MELODIES[scene] && MELODIES[scene].midi) || scene;
+const kitOf = m => (m && m.kit ? DAW[m.kit] : null);
+const usesChannel = (m, ch) => !(m && m.channels) || m.channels.includes(ch);
+/* the melody's file is loaded (for the rhythm game's ducking) */
+const melodyLoaded = scene => !!gameAudio.midi(fileOf(scene));
+/* a drum hit of a melody with a kit: its sampler -> true, or false (no kit / not loaded: the synth plays) */
+function playMelodyDrum(scene, kind, opts) {
+  const k = kitOf(MELODIES[scene]), h = k && k[kind];
+  return !!(h && gameAudio.playNote(h.instrument, h.note, h.velocity, opts));
+}
 
 function prepareMelody(scene) {
   const m = MELODIES[scene]; if (!m) return;
+  const kit = kitOf(m);
+  if (kit) {   // the kit's samplers, each warmed at the notes it plays
+    const perc = {}; for (const h of Object.values(kit)) (perc[h.instrument] || (perc[h.instrument] = [])).push(h.note);
+    for (const [inst, notes] of Object.entries(perc)) gameAudio.loadInstrument(inst, { warm: notes });
+    gameAudio.loadMidi(fileOf(scene));
+    return;
+  }
   for (const i of instruments(m)) gameAudio.loadInstrument(i.instrument, { ...i.opts, warm: [] });
-  gameAudio.loadMidi(scene).then(song => {
+  gameAudio.loadMidi(fileOf(scene)).then(song => {
     if (!song) return;
     for (const [ch, i] of Object.entries(m.tracks || { all: m })) {
       const warm = song.notes.filter(n => n.channel !== DRUM_CH && (ch === 'all' || n.channel === +ch)).map(n => n.note + (i.shift || 0));
@@ -35,10 +55,11 @@ function prepareMelody(scene) {
    loaded. dirs: the arrows, used in turn (the file has no arrows). shift: semitones from f (what the built-in synth
    plays) to the file's note, e.g. -12 when the synth played an octave above the bells. Drum notes: f = 0 and kind. */
 function melodyNotes(scene, dirs, shift = 0) {
-  const song = gameAudio.midi(scene);
-  if (!song || !song.notes.length) return null;
-  const t0 = song.notes[0].time;
-  return song.notes.map((n, i) => {
+  const m = MELODIES[scene], song = gameAudio.midi(fileOf(scene));
+  const notes = song ? song.notes.filter(n => usesChannel(m, n.channel)) : [];
+  if (!notes.length) return null;
+  const t0 = notes[0].time;
+  return notes.map((n, i) => {
     const drum = n.channel === DRUM_CH;
     return { t: n.time - t0, d: n.duration, note: drum ? null : n.note, velocity: n.velocity, f: drum ? 0 : freq(n.note - shift),
       kind: drum ? DRUMS[n.note] || 'drum' : undefined, channel: n.channel, dir: dirs[i % dirs.length] };
@@ -70,12 +91,14 @@ function playMelodyNote(scene, note, velocity, duration, channel) {
 /* the whole melody, scheduled on the sampler (recordings played back) -> true, or false (play the synth instead).
    Drum notes are skipped (a sampler can't play them). */
 function playMelody(scene) {
-  const m = MELODIES[scene], song = gameAudio.midi(scene);
-  if (!m || !song || !song.notes.length) return false;
-  const t0 = song.notes[0].time;
+  const m = MELODIES[scene], song = gameAudio.midi(fileOf(scene));
+  const notes = song ? song.notes.filter(n => usesChannel(m, n.channel)) : [];
+  if (!m || !notes.length) return false;
+  const t0 = notes[0].time;
   let ok = false;
-  for (const n of song.notes) {
-    const i = instrumentFor(m, n.channel); if (!i || n.channel === DRUM_CH) continue;
+  for (const n of notes) {
+    if (n.channel === DRUM_CH) { if (playMelodyDrum(scene, DRUMS[n.note], { delay: 0.05 + n.time - t0 })) ok = true; continue; }   // a kit plays the drums
+    const i = instrumentFor(m, n.channel); if (!i) continue;
     const v = gameAudio.playNote(i.instrument, n.note + (i.shift || 0), n.velocity || i.velocity || m.velocity, { delay: 0.05 + n.time - t0 });
     if (!v) continue; ok = true;
     if (i.release && v.release) { try { v.release(0.08, v.startTime + n.duration); } catch (e) {} }
@@ -83,4 +106,4 @@ function playMelody(scene) {
   return ok;
 }
 
-export { DRUMS, DRUM_CH, MELODIES, freq, melodyNotes, noteOf, playMelody, playMelodyNote, prepareMelody, stepNotes };
+export { DRUMS, DRUM_CH, MELODIES, freq, melodyLoaded, melodyNotes, noteOf, playMelody, playMelodyDrum, playMelodyNote, prepareMelody, stepNotes };
