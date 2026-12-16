@@ -13,7 +13,6 @@ import { actorPose } from './draw.js';
 import { dlg } from './dialog.js';
 import { HOUSE_LIGHTS, STAIR_LAMPS, train } from '../scenes/garden/map.js';
 import { MARKET_LAMPS } from '../scenes/market/map.js';
-import { drawGift } from './gift.js';
 import { torch } from './fog-gl.js';
 import { Snowfall } from './pixfx.js';
 
@@ -279,7 +278,7 @@ function lanternGlow(list, cx, cy, k) {
     ctx.globalAlpha = 1;
   }
 }
-/* (Dec 16) what is drawn in front of the player this frame (game/render.js sorts by the feet: the entities whose base is below the
+/* (Dec 16) what is drawn in front of the player this frame (the Objects pass, game/render/walk-passes.js, sorts by the feet: the entities whose base is below the
    player's, the actors standing lower on the screen), so the torch, which is drawn over the night, does not show through them */
 const ALPHA = new WeakMap();
 function alphaOf(spr) {
@@ -289,7 +288,7 @@ function alphaOf(spr) {
 }
 function torchFront() {
   const key = p.y + (lowAt(p.x, p.y) > 0 ? 16 : 0), out = [];
-  const wind = RM ? -1 : performance.now() / 1000 * 3; // the trees' wind frame, as game/render.js picks it (WIND_FPS = 3)
+  const wind = RM ? -1 : performance.now() / 1000 * 3; // the trees' wind frame, as the Objects pass picks it (WIND_FPS = 3)
   for (const e of ents) { if (e.hidden || e.base <= key) continue; const spr = e.frames && wind >= 0 ? e.frames[Math.floor(wind + (e.ph || 0)) % e.frames.length] : e.spr; out.push({ spr, x: e.x - (spr.pad || 0), y: e.top - (spr.pad || 0) }); }
   for (const n of actors) { if (n.y + (n.keyAdd || 0) <= key) continue; const q = actorPose(n); if (q && q.spr) out.push({ spr: q.spr, x: q.x, y: q.y }); }
   return out;
@@ -301,26 +300,33 @@ function coveredAt(list, x, y) {   // x, y: a point in the map
   }
   return false;
 }
-function drawFX(cx, cy) {
-  drawCallPhone(cx, cy);
-  const gl = story.gloom, outdoor = cur.name === 'garden' || cur.name === 'market' || cur.name === 'station' || cur.name === 'forest';
-  if (darkStart()) drawFlashlight(cx, cy); else { flA = null; torch.on = 0; }
-  // (Dec 16) a map's air over the night (the garden's opening: the volumetric fog, game/fog-gl.js); it replaces the old mist bands
-  const fogged = !!(cur.afterNight && cur.afterNight(cx, cy));
-  if (outdoor && gl > 0.01) {
-    if (!darkStart()) { ctx.globalAlpha = 0.32 * gl; ctx.fillStyle = '#2c2468'; ctx.fillRect(0, 0, VW, VH); }
-    ctx.globalAlpha = 0.17 * gl; ctx.fillStyle = '#e8e4f6';
-    if (!fogged) for (let i = 0; i < 9; i++) {
-      const w = 80 + (i * 37) % 70, h = 8 + (i * 13) % 7, sp = 3 + (i % 3) * 2, x = ((i * 83 + story.t * sp) % (VW + 2 * w)) - w, y = 10 + ((i * 47) % Math.max(20, VH - 24));
-      for (let j = 0; j < h; j++) { const dy = (j - (h - 1) / 2) / (h / 2), hw = Math.round(Math.sqrt(Math.max(0, 1 - dy * dy)) * w / 2); ctx.fillRect(Math.round(x + w / 2 - hw), y + j, hw * 2, 1); }
-    }
-    ctx.globalAlpha = 1;
+/* (Dec 16) the effects of a walking scene, one function per render pass (game/render/walk-passes.js), in the order they are
+   drawn: the night, the gloom, the lanterns' glow, the snow, the rainbow. Santa's bell is game/gift.js, the phone drawCallPhone */
+const outdoorScene = () => cur.name === 'garden' || cur.name === 'market' || cur.name === 'station' || cur.name === 'forest';
+// the dark beginning: the night with the torch; otherwise the torch is off (its angle forgotten, the fog told so)
+function drawNight(cx, cy) { if (darkStart()) drawFlashlight(cx, cy); else { flA = null; torch.on = 0; } }
+// the gloom before the morning: a violet tint (not in the dark beginning, which has its night) and drifting mist bands, which
+// the GPU fog replaces where it is drawn (fogged)
+function drawGloom(cx, cy, fogged) {
+  const gl = story.gloom;
+  if (!outdoorScene() || !(gl > 0.01)) return;
+  if (!darkStart()) { ctx.globalAlpha = 0.32 * gl; ctx.fillStyle = '#2c2468'; ctx.fillRect(0, 0, VW, VH); }
+  ctx.globalAlpha = 0.17 * gl; ctx.fillStyle = '#e8e4f6';
+  if (!fogged) for (let i = 0; i < 9; i++) {
+    const w = 80 + (i * 37) % 70, h = 8 + (i * 13) % 7, sp = 3 + (i % 3) * 2, x = ((i * 83 + story.t * sp) % (VW + 2 * w)) - w, y = 10 + ((i * 47) % Math.max(20, VH - 24));
+    for (let j = 0; j < h; j++) { const dy = (j - (h - 1) / 2) / (h / 2), hw = Math.round(Math.sqrt(Math.max(0, 1 - dy * dy)) * w / 2); ctx.fillRect(Math.round(x + w / 2 - hw), y + j, hw * 2, 1); }
   }
+  ctx.globalAlpha = 1;
+}
+// lanterns that glow on their own (in the dark beginning the night draws them itself)
+function drawLateGlow(cx, cy) {
   if (cur.name === 'market' && !story.mg) lanternGlow(MARKET_LAMPS, cx, cy, 1.8); // (Dec 16) the market's lanterns are lit, like the garden's
-  if (lampsOn() && !darkStart()) drawLampGlow(cx, cy, 1.8); // the lanterns stay on in the dark garden after the night (game/effects.js)
-  if (outdoor) drawSnowWorld(cx, cy); // (Dec 16) in the world, no longer on the screen
-  if (story.rainbow > 0.01 && cur.name === 'garden') { ctx.globalAlpha = 0.55 * story.rainbow; const rb = rainbowCanvas(); ctx.drawImage(rb, -cx, Math.round(RB_FOOT - rb.height - cy)); ctx.globalAlpha = 1; }
-  drawGift(cx, cy); // Santa's bell at the ending (game/gift.js)
+  if (lampsOn() && !darkStart()) drawLampGlow(cx, cy, 1.8);                     // the garden's lanterns stay on after the night
+}
+function drawWeather(cx, cy) { if (outdoorScene()) drawSnowWorld(cx, cy); }     // (Dec 16) snow in the world, no longer on the screen
+function drawRainbow(cx, cy) {
+  if (!(story.rainbow > 0.01) || cur.name !== 'garden') return;
+  ctx.globalAlpha = 0.55 * story.rainbow; const rb = rainbowCanvas(); ctx.drawImage(rb, -cx, Math.round(RB_FOOT - rb.height - cy)); ctx.globalAlpha = 1;
 }
 
-export { callPos, drawCallPhone, drawFX, drawSnow, flSteady, lanternGlow };
+export { callPos, drawCallPhone, drawGloom, drawLateGlow, drawNight, drawRainbow, drawSnow, drawWeather, flSteady, lanternGlow };

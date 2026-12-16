@@ -3,6 +3,7 @@
 // change nothing on screen must pass with 0 differing pixels.
 //   npm test -- visual                    compare (diff pictures of failures go to tests/out/)
 //   UPDATE=1 node tests/visual.js         record the pictures again (after a change that is meant to look different)
+//   VISUAL_ONLY=g0,market …               only these entries
 // The garden entries run twice: without WebGL2 (the pixel fog) and with it (software WebGL: the GPU fog and smoke).
 const fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
@@ -12,6 +13,8 @@ const GOLD = path.join(__dirname, 'golden'), UPDATE = !!process.env.UPDATE, LIMI
 // the entries come from the developer menu itself (src/debug/dev-menu.js DEV_ITEMS), so a new entry is tested at once
 const ITEMS = [...fs.readFileSync(path.join(__dirname, '../src/debug/dev-menu.js'), 'utf8').matchAll(/\{ k: '([a-z0-9-]+)'/g)].map(m => m[1]);
 const GPU_ITEMS = ['g0', 'hens', 'free'];
+// VISUAL_ONLY=g0,market: only these entries (faster while working on one place)
+const ONLY = (process.env.VISUAL_ONLY || '').split(',').filter(Boolean), pick = list => ONLY.length ? list.filter(k => ONLY.includes(k)) : list;
 const FRAME = 1000 / 60;
 
 // in the page before anything else: a clock that only moves when the test says so, and seeded random numbers
@@ -70,7 +73,7 @@ async function compare(p, a, b) {
   let fail = 0;
   for (const mode of ['cpu', 'gpu']) {
     const browser = await chromium.launch(mode === 'gpu' ? { args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] } : {});
-    for (const k of mode === 'gpu' ? GPU_ITEMS : ITEMS) {
+    for (const k of pick(mode === 'gpu' ? GPU_ITEMS : ITEMS)) {
       const name = `${k}${mode === 'gpu' ? '-gpu' : ''}`, file = path.join(GOLD, name + '.png');
       const { p, png, errs } = await shoot(browser, k, mode === 'gpu');
       const buf = Buffer.from(png.split(',')[1], 'base64');

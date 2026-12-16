@@ -63,6 +63,7 @@ adding something:
 | `registerActorKind(kind, { update, draw })` | `game/actor-kinds.js` | `game/bird.js` |
 | `onOverlayEscape(kind, fn)` (ESC on an overlay) | `game/ui/overlays.js` | travel map, studio, arcade, scoreboard |
 | `onMenuOpen(fn)` | `game/ui/menu.js` | `game/achievements.js` |
+| `renderer.pipeline('walk').insertAfter(id, pass)` (a render step) | `game/render/pipelines.js` | a module that draws (see `docs/ARCHITECTURE-NEXT.md`) |
 | `BUILD[name] = buildFn` (maps built on first visit) | `game/state.js` | `game/world.js`, `scenes/garage/garage.js` |
 
 ## Shared state
@@ -98,7 +99,9 @@ Stuttgart picture, the four places and the travel rules.
 
 1. touch buttons for the scene (`padTick`), achievements;
 2. a mini-game is running: `minigameUpdate` / `minigameRender` (the registry) and the rhythm strip;
-   otherwise the walking scene: `update` (`game/update.js`) and `render` (`game/render.js`);
+   otherwise the walking scene: `update` (`game/update.js`) and `renderWalk` (`game/render/pipelines.js`): the renderer
+   (`engine/gfx/Renderer.js`) runs the 'walk' pipeline, an ordered list of render passes (`game/render/walk-passes.js`);
+   a mini-game runs the 'minigame' pipeline (its own drawing, the rhythm strip, the phone);
 3. the audio scene, pause and the sound switch go to the audio interface (`syncAudio`).
 
 Errors never stop the game: each frame is caught, the last error shows in the developer menu.

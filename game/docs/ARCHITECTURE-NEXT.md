@@ -187,7 +187,9 @@ A scene's pipeline is an ordered list of passes. The renderer runs them in order
 skipped. Shared things (the lights, the height map, the GPU canvas) live on the frame, so the passes do not import
 each other.
 
-Default walk pipeline, mapped from today's code (step 1 of the migration keeps this order exactly):
+Default walk pipeline as built in step 1 (`game/render/walk-passes.js`, same order as the old `render()`). The table below
+is the grouping it grows into; today's pass ids are Clear, Ground, GroundFx, Objects, CarryBadge, Sprites2D, AirFallback,
+Phone, Night, Air, Gloom, Glow, Weather, Rainbow, Gift, Gear, Debug, Fade.
 
 | # | Pass | Today |
 |---|---|---|
@@ -233,7 +235,7 @@ compared pixel by pixel (`npm test -- visual`), and the frame time is measured.
 | Step | What | Check |
 |---|---|---|
 | 0 | Safety net: screenshot comparison of every dev entry, with and without WebGL2 | goldens recorded |
-| 1 | `Renderer` + `RenderPass`; today's drawing moved into passes, same order | identical screenshots |
+| 1 | `Renderer` + `RenderPass`; today's drawing moved into passes, same order | **done Dec 16**: identical screenshots |
 | 2 | `LightSet` and `HeightMap` shared by Night, Air, Glow, Weather | identical |
 | 3 | `Scene` base, `SceneManager`; scenes and mini-games as subclasses (garden first) | identical |
 | 4 | `GameObject` tree and components; hens, cats, bird, team, Dome, player | identical except particles |

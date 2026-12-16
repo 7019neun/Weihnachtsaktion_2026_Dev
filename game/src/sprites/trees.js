@@ -4,7 +4,7 @@
    XMAS_HALF: his decorated tree at half size (the gardens and rooms); XMAS_FULL: at its full 72 x 113 (the market's big tree).
    Every tree also comes mirrored (flip), for variety. HAMMOCK_TREES: his two big leafy trees with snow, for the garden's hammock.
    The pines and the decorated tree are painted in the greyscale levels and recoloured (R.green / R.xmas) with the
-   game's INK outline, like every sprite. (No wind for now: windFrames() and render.js's e.frames are ready for it.) */
+   game's INK outline, like every sprite. (No wind for now: windFrames() and the Objects pass's e.frames (game/render/walk-passes.js) are ready for it.) */
 import { K0, K1, K10, K2, K3, K4, K5, K6, K7, K8, K9, R, tint } from '../engine/palette.js';
 import { mk, sprite } from '../engine/gfx.js';
 import { BUSHES as BUSH_ART, PLANT_GRASS, PLANT_POT, PLANT_UNDER, FOREST, FOREST_AL, HAMMOCK_ART, WINTER_BIG, WINTER_PINES, XMAS_FULL as XF, XMAS_TINY as XT_ART, XMAS_TREE } from './trees-data.js';

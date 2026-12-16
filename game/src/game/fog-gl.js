@@ -12,7 +12,7 @@
    - a height map of the scene (made once from the map's sprites) says how high the thing seen at each pixel is: fog and smoke
      only count in front of it (low fog round a tree's trunk, nothing over the roof, smoke behind a tree hidden by it);
    - a small wake map (the CPU, each frame) thins the low fog round the player; it closes again slowly.
-   Drawn after the night (game/effects.js drawFX, the map's afterNight), on its own small WebGL canvas that is then copied into the
+   Drawn after the night (the Air pass, game/render/walk-passes.js: the map's afterNight), on its own small WebGL canvas that is then copied into the
    game's 2D canvas (it stays on the card). Without WebGL2 nothing happens here: the callers fall back to game/pixfx.js.
    The strength of each part can be set in the developer menu (debug/fx-dev.js): fogSet, kept in this browser. */
 import { VH, VW, ctx } from '../engine/canvas.js';

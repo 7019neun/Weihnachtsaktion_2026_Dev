@@ -4,7 +4,7 @@
    garden, a fine haze, and a low ground fog that moves out of your way. All made of single pixels (game/pixfx.js):
    - the clouds and the haze are pre-rendered here, once, when the garden is built, and only moved as whole sprites;
    - the ground fog is live: a fixed pool of pixels round the camera, pushed aside by the player.
-   Drawn after everyone and before the night (game/render.js onAir), so the darkness covers them and the torch lights them up.
+   Drawn after everyone and before the night (the AirFallback pass, game/render/walk-passes.js: map.onAir), so the darkness covers them and the torch lights them up.
    Reduced motion: everything stands still. */
 import { ctx } from '../../engine/canvas.js';
 import { RM } from '../../engine/i18n.js';
@@ -46,7 +46,7 @@ const gpu = () => GL;
 
 const on = () => story.stage < 7 && !story.mg;
 
-/* each frame, from game/render.js (the garden's onAir) */
+/* each frame, from the AirFallback pass (game/render/walk-passes.js: the garden's onAir) */
 function drawAtmos(cx, cy, VW, VH) {
   if (GL) return;                                        // the GPU fog draws instead (drawAtmosGL)
   if (!A || !on()) { if (A) A.last = 0; return; }

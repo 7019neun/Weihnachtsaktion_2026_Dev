@@ -60,7 +60,7 @@ import './engine/audio/sounds.js';
 import './scenes/cutscenes/home.js';
 import './game/bird.js';
 import './game/effects.js';
-import './game/render.js';
+import './game/render/pipelines.js'; // (Dec 16) the renderer and its pipelines (engine/gfx/Renderer.js)
 import './game/ui/overlays.js';
 import './engine/travel-map.js';
 import './game/travel-map.js';

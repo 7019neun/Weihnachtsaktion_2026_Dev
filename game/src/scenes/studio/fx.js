@@ -6,7 +6,7 @@
    the studio track's tempo (100 bpm) stands in, so the speakers still pulse.
 
    Everything is drawn on top of the sprites (scenes/studio/sprites.js DESKPC, SPK), from the entities' `after` and the map's
-   `onGround` (game/render.js), in the sprites' own pixel grid. With reduced motion the desk is still highlighted, but nothing moves. */
+   `onGround` (the GroundFx pass, game/render/walk-passes.js), in the sprites' own pixel grid. With reduced motion the desk is still highlighted, but nothing moves. */
 import { ctx } from '../../engine/canvas.js';
 import { mk } from '../../engine/gfx.js';
 import { RM } from '../../engine/i18n.js';
