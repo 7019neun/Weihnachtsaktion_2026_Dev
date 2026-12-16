@@ -13,7 +13,6 @@ import './engine/tilemap.js';
 import './sprites/objects.js';
 import './engine/input.js';
 import './engine/touch.js';
-import './engine/gamepad.js'; /* a controller plays like the keyboard (Dec 16) */
 import './scenes/garden/sprites.js';
 import './scenes/office/map.js';
 import './sprites/signs.js';
