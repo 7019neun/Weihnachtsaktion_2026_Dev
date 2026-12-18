@@ -24,7 +24,7 @@ const SKIP = new Set(['.DS_Store', '.git', '.github', '.gitignore', 'node_module
 /* short addresses: GitHub Pages has no server redirects, so each gets a tiny page that forwards (relative, so it also
    works under https://<user>.github.io/<repository>/) */
 const REDIRECTS = { spiel: 'game/dist/', play: 'game/dist/', game: 'game/dist/' };
-const NOINDEX = true;          // the site is still a preview: keep search engines out (false at launch)
+const NOINDEX = false;         // (Dec 18) released: search engines may come in (true writes a robots.txt that keeps them out, for previews)
 const copy2 = n => / 2(\.\w+)?$/.test(n);                     // Finder/iCloud copies like "index 2.html"
 
 if (!fs.existsSync(path.join(GAME, 'dist', 'index.html'))) { console.error('site: no game/dist/index.html, run npm run build first'); process.exit(1); }

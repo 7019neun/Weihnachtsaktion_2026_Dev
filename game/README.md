@@ -23,3 +23,5 @@ npm run test:golden  # record those pictures again, after a change that is meant
 - [docs/wage-engine/](docs/wage-engine/Home.md): the audio engine's documentation; [docs/schema/](docs/schema/): its JSON schemas
 
 The audio engine is in `src/engine/wage/`; audio files go into `assets/audio/` (`npm run audio:check` after every delivery). It needs http: use `npm run dev`. The build converts the audio to Opus/AAC (about 10x smaller) and sets cache headers: see "Loading" in docs/AUDIO-INTEGRATION.md. After pulling this change run `npm install` once (it adds ffmpeg).
+
+**Usage counter** (Dec 18): the game sends two anonymous +1s, "start" (Start tapped) and "finish" (the end card), from `src/game/usage.js` to `../api/count.php` (the website's folder; `npm run build:site` puts it into `_site/api/`). The script adds them up per day in `api/counts.json` on the server; open `api/count.php` for a table. No cookie, no id, nothing stored on the device. Needs PHP on the server (not GitHub Pages); nothing is counted locally, in tests, with `#dev` or `#notrack`. `counts.json` exists on the server only: don't delete it when uploading.

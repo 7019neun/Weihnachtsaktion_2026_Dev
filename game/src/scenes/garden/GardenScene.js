@@ -3,7 +3,7 @@ import { WalkScene } from '../../game/core/WalkScene.js';
 import { buildGarden, gardenBellTick } from './map.js';
 
 class GardenScene extends WalkScene {
-  constructor() { super('garden', buildGarden); }
+  constructor() { super('garden', buildGarden); this.playerBreath = true; } // (Dec 16) the cold night: your breath shows, like Dome's
   tick() { gardenBellTick(); }
 }
 

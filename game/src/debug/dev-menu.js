@@ -59,6 +59,7 @@ const DEV_ITEMS = [
   { k: 'garage', n: { en: 'Garage (after the ending, with key)', de: 'Garage (nach dem Ende, mit Schlüssel)' } },
   { g: { en: 'Extras', de: 'Extras' } },
   { k: 'group-photo', n: { en: 'Group photo', de: 'Gruppenfoto' } },
+  { k: 'group-photo-full', n: { en: 'Group photo (full view)', de: 'Gruppenfoto (ganzer Bildschirm)' } },
 ];
 (() => { const L = $('dlist'); for (const it of DEV_ITEMS) { if (it.g) { const h = document.createElement('div'); h.className = 'dh'; h.dataset.g = '1'; L.appendChild(h); } else { const b = document.createElement('button'); b.type = 'button'; b.className = 'mb'; b.dataset.dev = it.k; L.appendChild(b); } } })();
 const HEN0 = allHens().map(h => ({ id: h.id, x: h.x, y: h.y, st: h.st, slot: h.slot, dir: h.dir, petted: h.petted }));
@@ -124,6 +125,7 @@ function devGo(k) {
   else if (k === 'after') { devReset(10, 'all', true); devEnter('office', maps.office.start); }
   else if (k === 'ending') { devReset(10.5, 'all', true); devEnter('garden', DEV_HOME); }
   else if (k === 'free') { devReset(12, 'all', true); devEnter('garden', DEV_HOME); }
+  else if (k === 'group-photo-full') { devReset(12, 'all', true); story.fadeDir = 1; story.fadeCb = () => { story.mg = null; enterMap('garden', DEV_HOME); startGroupPhoto(() => enterMap('garden', DEV_HOME), { full: true }); }; } // (Dec 17) no border, as wide as the screen
   else if (k === 'group-photo') { devReset(12, 'all', true); story.fadeDir = 1; story.fadeCb = () => { story.mg = null; enterMap('garden', DEV_HOME); startGroupPhoto(() => enterMap('garden', DEV_HOME)); }; } // ENTER: back to the garden
   else if (k === 'garage') { devReset(12, 'all', true); story.garageKey = true; invSync(); devEnter('garage', SPAWN.garage); }
 }

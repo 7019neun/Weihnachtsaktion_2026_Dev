@@ -241,12 +241,15 @@ function noiseVolume(n, seed) {
 }
 
 /* the scene: its height map (engine/world/HeightMap.js, any kind: made a grid), its lights (engine/gfx/LightSet.js), the chimney
-   (plume: {x, y, z} where its smoke comes out, or null). o: { dens: [ground, mist], amb, wind, levels } */
+   (plume: {x, y, z} where its smoke comes out, or null). o: { dens: [ground, mist], amb, wind, levels, org }
+   (Dec 17) org: [x, y], where the height map's 0, 0 is in the world (default 0, 0; the group photo's full view: its map starts left
+   of and above the picture's own 0, 0); the lights, the smoke and the camera stay in world coordinates */
 function fogBuild(heights, lights, plume, o = {}) {
   if (!fogInit()) return false;
   if (F) { gl.deleteTexture(F.hTex); gl.deleteTexture(F.wTex); }
   const HM = heights.toGrid(o.mapW || 0, o.mapH || 0, 128), gw = Math.ceil(HM.W / WC), gh = Math.ceil(HM.H / WC);
-  F = { W: HM.W, H: HM.H, yOff: HM.yOff, hTex: tex(gl.TEXTURE_2D, HM.W, HM.H, 0, HM.data, false, false), gw, gh, wake: new Float32Array(gw * gh), wake8: new Uint8Array(gw * gh),
+  const org = o.org || [0, 0];
+  F = { W: HM.W, H: HM.H, xOff: -org[0], yOff: HM.yOff - org[1], hTex: tex(gl.TEXTURE_2D, HM.W, HM.H, 0, HM.data, false, false), gw, gh, wake: new Float32Array(gw * gh), wake8: new Uint8Array(gw * gh),
     lights, plume, vols: [], vbuf: new Float32Array(SX * SY * SZ), v8: new Uint8Array(SX * SY * SZ), t: 0, last: 0, fbo: null, hi: null, hw: 0, hh: 0,
     dens: o.dens || [0.26, 0.11], amb: o.amb || [0.44, 0.50, 0.64], wind: o.wind ?? 4, levels: o.levels ?? 6 };
   F.wTex = tex(gl.TEXTURE_2D, gw, gh, 0, F.wake8, true, false);
@@ -272,9 +275,9 @@ function wakeStep(dt, pl, still) {
   for (let i = 0; i < w.length; i++) w[i] *= k;
   if (pl) {
     const mv = Math.hypot(pl.vx || 0, pl.vy || 0) > 1, R = mv ? 14 : 12, A = mv ? 0.92 : 0.7;          // a clear bubble round the player, a wider wake when walking
-    const gx0 = Math.floor((pl.x - R) / WC), gx1 = Math.ceil((pl.x + R) / WC), gy0 = Math.floor((pl.y + F.yOff - R) / WC), gy1 = Math.ceil((pl.y + F.yOff + R) / WC);
+    const gx0 = Math.floor((pl.x + F.xOff - R) / WC), gx1 = Math.ceil((pl.x + F.xOff + R) / WC), gy0 = Math.floor((pl.y + F.yOff - R) / WC), gy1 = Math.ceil((pl.y + F.yOff + R) / WC);
     for (let gy = Math.max(0, gy0); gy <= Math.min(F.gh - 1, gy1); gy++) for (let gx = Math.max(0, gx0); gx <= Math.min(F.gw - 1, gx1); gx++) {
-      const d = Math.hypot(gx * WC + WC / 2 - pl.x, gy * WC + WC / 2 - F.yOff - pl.y), v = A * Math.max(0, 1 - d / R);
+      const d = Math.hypot(gx * WC + WC / 2 - F.xOff - pl.x, gy * WC + WC / 2 - F.yOff - pl.y), v = A * Math.max(0, 1 - d / R);
       const i = gy * F.gw + gx; if (v > w[i]) w[i] = still ? v : w[i] + (v - w[i]) * Math.min(1, dt * 8);
     }
   }
@@ -306,7 +309,7 @@ function fogDraw(cx, cy, pl, still, m) {
   gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, F.hTex); gl.uniform1i(u.uH, 1);
   gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, F.wTex); gl.uniform1i(u.uW, 2);
   gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_3D, P.sv); gl.uniform1i(u.uSV, 3);
-  gl.uniform2f(u.uCam, cx, cy); gl.uniform2f(u.uView, VW, VH); gl.uniform2f(u.uOrg, 0, -F.yOff);
+  gl.uniform2f(u.uCam, cx, cy); gl.uniform2f(u.uView, VW, VH); gl.uniform2f(u.uOrg, -F.xOff, -F.yOff);
   gl.uniform2f(u.uHSize, F.W, F.H); gl.uniform2f(u.uWSize, F.gw * WC, F.gh * WC);
   gl.uniform1f(u.uT, F.t); gl.uniform1f(u.uWind, F.wind);
   const k = m.k ?? 1; // this frame's fog strength (1: as built; a scene may thin it out, e.g. the higher you climb)

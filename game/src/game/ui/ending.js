@@ -6,6 +6,7 @@ import { setQSig, story } from '../state.js';
 import { say } from '../dialog.js';
 import { changeMap } from '../world.js';
 import { focusSoon, runT0, runTime, setOv, setRunTime } from './overlays.js';
+import { countUsage } from '../usage.js';
 
 /* the ending */
 function startAfter() {
@@ -23,6 +24,7 @@ function runTimeText(sec) {
     : 'You saved Christmas in ' + t + ' and found ' + n + " of Santa's little Christmas bells";
 }
 function showEnd() {
+  countUsage('finish'); // (Dec 18) the play reached the end card: one anonymous +1 (game/usage.js)
   if (runTime === null && runT0) setRunTime((performance.now() - runT0) / 1000); // the clock stops when the message appears
   const el = $('etime'); el.hidden = runTime === null; if (runTime !== null) el.textContent = runTimeText(runTime);
   $('endc').hidden = false; setOv('end'); focusSoon($('ekeep'));

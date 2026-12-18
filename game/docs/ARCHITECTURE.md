@@ -41,7 +41,8 @@ game/        state, world, player, actors, hens, dialog, quest, HUD, effects, pl
              minigames (registries), controls, travel-map (the instance), audio (scene ids), ui/, loop
    ↑
 scenes/      garden, office, church, market, station, forest, studio, race, garage, cutscenes,
-             photo (Dec 16: group_photo, the whole team in one picture; only in the developer menu, Extras)
+             photo (Dec 16: group_photo, the whole team in one picture; in the developer menu, Extras: as a print, and
+             Dec 17 as wide as the screen, no border, upright phones too)
 minigames/, arcade/, debug/
 ```
 
